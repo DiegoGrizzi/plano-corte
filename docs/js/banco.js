@@ -61,6 +61,14 @@
     async sessao() { const { data } = await sb.auth.getSession(); return data.session; },
     async entrar(email, senha) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha }); falha(error); },
     async sair() { await sb.auth.signOut(); },
+    // Envia o e-mail com o link de redefinição; o link volta para esta mesma página (área do ADM)
+    async esqueciSenha(email) {
+      const destino = location.origin + location.pathname;
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: destino });
+      if (error && /rate limit|security purposes/i.test(error.message)) throw new Error('Muitas tentativas. Aguarde alguns minutos e tente de novo.');
+      falha(error, 'Não foi possível enviar o e-mail.');
+    },
+    aoRecuperarSenha(cb) { sb.auth.onAuthStateChange((evento) => { if (evento === 'PASSWORD_RECOVERY') cb(); }); },
     async trocarSenha(senha) { const { error } = await sb.auth.updateUser({ password: senha }); falha(error, 'Não foi possível trocar a senha.'); },
 
     async listarMedidas() {

@@ -21,7 +21,8 @@ A chave do Supabase que aparece em `docs/js/banco.js` é a chave **pública** (p
 
 ## Tarefas comuns
 
-- **Criar outro ADM ou redefinir senha:** Supabase → Authentication → Users → Add user, marcando "Auto Confirm User".
+- **Esqueci a senha:** na tela de login do ADM, clique em "Esqueci minha senha". O link chega por e-mail e abre a tela para criar a nova senha. O e-mail gratuito do Supabase manda poucos e-mails por hora. Os endereços de retorno ficam em Authentication → URL Configuration.
+- **Criar outro ADM:** Supabase → Authentication → Users → Add user, marcando "Auto Confirm User".
 - **Backup dos dados:** Supabase → Database → Backups, ou Table Editor → Export to CSV.
 - **Publicar uma alteração:** faça commit e push na branch `main`. O GitHub Pages atualiza sozinho em cerca de 1 minuto.
 

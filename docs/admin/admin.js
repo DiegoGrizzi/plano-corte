@@ -2,11 +2,18 @@
 const numPos = (v) => { const n = Number(String(v ?? '').trim().replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
 
 function mostrarTela(qual) {
-  ['telaLogin', 'painel'].forEach(t => $(t).classList.toggle('oculto', t !== qual));
+  ['telaLogin', 'telaEsqueci', 'telaNovaSenha', 'painel'].forEach(t => $(t).classList.toggle('oculto', t !== qual));
   $('sair').classList.toggle('oculto', qual !== 'painel');
 }
 
+// Chegada pelo link do e-mail de redefinição de senha (#...type=recovery) ou link vencido (#error=...)
+const hashInicial = new URLSearchParams(location.hash.slice(1));
+let modoRecuperacao = hashInicial.get('type') === 'recovery';
+const erroLink = hashInicial.get('error_code');
+Banco.aoRecuperarSenha(() => { modoRecuperacao = true; mostrarTela('telaNovaSenha'); $('nSenha').focus(); });
+
 async function iniciar() {
+  if (modoRecuperacao) { mostrarTela('telaNovaSenha'); $('nSenha').focus(); return; }
   const s = await Banco.sessao();
   if (!s) { mostrarTela('telaLogin'); $('lUsuario').focus(); return; }
   mostrarTela('painel');
@@ -29,6 +36,42 @@ $('telaLogin').addEventListener('submit', async (ev) => {
   const btn = ev.target.querySelector('button'); btn.disabled = true;
   try { await Banco.entrar($('lUsuario').value, $('lSenha').value); $('lSenha').value = ''; iniciar(); }
   catch (e) { $('lErro').textContent = e.message; }
+  finally { btn.disabled = false; }
+});
+
+$('linkEsqueci').addEventListener('click', (ev) => {
+  ev.preventDefault();
+  $('eEmail').value = $('lUsuario').value; $('eErro').textContent = ''; $('eOk').textContent = '';
+  mostrarTela('telaEsqueci'); $('eEmail').focus();
+});
+$('linkVoltar').addEventListener('click', (ev) => { ev.preventDefault(); mostrarTela('telaLogin'); });
+
+$('telaEsqueci').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('eErro').textContent = ''; $('eOk').textContent = '';
+  const email = $('eEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('eErro').textContent = 'Informe um e-mail válido.'; return; }
+  const btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    await Banco.esqueciSenha(email);
+    $('eOk').textContent = 'Se esse e-mail for de um ADM, o link chega em alguns minutos. Confira também a caixa de spam.';
+  } catch (e) { $('eErro').textContent = e.message; }
+  finally { btn.disabled = false; }
+});
+
+$('telaNovaSenha').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('nErro').textContent = '';
+  if ($('nSenha').value.length < 6) { $('nErro').textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+  if ($('nSenha').value !== $('nSenha2').value) { $('nErro').textContent = 'As senhas não conferem.'; return; }
+  const btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    await Banco.trocarSenha($('nSenha').value);
+    $('nSenha').value = $('nSenha2').value = '';
+    modoRecuperacao = false;
+    history.replaceState(null, '', location.pathname);
+    iniciar();
+  } catch (e) { $('nErro').textContent = /Sessão expirada/.test(e.message) ? 'O link expirou. Peça um novo em "Esqueci minha senha".' : e.message; }
   finally { btn.disabled = false; }
 });
 
@@ -232,4 +275,8 @@ $('modalFechar').addEventListener('click', () => $('modal').classList.add('ocult
 $('modal').addEventListener('click', (ev) => { if (ev.target.id === 'modal') $('modal').classList.add('oculto'); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') $('modal').classList.add('oculto'); });
 
-iniciar();
+if (erroLink) {
+  history.replaceState(null, '', location.pathname);
+  mostrarTela('telaLogin');
+  $('lErro').textContent = erroLink === 'otp_expired' ? 'O link de redefinição expirou ou já foi usado. Peça um novo.' : 'Link inválido. Peça um novo em "Esqueci minha senha".';
+} else iniciar();

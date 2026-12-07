@@ -44,6 +44,28 @@
       <div class="campo"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password"></div>
       <button class="primario" style="width:100%">Entrar</button>
       <div class="erro" id="lErro"></div>
+      <p style="text-align:center; margin:14px 0 0"><a href="#" id="linkEsqueci" style="color:var(--primaria); font-size:14px">Esqueci minha senha</a></p>
+    </form>
+
+    <!-- Esqueci a senha -->
+    <form id="telaEsqueci" class="card entrada oculto" novalidate>
+      <h2>Redefinir senha</h2>
+      <p class="dica" style="margin-top:0">Informe o e-mail do ADM. Vamos enviar um link para criar uma nova senha.</p>
+      <div class="campo"><label for="eEmail">E-mail</label><input id="eEmail" type="email" autocomplete="username"></div>
+      <button class="primario" style="width:100%">Enviar link</button>
+      <div class="erro" id="eErro"></div>
+      <div class="ok" id="eOk"></div>
+      <p style="text-align:center; margin:14px 0 0"><a href="#" id="linkVoltar" style="color:var(--primaria); font-size:14px">Voltar para o login</a></p>
+    </form>
+
+    <!-- Nova senha (chegou pelo link do e-mail) -->
+    <form id="telaNovaSenha" class="card entrada oculto" novalidate>
+      <h2>Criar nova senha</h2>
+      <p class="dica" style="margin-top:0">Escolha a nova senha de acesso à área do ADM.</p>
+      <div class="campo"><label for="nSenha">Nova senha (mín. 6 caracteres)</label><input id="nSenha" type="password" autocomplete="new-password"></div>
+      <div class="campo"><label for="nSenha2">Repita a nova senha</label><input id="nSenha2" type="password" autocomplete="new-password"></div>
+      <button class="primario" style="width:100%">Salvar nova senha</button>
+      <div class="erro" id="nErro"></div>
     </form>
 
     <!-- Painel -->
