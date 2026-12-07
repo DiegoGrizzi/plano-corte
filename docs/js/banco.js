@@ -1,0 +1,124 @@
+// Acesso ao Supabase (banco + login do ADM).
+// A chave abaixo é a chave PÚBLICA (publishable). Quem protege os dados são as regras RLS do banco
+// (supabase/schema.sql): visitante só lê medidas ativas e a config; só o ADM logado altera e vê o histórico.
+(function () {
+  const SUPABASE_URL = 'https://yobkebxxbmimackjjgdd.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_FSnNgqubsFX9a13friW2ag_EeConxKU';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const falha = (error, padrao) => {
+    if (!error) return;
+    const msg = String(error.message || '');
+    if (/Invalid login credentials/i.test(msg)) throw new Error('E-mail ou senha incorretos.');
+    if (/Failed to fetch|NetworkError/i.test(msg)) throw new Error('Sem conexão com a internet.');
+    if (/row-level security|permission denied|JWT/i.test(msg)) throw new Error('Sessão expirada. Entre de novo.');
+    throw new Error(padrao || msg);
+  };
+
+  const linhaHist = (r) => ({
+    id: r.id, criadoEm: r.criado_em, espessura: Number(r.espessura), comprimento: Number(r.comprimento), largura: Number(r.largura),
+    totalPecas: r.total_pecas, aproveitamento: Number(r.aproveitamento), areaPecas: Number(r.area_pecas), areaSobra: Number(r.area_sobra),
+    resumo: r.resumo, nomeArquivo: r.nome_arquivo,
+    ...(r.pecas ? { pecas: r.pecas } : {}), ...(r.xml ? { xml: r.xml } : {}),
+    ...(r.serra != null ? { serra: Number(r.serra), refilo: Number(r.refilo) } : {}),
+  });
+  const COLS = 'id,criado_em,espessura,comprimento,largura,total_pecas,aproveitamento,area_pecas,area_sobra,resumo,nome_arquivo';
+
+  // Datas do filtro ('AAAA-MM-DD') no fuso local -> ISO
+  const inicioDia = (d) => new Date(`${d}T00:00:00`).toISOString();
+  const fimDia = (d) => new Date(`${d}T23:59:59.999`).toISOString();
+  function aplicarFiltros(q, f = {}) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f.de || '')) q = q.gte('criado_em', inicioDia(f.de));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f.ate || '')) q = q.lte('criado_em', fimDia(f.ate));
+    if (f.espessura) q = q.eq('espessura', Number(f.espessura));
+    return q;
+  }
+
+  window.Banco = {
+    // ---------- operador ----------
+    async medidasAtivas() {
+      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura').eq('ativa', true);
+      falha(error, 'Não foi possível carregar as medidas.');
+      return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura) }));
+    },
+    async config() {
+      const { data, error } = await sb.from('config').select('chave,valor');
+      falha(error, 'Não foi possível carregar a configuração.');
+      const c = Object.fromEntries(data.map(l => [l.chave, Number(l.valor)]));
+      return { serra: c.serra ?? 4.4, refilo: c.refilo ?? 7.5 };
+    },
+    async registrarPlano(p) {
+      const { data, error } = await sb.rpc('registrar_plano', {
+        p_espessura: p.espessura, p_comprimento: p.retalho.w, p_largura: p.retalho.h, p_total_pecas: p.totalPecas,
+        p_aproveitamento: p.aproveitamento, p_area_pecas: p.areaPecasM2, p_area_sobra: p.areaSobraM2,
+        p_serra: p.serra, p_refilo: p.refilo, p_resumo: p.resumo, p_pecas: p.pecas, p_xml: p.xml, p_nome_arquivo: p.nomeArquivo,
+      });
+      falha(error, 'Não foi possível registrar o plano no histórico.');
+      return data;
+    },
+
+    // ---------- ADM ----------
+    async sessao() { const { data } = await sb.auth.getSession(); return data.session; },
+    async entrar(email, senha) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha }); falha(error); },
+    async sair() { await sb.auth.signOut(); },
+    async trocarSenha(senha) { const { error } = await sb.auth.updateUser({ password: senha }); falha(error, 'Não foi possível trocar a senha.'); },
+
+    async listarMedidas() {
+      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,ativa')
+        .order('espessura').order('comprimento', { ascending: false }).order('largura', { ascending: false });
+      falha(error, 'Não foi possível carregar as medidas.');
+      return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura) }));
+    },
+    async criarMedida(m) { const { error } = await sb.from('medidas').insert(m); falha(error, 'Não foi possível salvar a medida.'); },
+    async atualizarMedida(id, campos) { const { error } = await sb.from('medidas').update(campos).eq('id', id); falha(error, 'Não foi possível salvar a medida.'); },
+    async excluirMedida(id) { const { error } = await sb.from('medidas').delete().eq('id', id); falha(error, 'Não foi possível excluir a medida.'); },
+    async salvarConfig({ serra, refilo }) {
+      for (const [chave, valor] of [['serra', serra], ['refilo', refilo]]) {
+        const { error } = await sb.from('config').update({ valor }).eq('chave', chave);
+        falha(error, 'Não foi possível salvar.');
+      }
+    },
+
+    async historico(f, pagina = 1, porPagina = 10) {
+      const de = (pagina - 1) * porPagina;
+      const { data, error, count } = await aplicarFiltros(sb.from('historico').select(COLS, { count: 'exact' }), f)
+        .order('criado_em', { ascending: false }).order('id', { ascending: false }).range(de, de + porPagina - 1);
+      falha(error, 'Não foi possível carregar o histórico.');
+      return { itens: data.map(linhaHist), total: count || 0, pagina, paginas: Math.max(1, Math.ceil((count || 0) / porPagina)) };
+    },
+    async historicoTodos(f) {
+      const todos = [];
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await aplicarFiltros(sb.from('historico').select(COLS), f)
+          .order('criado_em', { ascending: false }).order('id', { ascending: false }).range(de, de + 999);
+        falha(error, 'Não foi possível carregar o histórico.');
+        todos.push(...data.map(linhaHist));
+        if (data.length < 1000) break;
+      }
+      return todos;
+    },
+    async obterPlano(id) {
+      const { data, error } = await sb.from('historico').select('*').eq('id', id).single();
+      falha(error, 'Plano não encontrado.');
+      return linhaHist(data);
+    },
+  };
+
+  // Totais e agrupamentos usados na tela e nos relatórios
+  window.Banco.totais = (lista) => {
+    const pecas = lista.reduce((s, h) => s + h.totalPecas, 0);
+    const areaPecas = lista.reduce((s, h) => s + h.areaPecas, 0);
+    const areaSobra = lista.reduce((s, h) => s + h.areaSobra, 0);
+    const tot = areaPecas + areaSobra;
+    return { planos: lista.length, pecas, areaPecas, areaSobra, aproveitamentoMedio: tot ? Math.round(areaPecas / tot * 1000) / 10 : 0 };
+  };
+  window.Banco.pecasPorMedida = (lista) => {
+    const m = new Map();
+    for (const h of lista) for (const r of h.resumo) {
+      const k = `${h.espessura}|${r.comprimento}|${r.largura}`;
+      if (!m.has(k)) m.set(k, { espessura: h.espessura, comprimento: r.comprimento, largura: r.largura, quantidade: 0 });
+      m.get(k).quantidade += r.quantidade;
+    }
+    return [...m.values()].sort((a, b) => a.espessura - b.espessura || b.quantidade - a.quantidade);
+  };
+})();

@@ -1,0 +1,16 @@
+{
+  "name": "plano-corte",
+  "version": "1.0.0",
+  "description": "Plano de corte de retalhos: site estático (GitHub Pages) + Supabase",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "vendor": "node scripts-vendor.js"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
+    "exceljs": "^4.4.0"
+  }
+}

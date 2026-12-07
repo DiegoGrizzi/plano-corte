@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plano de corte</title>
+  <link rel="stylesheet" href="estilo.css">
+  <style>
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .acoes-plano { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    #resultado .desenho-wrap { background: var(--bg); border-radius: var(--raio); padding: 12px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <h1>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v9M8 12v9"/></svg>
+      Plano de corte de retalhos
+    </h1>
+    <a href="admin/">Área do ADM</a>
+  </header>
+  <main>
+    <div class="layout">
+      <form id="form" class="card" autocomplete="off" novalidate>
+        <div class="campo">
+          <label>Espessura (mm)</label>
+          <div id="espessuras" class="chips"><span class="dica">Carregando…</span></div>
+        </div>
+        <div class="campo">
+          <label for="comprimento">Comprimento do retalho (mm)</label>
+          <input id="comprimento" inputmode="decimal" placeholder="2000">
+        </div>
+        <div class="campo">
+          <label for="largura">Largura do retalho (mm)</label>
+          <input id="largura" inputmode="decimal" placeholder="1500">
+        </div>
+        <button type="submit" class="primario" id="btnGerar" style="width:100%">Gerar plano</button>
+        <div id="erro" class="erro"></div>
+      </form>
+
+      <section class="card" id="resultado">
+        <div class="vazio" id="vazio">Escolha a espessura, informe a medida do retalho e clique em <b>Gerar plano</b>.</div>
+        <div id="plano" class="oculto">
+          <div class="metricas">
+            <div class="metrica"><span>Peças</span><strong id="mPecas"></strong></div>
+            <div class="metrica"><span>Aproveitamento</span><strong id="mAprov"></strong></div>
+            <div class="metrica"><span>Área em peças</span><strong id="mArea"></strong></div>
+            <div class="metrica"><span>Sobra</span><strong id="mSobra"></strong></div>
+          </div>
+          <div class="desenho-wrap" id="desenho"></div>
+          <table style="margin-top:16px">
+            <thead><tr><th>Medida (mm)</th><th style="text-align:right">Quantidade</th></tr></thead>
+            <tbody id="tabela"></tbody>
+          </table>
+          <div class="acoes-plano">
+            <span class="dica" id="infoPlano"></span>
+            <button type="button" class="primario" id="btnBaixar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+              Baixar arquivo .CUT
+            </button>
+          </div>
+          <div id="aviso" class="erro"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/otimizador.js"></script>
+  <script src="js/arquivoCut.js"></script>
+  <script src="js/plano.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/banco.js"></script>
+  <script src="desenho.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

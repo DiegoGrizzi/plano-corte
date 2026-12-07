@@ -1,0 +1,78 @@
+:root {
+  --bg: #f4f2ee;
+  --card: #ffffff;
+  --texto: #1d1d1b;
+  --texto2: #5f5e5a;
+  --muted: #8a8984;
+  --borda: #e2dfd8;
+  --borda-forte: #c9c6bd;
+  --primaria: #1f4e79;
+  --primaria-hover: #163a5b;
+  --primaria-clara: #e6eef6;
+  --perigo: #a32d2d;
+  --perigo-claro: #fcebeb;
+  --sucesso: #3b6d11;
+  --chapa: #efe6d2;
+  --chapa-borda: #b9a77e;
+  --raio: 8px;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--texto);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); font-size: 15px; line-height: 1.5; }
+header.topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--borda);
+}
+header.topo h1 { font-size: 18px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 10px; }
+header.topo a { color: var(--texto2); text-decoration: none; font-size: 14px; }
+header.topo a:hover { color: var(--texto); }
+main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+.card { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 20px; }
+label { display: block; font-size: 13px; color: var(--texto2); margin-bottom: 6px; font-weight: 500; }
+input, select {
+  width: 100%; height: 42px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--texto);
+  background: #fff; border: 1px solid var(--borda-forte); border-radius: var(--raio); outline: none;
+}
+input:focus, select:focus { border-color: var(--primaria); box-shadow: 0 0 0 3px var(--primaria-clara); }
+button, .botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  background: #fff; color: var(--texto); border: 1px solid var(--borda-forte); border-radius: var(--raio);
+  text-decoration: none; white-space: nowrap;
+}
+button:hover, .botao:hover { background: #f1efe8; }
+button.primario, .botao.primario { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+button.primario:hover, .botao.primario:hover { background: var(--primaria-hover); }
+button.perigo { color: var(--perigo); }
+button.pequeno, .botao.pequeno { height: 32px; padding: 0 10px; font-size: 13px; }
+button:disabled { opacity: .55; cursor: wait; }
+.campo { margin-bottom: 14px; }
+.erro { color: var(--perigo); background: var(--perigo-claro); border-radius: var(--raio); padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+.erro:empty { display: none; }
+.dica { color: var(--muted); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  height: 44px; min-width: 64px; padding: 0 14px; font-size: 16px; font-weight: 600;
+  border: 1px solid var(--borda-forte); background: #fff; border-radius: var(--raio); cursor: pointer;
+}
+.chip.ativo { background: var(--primaria); color: #fff; border-color: var(--primaria); }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.metrica { background: var(--bg); border-radius: var(--raio); padding: 10px 14px; }
+.metrica span { display: block; font-size: 12px; color: var(--texto2); }
+.metrica strong { font-size: 22px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--texto2); font-size: 13px; padding: 8px 10px; border-bottom: 1px solid var(--borda-forte); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+tr.inativa td { color: var(--muted); }
+.cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.15); }
+.vazio { text-align: center; color: var(--muted); padding: 40px 10px; }
+svg.desenho { width: 100%; height: auto; display: block; }
+.oculto { display: none !important; }
+.modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+.modal svg.desenho { max-height: 55vh; }
+.modal { background: #fff; border-radius: 12px; padding: 20px; width: min(900px, 100%); max-height: 90vh; overflow: auto; }
+@media (max-width: 800px) {
+  main { padding: 16px; }
+  header.topo { padding: 12px 16px; }
+}

@@ -1,0 +1,44 @@
+# Plano de corte de retalhos
+
+Site para gerar planos de corte de retalhos de MDF e baixar o arquivo `.CUT` para a seccionadora (formato AutoCUT ver 500 / King-stone, validado na máquina em 07/12/2026).
+
+- **Operador:** https://diegogrizzi.github.io/plano-corte/ (não pede login). Escolhe a espessura, informa a medida do retalho, vê o plano e baixa o `.CUT`.
+- **ADM:** https://diegogrizzi.github.io/plano-corte/admin/ (entra com e-mail e senha). Cadastra as medidas por espessura, configura serra e refilo e consulta o histórico, com filtros e relatório em Excel e PDF.
+
+## Como funciona
+
+| Parte | Onde roda |
+|---|---|
+| Telas, cálculo do plano, geração do `.CUT`, Excel e PDF | No navegador. Os arquivos ficam na pasta `docs/` e são publicados pelo GitHub Pages |
+| Medidas, serra/refilo, histórico e login do ADM | No Supabase, projeto `plano-corte`, região São Paulo |
+
+As regras de acesso estão em [`supabase/schema.sql`](supabase/schema.sql):
+- **Visitante (operador):** só lê as medidas ativas e a configuração. Registra os planos baixados por meio da função `registrar_plano`.
+- **Usuário logado (ADM):** lê e altera tudo.
+- **Cadastro público:** fica desligado no Supabase (Authentication → Sign In / Providers). Por isso todo usuário logado é ADM.
+
+A chave do Supabase que aparece em `docs/js/banco.js` é a chave **pública** (publishable). Pode ficar no código.
+
+## Tarefas comuns
+
+- **Criar outro ADM ou redefinir senha:** Supabase → Authentication → Users → Add user, marcando "Auto Confirm User".
+- **Backup dos dados:** Supabase → Database → Backups, ou Table Editor → Export to CSV.
+- **Publicar uma alteração:** faça commit e push na branch `main`. O GitHub Pages atualiza sozinho em cerca de 1 minuto.
+
+## Como o plano é calculado
+
+- O corte é guilhotinado em faixas, depois colunas, depois peças, com até 4 níveis (como no Cortecloud). Ver `docs/js/otimizador.js`.
+- O sistema testa as faixas na horizontal e na vertical e fica com o plano de maior área aproveitada. As peças podem girar.
+- A serra é somada depois de cada peça e de cada contêiner. O refilo é aplicado nas 4 bordas do retalho.
+
+## Desenvolvimento
+
+```
+npm install
+npm test          # testes do otimizador e do gerador .CUT
+npm run vendor    # copia as bibliotecas do navegador para docs/vendor
+```
+
+Para testar localmente, sirva a pasta `docs/`, por exemplo com `python -m http.server 3100 --directory docs`.
+
+A pasta `testes/` guarda os arquivos `.CUT` usados para validar o formato com a máquina.

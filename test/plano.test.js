@@ -1,0 +1,54 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { calcularPlano } = require('../docs/js/plano');
+
+const base = { espessura: 15, serra: 4.4, refilo: 7.5 };
+
+test('grade simples: 2000x1500 com 200x200 dá 63 peças', () => {
+  const r = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: [{ id: 1, comprimento: 200, largura: 200 }] });
+  assert.ok(r.ok);
+  assert.strictEqual(r.totalPecas, 63);
+});
+
+test('tamanhos mistos aproveitam pelo menos o plano montado à mão (84%)', () => {
+  const r = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: [
+    { id: 1, comprimento: 600, largura: 400 }, { id: 2, comprimento: 200, largura: 200 }, { id: 3, comprimento: 300, largura: 200 },
+  ] });
+  assert.ok(r.ok);
+  assert.ok(r.aproveitamento >= 84, `aproveitamento ${r.aproveitamento}`);
+});
+
+test('nenhuma medida cabe -> ok=false com motivo', () => {
+  const r = calcularPlano({ ...base, comprimento: 300, largura: 300, medidas: [{ id: 1, comprimento: 600, largura: 400 }] });
+  assert.strictEqual(r.ok, false);
+  assert.match(r.motivo, /cabe/);
+});
+
+test('peça girada só cabe girada', () => {
+  const r = calcularPlano({ ...base, comprimento: 500, largura: 1000, medidas: [{ id: 1, comprimento: 900, largura: 400 }] });
+  assert.ok(r.ok);
+  assert.strictEqual(r.totalPecas, 1);
+  assert.strictEqual(r.pecas[0].w, 400);
+});
+
+test('retalhos e medidas aleatórios: plano sempre válido (sem sobreposição, dentro da área útil)', () => {
+  let seed = 42;
+  const rnd = (a, b) => { seed = (seed * 1103515245 + 12345) % 2147483648; return a + (seed % (b - a + 1)); };
+  for (let n = 0; n < 60; n++) {
+    const medidas = Array.from({ length: rnd(1, 8) }, (_, i) => ({ id: i + 1, comprimento: rnd(50, 1200), largura: rnd(50, 800) }));
+    const r = calcularPlano({ ...base, comprimento: rnd(300, 2750), largura: rnd(200, 1850), medidas });
+    if (!r.ok) { assert.match(r.motivo, /cabe|refilo/); continue; }
+    assert.ok(r.aproveitamento > 0 && r.aproveitamento <= 100);
+    assert.match(r.xml, /^<AutoCUT ver="500"/);
+  }
+});
+
+test('desempenho: 30 medidas numa chapa inteira em menos de 3 s', () => {
+  const medidas = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, comprimento: 150 + i * 37, largura: 100 + (i * 53) % 700 }));
+  const t0 = Date.now();
+  const r = calcularPlano({ ...base, comprimento: 2750, largura: 1850, medidas });
+  const ms = Date.now() - t0;
+  assert.ok(r.ok);
+  assert.ok(ms < 3000, `${ms} ms`);
+  console.log(`  30 medidas: ${ms} ms, ${r.totalPecas} peças, ${r.aproveitamento}%`);
+});

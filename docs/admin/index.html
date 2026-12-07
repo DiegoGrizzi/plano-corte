@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração · Plano de corte</title>
+  <link rel="stylesheet" href="../estilo.css">
+  <style>
+    .entrada { max-width: 380px; margin: 60px auto; }
+    .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+    .adm { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+    nav.menu { display: flex; flex-direction: column; gap: 4px; }
+    nav.menu button { justify-content: flex-start; border: none; background: transparent; color: var(--texto2); }
+    nav.menu button.ativo { background: var(--card); color: var(--texto); border: 1px solid var(--borda); }
+    .linha-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
+    .linha-form .campo { margin: 0; }
+    h2.secao { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+    .acoes { display: flex; gap: 6px; justify-content: flex-end; }
+    .chave { position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--borda-forte); border: none; padding: 0; cursor: pointer; }
+    .chave::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+    .chave.on { background: var(--sucesso); }
+    .chave.on::after { left: 23px; }
+    .paginacao { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 10px; flex-wrap: wrap; }
+    .ok { color: var(--sucesso); font-size: 14px; margin-top: 10px; }
+    .ok:empty { display: none; }
+    td input { height: 34px; font-size: 14px; }
+    @media (max-width: 860px) { .adm { grid-template-columns: 1fr; } nav.menu { flex-direction: row; flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <h1>Administração</h1>
+    <div style="display:flex; gap:16px; align-items:center">
+      <a href="../">Tela do operador</a>
+      <a href="#" id="sair" class="oculto">Sair</a>
+    </div>
+  </header>
+  <main>
+    <!-- Login -->
+    <form id="telaLogin" class="card entrada oculto" novalidate>
+      <h2>Entrar</h2>
+      <p class="dica" style="margin-top:0">Área restrita ao administrador.</p>
+      <div class="campo"><label for="lUsuario">E-mail</label><input id="lUsuario" type="email" autocomplete="username"></div>
+      <div class="campo"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password"></div>
+      <button class="primario" style="width:100%">Entrar</button>
+      <div class="erro" id="lErro"></div>
+    </form>
+
+    <!-- Painel -->
+    <div id="painel" class="adm oculto">
+      <nav class="menu">
+        <button data-aba="medidas" class="ativo">Medidas</button>
+        <button data-aba="historico">Histórico</button>
+        <button data-aba="config">Serra e refilo</button>
+        <button data-aba="conta">Conta</button>
+      </nav>
+
+      <section class="card" id="aba-medidas">
+        <h2 class="secao">Medidas cadastradas</h2>
+        <form id="formMedida" class="linha-form" novalidate>
+          <div class="campo" style="width:120px"><label for="mEsp">Espessura (mm)</label><input id="mEsp" inputmode="decimal" placeholder="15"></div>
+          <div class="campo" style="width:150px"><label for="mComp">Comprimento (mm)</label><input id="mComp" inputmode="decimal" placeholder="600"></div>
+          <div class="campo" style="width:150px"><label for="mLarg">Largura (mm)</label><input id="mLarg" inputmode="decimal" placeholder="400"></div>
+          <button class="primario">Adicionar</button>
+        </form>
+        <div class="erro" id="mErro" style="margin:-8px 0 14px"></div>
+        <div class="linha-form" style="margin-bottom:10px">
+          <div class="campo" style="width:200px"><label for="mFiltro">Mostrar espessura</label><select id="mFiltro"></select></div>
+        </div>
+        <table>
+          <thead><tr><th>Espessura</th><th>Medida (mm)</th><th style="width:80px">Ativa</th><th style="width:170px"></th></tr></thead>
+          <tbody id="mLista"></tbody>
+        </table>
+        <p class="dica">Medidas inativas não entram no plano do operador. Cada medida pode ser girada pelo sistema.</p>
+      </section>
+
+      <section class="card oculto" id="aba-historico">
+        <h2 class="secao">Histórico de planos</h2>
+        <form id="formHist" class="linha-form" novalidate>
+          <div class="campo" style="width:160px"><label for="hDe">De</label><input id="hDe" type="date"></div>
+          <div class="campo" style="width:160px"><label for="hAte">Até</label><input id="hAte" type="date"></div>
+          <div class="campo" style="width:150px"><label for="hEsp">Espessura</label><select id="hEsp"></select></div>
+          <button class="primario">Filtrar</button>
+          <button type="button" id="hLimpar">Limpar</button>
+          <div style="display:flex; gap:8px; margin-left:auto">
+            <button type="button" id="hExcel">Baixar Excel</button>
+            <button type="button" id="hPdf">Baixar PDF</button>
+          </div>
+        </form>
+        <div class="erro" id="hErro" style="margin:-6px 0 12px"></div>
+        <div class="metricas" id="hTotais" style="margin-top:4px"></div>
+        <table>
+          <thead><tr><th>Nº</th><th>Data/hora</th><th>Esp.</th><th>Retalho (mm)</th><th>Peças</th><th>Medidas</th><th>Aprov.</th><th style="width:150px"></th></tr></thead>
+          <tbody id="hLista"></tbody>
+        </table>
+        <div class="paginacao">
+          <span class="dica" id="hInfo"></span>
+          <div style="display:flex; gap:8px">
+            <button type="button" class="pequeno" id="hAnt">‹ Anterior</button>
+            <button type="button" class="pequeno" id="hProx">Próxima ›</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card oculto" id="aba-config">
+        <h2 class="secao">Serra e refilo</h2>
+        <form id="formConfig" novalidate style="max-width:320px">
+          <div class="campo"><label for="cfSerra">Espessura da serra (mm)</label><input id="cfSerra" inputmode="decimal"></div>
+          <div class="campo"><label for="cfRefilo">Refilo em cada borda do retalho (mm)</label><input id="cfRefilo" inputmode="decimal"></div>
+          <button class="primario">Salvar</button>
+          <div class="erro" id="cfErro"></div>
+          <div class="ok" id="cfOk"></div>
+        </form>
+        <p class="dica">Valores validados na seccionadora: serra 4,4 mm e refilo 7,5 mm.</p>
+      </section>
+
+      <section class="card oculto" id="aba-conta">
+        <h2 class="secao">Trocar senha</h2>
+        <form id="formSenha" novalidate style="max-width:320px">
+          <div class="campo"><label for="sNova">Nova senha (mín. 6 caracteres)</label><input id="sNova" type="password" autocomplete="new-password"></div>
+          <div class="campo"><label for="sNova2">Repita a nova senha</label><input id="sNova2" type="password" autocomplete="new-password"></div>
+          <button class="primario">Salvar senha</button>
+          <div class="erro" id="sErro"></div>
+          <div class="ok" id="sOk"></div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-fundo oculto" id="modal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+        <h2 class="secao" style="margin:0" id="modalTitulo"></h2>
+        <button type="button" class="pequeno" id="modalFechar">Fechar</button>
+      </div>
+      <div class="metricas" id="modalMetricas"></div>
+      <div id="modalDesenho" style="background:var(--bg); border-radius:var(--raio); padding:12px"></div>
+      <table style="margin-top:12px"><tbody id="modalTabela"></tbody></table>
+    </div>
+  </div>
+
+  <script src="../vendor/supabase.js"></script>
+  <script src="../vendor/exceljs.min.js"></script>
+  <script src="../vendor/jspdf.umd.min.js"></script>
+  <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="../js/util.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/relatorios.js"></script>
+  <script src="../desenho.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
