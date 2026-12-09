@@ -103,6 +103,7 @@ function abrirAba(aba) {
 // ---------- Medidas ----------
 let medidas = [];
 let editando = null;
+const PRIORIDADES = ['Normal', '★ Alta', '★★ Máxima'];
 
 function validarMedida(e, c, l) {
   const espessura = numPos(e), comprimento = numPos(c), largura = numPos(l);
@@ -128,23 +129,33 @@ async function carregarMedidas() {
 function desenharMedidas() {
   const filtro = $('mFiltro').value;
   const lista = medidas.filter(m => !filtro || String(m.espessura) === filtro);
-  if (!lista.length) { $('mLista').innerHTML = '<tr><td colspan="4" class="vazio">Nenhuma medida cadastrada.</td></tr>'; return; }
+  if (!lista.length) { $('mLista').innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma medida cadastrada.</td></tr>'; return; }
   $('mLista').innerHTML = lista.map(m => editando === m.id ? `
     <tr data-id="${m.id}">
       <td><input id="eEsp" value="${m.espessura}" style="width:80px"></td>
       <td style="display:flex; gap:6px; align-items:center"><input id="eComp" value="${m.comprimento}" style="width:100px"> × <input id="eLarg" value="${m.largura}" style="width:100px"></td>
-      <td></td>
+      <td></td><td></td>
       <td><div class="acoes"><button class="pequeno primario" data-acao="salvar">Salvar</button><button class="pequeno" data-acao="cancelar">Cancelar</button></div></td>
     </tr>` : `
     <tr data-id="${m.id}" class="${m.ativa ? '' : 'inativa'}">
       <td>${numInt(m.espessura)} mm</td>
       <td>${numInt(m.comprimento)} × ${numInt(m.largura)}</td>
+      <td><select data-acao="prioridade" aria-label="Prioridade da medida" class="prio-sel p${m.prioridade}">${PRIORIDADES.map((t, i) => `<option value="${i}" ${m.prioridade === i ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
       <td><button class="chave ${m.ativa ? 'on' : ''}" data-acao="ativa" aria-label="${m.ativa ? 'Desativar' : 'Ativar'} medida"></button></td>
       <td><div class="acoes"><button class="pequeno" data-acao="editar">Editar</button><button class="pequeno perigo" data-acao="excluir">Excluir</button></div></td>
     </tr>`).join('');
 }
 
 $('mFiltro').addEventListener('change', desenharMedidas);
+
+// Prioridade: troca direto no select da linha
+$('mLista').addEventListener('change', async (ev) => {
+  const s = ev.target.closest('select[data-acao="prioridade"]'); if (!s) return;
+  const id = Number(s.closest('tr').dataset.id);
+  $('mErro').textContent = '';
+  await tentar(() => Banco.atualizarMedida(id, { prioridade: Number(s.value) }), 'mErro');
+  carregarMedidas();
+});
 
 $('mLista').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-acao]'); if (!b) return;

@@ -14,6 +14,14 @@
 (function (exp) {
 const T = (mm) => Math.round(Number(mm) * 10);
 
+// Prioridade definida pelo ADM em cada medida (0 normal, 1 alta, 2 máxima).
+// A medida prioritária vale mais na disputa por espaço: o plano prefere ela,
+// mas ainda completa o retalho com as outras medidas para não desperdiçar.
+//   alta    = vale 15% a mais: só ganha quando a perda de aproveitamento é pequena;
+//   máxima  = vale 50% a mais: entra quase sempre, mesmo perdendo aproveitamento.
+const PESOS_PRIORIDADE = [1, 1.15, 1.5];
+const pesoPrioridade = (p) => PESOS_PRIORIDADE[Number(p) || 0] || 1;
+
 // Mochila 1D ilimitada. items: [{ len, val }]. Devolve dp (melhor valor com capacidade <= c) e escolha.
 function mochila(items, cap) {
   const dp = new Float64Array(cap + 1);
@@ -57,7 +65,7 @@ function resolverNormalizado(W, H, pecas, k) {
   // Valor = área da peça, menos 1 para desempatar a favor de menos peças (menos cortes).
   const colunas = new Map();
   for (const cw of larguras) {
-    const its = itens.filter(p => p.w <= cw).map(p => ({ len: p.h + k, val: p.w * p.h - 1, p }));
+    const its = itens.filter(p => p.w <= cw).map(p => ({ len: p.h + k, val: p.w * p.h * p.peso - 1, p }));
     colunas.set(cw, { its, ...mochila(its, capH) });
   }
 
@@ -116,7 +124,7 @@ function montarArvore(faixas, swap) {
  * @param {object} o
  * @param {number} o.comprimento  medida X do retalho (mm)
  * @param {number} o.largura      medida Y do retalho (mm)
- * @param {Array<{id:any, comprimento:number, largura:number}>} o.medidas  peças cadastradas
+ * @param {Array<{id:any, comprimento:number, largura:number, prioridade?:number}>} o.medidas  peças cadastradas
  * @param {number} o.serra   espessura da serra (mm)
  * @param {number} o.refilo  refilo em cada borda (mm)
  * @param {boolean} [o.girar=true] permite girar as peças
@@ -131,13 +139,14 @@ function otimizar({ comprimento, largura, medidas, serra, refilo, girar = true }
   for (const m of medidas) {
     const a = T(m.comprimento), b = T(m.largura);
     if (a <= 0 || b <= 0) continue;
-    base.push({ w: a, h: b, ref: m.id });
-    if (girar && a !== b) base.push({ w: b, h: a, ref: m.id });
+    const peso = pesoPrioridade(m.prioridade);
+    base.push({ w: a, h: b, ref: m.id, peso });
+    if (girar && a !== b) base.push({ w: b, h: a, ref: m.id, peso });
   }
 
   // Orientação 1: faixas horizontais (Cut=False). Orientação 2: faixas verticais (Cut=True).
   const r1 = resolverNormalizado(W, H, base, k);
-  const r2 = resolverNormalizado(H, W, base.map(p => ({ w: p.h, h: p.w, ref: p.ref })), k);
+  const r2 = resolverNormalizado(H, W, base.map(p => ({ w: p.h, h: p.w, ref: p.ref, peso: p.peso })), k);
   const usar2 = r2.valor > r1.valor + 1e-9;
   const r = usar2 ? r2 : r1;
   if (!r.faixas.length) return { vazio: true, motivo: 'Nenhuma medida cadastrada cabe neste retalho.' };
@@ -146,4 +155,5 @@ function otimizar({ comprimento, largura, medidas, serra, refilo, girar = true }
 }
 
 exp.otimizar = otimizar;
+exp.PESOS_PRIORIDADE = PESOS_PRIORIDADE;
 })(typeof module !== 'undefined' ? module.exports : (window.PlanoCorte = window.PlanoCorte || {}));

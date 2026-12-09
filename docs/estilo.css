@@ -76,3 +76,8 @@ svg.desenho { width: 100%; height: auto; display: block; }
   main { padding: 16px; }
   header.topo { padding: 12px 16px; }
 }
+
+/* prioridade das medidas */
+.prio { color: #d97706; }
+select.prio-sel { padding: 4px 6px; font-size: 13px; }
+select.prio-sel.p1, select.prio-sel.p2 { color: #b45309; font-weight: 600; border-color: #f59e0b; }

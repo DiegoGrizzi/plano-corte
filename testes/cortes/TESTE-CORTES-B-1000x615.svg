@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="357.5" font-family="Arial">
+<text x="10" y="20" font-size="14" font-weight="bold">Teste B: retalho 1000 x 615 mm, 7 peças, 13 cortes calculados</text>
+<g transform="translate(10,40)">
+<rect width="500" height="307.5" fill="#e5e7eb" stroke="#374151"/>
+<rect x="3.75" y="3.75" width="100" height="150" fill="#93c5fd" stroke="#1f2937"/><text x="53.75" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="105.95" y="3.75" width="100" height="150" fill="#93c5fd" stroke="#1f2937"/><text x="155.95" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="208.14999999999998" y="3.75" width="100" height="150" fill="#93c5fd" stroke="#1f2937"/><text x="258.15" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="310.34999999999997" y="3.75" width="100" height="150" fill="#93c5fd" stroke="#1f2937"/><text x="360.34999999999997" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="3.75" y="155.95" width="150" height="100" fill="#93c5fd" stroke="#1f2937"/><text x="78.75" y="209.95" font-size="11" text-anchor="middle">300x200</text>
+<rect x="155.95" y="155.95" width="150" height="100" fill="#93c5fd" stroke="#1f2937"/><text x="230.95" y="209.95" font-size="11" text-anchor="middle">300x200</text>
+<rect x="308.15" y="155.95" width="150" height="100" fill="#93c5fd" stroke="#1f2937"/><text x="383.15" y="209.95" font-size="11" text-anchor="middle">300x200</text>
+</g></svg>

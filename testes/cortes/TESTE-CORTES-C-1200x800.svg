@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="450" font-family="Arial">
+<text x="10" y="20" font-size="14" font-weight="bold">Teste C: retalho 1200 x 800 mm, 13 peças, 20 cortes calculados</text>
+<g transform="translate(10,40)">
+<rect width="600" height="400" fill="#e5e7eb" stroke="#374151"/>
+<rect x="3.75" y="3.75" width="100" height="150" fill="#fcd34d" stroke="#1f2937"/><text x="53.75" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="105.95" y="3.75" width="100" height="150" fill="#fcd34d" stroke="#1f2937"/><text x="155.95" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="208.14999999999998" y="3.75" width="100" height="150" fill="#fcd34d" stroke="#1f2937"/><text x="258.15" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="310.34999999999997" y="3.75" width="100" height="150" fill="#fcd34d" stroke="#1f2937"/><text x="360.34999999999997" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="412.54999999999995" y="3.75" width="100" height="150" fill="#fcd34d" stroke="#1f2937"/><text x="462.54999999999995" y="82.75" font-size="11" text-anchor="middle">200x300</text>
+<rect x="3.75" y="155.95" width="150" height="100" fill="#fcd34d" stroke="#1f2937"/><text x="78.75" y="209.95" font-size="11" text-anchor="middle">300x200</text>
+<rect x="155.95" y="155.95" width="150" height="100" fill="#fcd34d" stroke="#1f2937"/><text x="230.95" y="209.95" font-size="11" text-anchor="middle">300x200</text>
+<rect x="308.15" y="155.95" width="150" height="100" fill="#fcd34d" stroke="#1f2937"/><text x="383.15" y="209.95" font-size="11" text-anchor="middle">300x200</text>
+<rect x="460.34999999999997" y="155.95" width="100" height="100" fill="#86efac" stroke="#1f2937"/><text x="510.34999999999997" y="209.95" font-size="11" text-anchor="middle">200x200</text>
+<rect x="3.75" y="258.15" width="150" height="100" fill="#fcd34d" stroke="#1f2937"/><text x="78.75" y="312.15" font-size="11" text-anchor="middle">300x200</text>
+<rect x="155.95" y="258.15" width="150" height="100" fill="#fcd34d" stroke="#1f2937"/><text x="230.95" y="312.15" font-size="11" text-anchor="middle">300x200</text>
+<rect x="308.15" y="258.15" width="150" height="100" fill="#fcd34d" stroke="#1f2937"/><text x="383.15" y="312.15" font-size="11" text-anchor="middle">300x200</text>
+<rect x="460.34999999999997" y="258.15" width="100" height="100" fill="#86efac" stroke="#1f2937"/><text x="510.34999999999997" y="312.15" font-size="11" text-anchor="middle">200x200</text>
+</g></svg>

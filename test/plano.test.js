@@ -63,3 +63,15 @@ test('desempenho: 30 medidas numa chapa inteira em menos de 3 s', () => {
   assert.ok(ms < 3000, `${ms} ms`);
   console.log(`  30 medidas: ${ms} ms, ${r.totalPecas} peças, ${r.aproveitamento}%`);
 });
+
+test('prioridade: medida prioritária ganha espaço das outras', () => {
+  const ms = [{ id: 1, comprimento: 600, largura: 400 }, { id: 2, comprimento: 200, largura: 200 }, { id: 3, comprimento: 300, largura: 200 }];
+  const qtd = (r, id) => (r.resumo.find(x => x.id === id) || { quantidade: 0 }).quantidade;
+  const normal = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: ms });
+  const alta = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: ms.map(m => m.id === 2 ? { ...m, prioridade: 1 } : m) });
+  const maxima = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: ms.map(m => m.id === 1 ? { ...m, prioridade: 2 } : m) });
+  assert.ok(qtd(alta, 2) > qtd(normal, 2), `200x200: normal ${qtd(normal, 2)}, alta ${qtd(alta, 2)}`);
+  assert.ok(alta.aproveitamento >= normal.aproveitamento - 2, 'alta não deve perder muito aproveitamento');
+  assert.ok(qtd(maxima, 1) > qtd(normal, 1), `600x400: normal ${qtd(normal, 1)}, máxima ${qtd(maxima, 1)}`);
+  assert.strictEqual(alta.resumo.find(x => x.id === 2).prioridade, 1);
+});

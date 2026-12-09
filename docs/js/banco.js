@@ -42,9 +42,9 @@
   window.Banco = {
     // ---------- operador ----------
     async medidasAtivas() {
-      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura').eq('ativa', true);
+      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,prioridade').eq('ativa', true);
       falha(error, 'Não foi possível carregar as medidas.');
-      return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura) }));
+      return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura), prioridade: Number(m.prioridade) || 0 }));
     },
     async config() {
       const { data, error } = await sb.from('config').select('chave,valor');
@@ -85,10 +85,10 @@
     async trocarSenha(senha) { const { error } = await sb.auth.updateUser({ password: senha }); falha(error, 'Não foi possível trocar a senha.'); },
 
     async listarMedidas() {
-      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,ativa')
+      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,ativa,prioridade')
         .order('espessura').order('comprimento', { ascending: false }).order('largura', { ascending: false });
       falha(error, 'Não foi possível carregar as medidas.');
-      return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura) }));
+      return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura), prioridade: Number(m.prioridade) || 0 }));
     },
     async criarMedida(m) { const { error } = await sb.from('medidas').insert(m); falha(error, 'Não foi possível salvar a medida.'); },
     async atualizarMedida(id, campos) { const { error } = await sb.from('medidas').update(campos).eq('id', id); falha(error, 'Não foi possível salvar a medida.'); },
