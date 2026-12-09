@@ -8,15 +8,14 @@ test('grade simples: 2000x1500 com 200x200 dá 63 peças', () => {
   const r = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: [{ id: 1, comprimento: 200, largura: 200 }] });
   assert.ok(r.ok);
   assert.strictEqual(r.totalPecas, 63);
-  // 2 de refilo + 7 faixas (6 entre faixas + 1 da sobra) + faixas iguais cortadas juntas: 9 (8 entre peças + 1 da sobra)
-  assert.strictEqual(r.totalCortes, 18);
+  // 4 de refilo + 7 faixas (6 entre faixas + 1 da sobra) + faixas iguais cortadas juntas: 9 (8 entre peças + 1 da sobra)
+  assert.strictEqual(r.totalCortes, 20);
 });
 
-test('quantidade de cortes: teste C conferido na máquina (14 cortes)', () => {
-  const r = calcularPlano({ ...base, comprimento: 1200, largura: 800, medidas: [
-    { id: 1, comprimento: 600, largura: 400 }, { id: 2, comprimento: 300, largura: 200 }, { id: 3, comprimento: 200, largura: 200 },
-  ] });
+test('quantidade de cortes: plano real conferido na máquina (895 x 526, 13 peças 390 x 80 = 14 cortes)', () => {
+  const r = calcularPlano({ ...base, comprimento: 895, largura: 526, medidas: [{ id: 1, comprimento: 390, largura: 80 }] });
   assert.strictEqual(r.totalPecas, 13);
+  // 4 de refilo + 3 faixas (2 entre + 1 sobra) + 2 faixas iguais juntas (5 entre + 1 sobra) + faixa da peça deitada (1 sobra)
   assert.strictEqual(r.totalCortes, 14);
 });
 

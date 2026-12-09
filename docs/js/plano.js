@@ -7,9 +7,8 @@ const fmtEsp = (e) => Number(e).toFixed(1);
 const nomeMaterial = (espessura) => `RETALHO - MDF ${fmtEsp(espessura)}mm`;
 
 // Quantidade de cortes (passadas da serra), no jeito que a seccionadora conta.
-// Conferido com a máquina em 2026-12-09: o teste C (1200 x 800) deu 14 cortes na máquina.
-//  - refilo: 2 cortes, um na frente e um na lateral. O lado oposto é cortado junto com a sobra
-//    (1 corte só), ou com 1 corte de refilo quando não sobra nada;
+// Conferido na máquina em 2026-12-09: retalho 895 x 526 com 13 peças 390 x 80 = 14 cortes.
+//  - refilo: 1 corte em cada borda do retalho (4), se houver refilo;
 //  - em cada faixa ou coluna: 1 corte entre peças vizinhas + 1 corte para soltar a sobra do fim;
 //  - peça mais estreita que a faixa onde está: +1 corte para soltar a sobra ao lado;
 //  - faixas iguais (mesmas peças na mesma posição) são cortadas juntas: os cortes de dentro
@@ -17,7 +16,6 @@ const nomeMaterial = (espessura) => `RETALHO - MDF ${fmtEsp(espessura)}mm`;
 function contarCortes({ comprimento, largura, cut, faixas, serra, refilo }) {
   const EPS = 0.05;
   const uW = comprimento - 2 * refilo, uH = largura - 2 * refilo;
-  // nivel 1 = faixas da chapa; nivel 2 = dentro da faixa. Os dois chegam até a borda do retalho.
   function contar(filhos, compEixo, compCruz, eixo, nivel) {
     let cortes = filhos.length - 1;
     let usado = (filhos.length - 1) * serra;
@@ -34,12 +32,11 @@ function contarCortes({ comprimento, largura, cut, faixas, serra, refilo }) {
         if (compCruz - (eixo === 'y' ? f.w : f.h) > EPS) cortes++;
       }
     }
-    if (compEixo - usado > EPS) cortes++;            // solta a sobra do fim
-    else if (nivel <= 2 && refilo > 0) cortes++;     // sem sobra: refilo do lado oposto
+    if (compEixo - usado > EPS) cortes++; // solta a sobra do fim
     return cortes;
   }
   const eixo = cut ? 'x' : 'y';
-  return (refilo > 0 ? 2 : 0) + contar(faixas, eixo === 'y' ? uH : uW, eixo === 'y' ? uW : uH, eixo, 1);
+  return (refilo > 0 ? 4 : 0) + contar(faixas, eixo === 'y' ? uH : uW, eixo === 'y' ? uW : uH, eixo, 1);
 }
 
 function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo }) {
