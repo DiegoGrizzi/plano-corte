@@ -93,9 +93,10 @@ document.querySelectorAll('nav.menu button').forEach(b => b.addEventListener('cl
 
 function abrirAba(aba) {
   document.querySelectorAll('nav.menu button').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
-  ['medidas', 'historico', 'config', 'conta'].forEach(a => $('aba-' + a).classList.toggle('oculto', a !== aba));
+  ['medidas', 'historico', 'seccionadoras', 'config', 'conta'].forEach(a => $('aba-' + a).classList.toggle('oculto', a !== aba));
   if (aba === 'medidas') carregarMedidas();
-  if (aba === 'historico') { preencherEspessurasHist(); carregarHistorico(1); }
+  if (aba === 'historico') { preencherEspessurasHist(); preencherSeccionadorasHist(); carregarHistorico(1); }
+  if (aba === 'seccionadoras') carregarSeccionadoras();
   if (aba === 'config') carregarConfig();
 }
 
@@ -181,6 +182,66 @@ $('formMedida').addEventListener('submit', async (ev) => {
   }, 'mErro');
 });
 
+// ---------- Seccionadoras ----------
+let seccionadoras = [];
+let editandoSec = null;
+
+async function carregarSeccionadoras() {
+  const r = await tentar(() => Banco.listarSeccionadoras(), 'secErro');
+  if (!r) return;
+  seccionadoras = r;
+  $('secLista').innerHTML = seccionadoras.length ? seccionadoras.map(s => editandoSec === s.id ? `
+    <tr data-id="${s.id}">
+      <td><input id="eSecNome" value="${esc(s.nome)}" maxlength="60" style="width:220px"></td><td></td><td></td>
+      <td><div class="acoes"><button class="pequeno primario" data-acao="salvar">Salvar</button><button class="pequeno" data-acao="cancelar">Cancelar</button></div></td>
+    </tr>` : `
+    <tr data-id="${s.id}" class="${s.ativa ? '' : 'inativa'}">
+      <td>${esc(s.nome)}</td>
+      <td><strong style="font-size:17px; letter-spacing:3px; font-variant-numeric:tabular-nums">${esc(s.codigo)}</strong></td>
+      <td><button class="chave ${s.ativa ? 'on' : ''}" data-acao="ativa" aria-label="${s.ativa ? 'Desativar' : 'Ativar'} seccionadora"></button></td>
+      <td><div class="acoes"><button class="pequeno" data-acao="editar">Renomear</button><button class="pequeno" data-acao="codigo">Novo código</button><button class="pequeno perigo" data-acao="excluir">Excluir</button></div></td>
+    </tr>`).join('') : '<tr><td colspan="4" class="vazio">Nenhuma seccionadora cadastrada.</td></tr>';
+}
+
+$('formSec').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('secErro').textContent = '';
+  const nome = $('sNome').value.trim();
+  if (!nome) { $('secErro').textContent = 'Informe o nome da seccionadora.'; return; }
+  if (seccionadoras.some(s => s.nome.toLowerCase() === nome.toLowerCase())) { $('secErro').textContent = 'Já existe uma seccionadora com esse nome.'; return; }
+  await tentar(async () => { await Banco.criarSeccionadora(nome); $('sNome').value = ''; await carregarSeccionadoras(); }, 'secErro');
+});
+
+$('secLista').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-acao]'); if (!b) return;
+  const id = Number(b.closest('tr').dataset.id);
+  const s = seccionadoras.find(x => x.id === id);
+  $('secErro').textContent = '';
+  const acao = b.dataset.acao;
+  if (acao === 'editar') { editandoSec = id; carregarSeccionadoras(); return; }
+  if (acao === 'cancelar') { editandoSec = null; carregarSeccionadoras(); return; }
+  if (acao === 'salvar') {
+    const nome = $('eSecNome').value.trim();
+    if (!nome) { $('secErro').textContent = 'Informe o nome.'; return; }
+    if (seccionadoras.some(x => x.id !== id && x.nome.toLowerCase() === nome.toLowerCase())) { $('secErro').textContent = 'Já existe uma seccionadora com esse nome.'; return; }
+    await tentar(() => Banco.atualizarSeccionadora(id, { nome }), 'secErro');
+    editandoSec = null;
+  }
+  if (acao === 'ativa') {
+    if (s.ativa && !confirm(`Desativar "${s.nome}"? Os computadores ligados a ela não registram planos até ela ser ativada de novo.`)) return;
+    await tentar(() => Banco.atualizarSeccionadora(id, { ativa: !s.ativa }), 'secErro');
+  }
+  if (acao === 'codigo') {
+    if (!confirm(`Gerar um novo código para "${s.nome}"? Os computadores ligados a ela vão pedir o código novo.`)) return;
+    await tentar(() => Banco.trocarCodigoSeccionadora(id), 'secErro');
+  }
+  if (acao === 'excluir') {
+    if (!confirm(`Excluir "${s.nome}"? Os planos já gerados continuam no histórico com esse nome.`)) return;
+    await tentar(() => Banco.excluirSeccionadora(id), 'secErro');
+  }
+  carregarSeccionadoras();
+});
+
 // ---------- Serra e refilo ----------
 async function carregarConfig() {
   $('cfErro').textContent = ''; $('cfOk').textContent = '';
@@ -210,7 +271,19 @@ async function preencherEspessurasHist() {
   sel.value = atual;
 }
 
-const filtros = () => ({ de: $('hDe').value, ate: $('hAte').value, espessura: $('hEsp').value });
+async function preencherSeccionadorasHist() {
+  const lista = (await tentar(() => Banco.listarSeccionadoras(), 'hErro')) || [];
+  const sel = $('hSec'), atual = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + lista.map(s => `<option value="${s.id}">${esc(s.nome)}</option>`).join('');
+  if (lista.some(s => String(s.id) === atual)) sel.value = atual;
+}
+
+const filtros = () => {
+  const sel = $('hSec');
+  return { de: $('hDe').value, ate: $('hAte').value, espessura: $('hEsp').value,
+    seccionadora: sel.value, seccionadoraNome: sel.value ? sel.options[sel.selectedIndex].text : '' };
+};
+const cortesTxt = (c) => (c == null ? '—' : num(c, 0));
 
 async function carregarHistorico(pg) {
   $('hErro').textContent = '';
@@ -221,17 +294,17 @@ async function carregarHistorico(pg) {
   pagina = d.pagina;
   const t = Banco.totais(todos);
   $('hTotais').innerHTML = [
-    ['Planos', num(t.planos, 0)], ['Peças', num(t.pecas, 0)], ['Área em peças', num(t.areaPecas, 2) + ' m²'],
+    ['Planos', num(t.planos, 0)], ['Peças', num(t.pecas, 0)], ['Cortes', num(t.cortes, 0)], ['Área em peças', num(t.areaPecas, 2) + ' m²'],
     ['Sobra', num(t.areaSobra, 2) + ' m²'], ['Aproveitamento médio', num(t.aproveitamentoMedio) + '%'],
   ].map(([k, v]) => `<div class="metrica"><span>${k}</span><strong>${v}</strong></div>`).join('');
   $('hLista').innerHTML = d.itens.length ? d.itens.map(h => `
     <tr data-id="${h.id}">
-      <td>${h.id}</td><td>${dataHora(h.criadoEm)}</td><td>${numInt(h.espessura)} mm</td>
-      <td>${numInt(h.comprimento)} × ${numInt(h.largura)}</td><td>${h.totalPecas}</td>
+      <td>${h.id}</td><td>${dataHora(h.criadoEm)}</td><td>${esc(h.seccionadora || '—')}</td><td>${numInt(h.espessura)} mm</td>
+      <td>${numInt(h.comprimento)} × ${numInt(h.largura)}</td><td>${h.totalPecas}</td><td>${cortesTxt(h.totalCortes)}</td>
       <td style="font-size:13px">${esc(descMedidas(h.resumo, ', '))}</td>
       <td>${num(h.aproveitamento)}%</td>
       <td><div class="acoes"><button class="pequeno" data-acao="ver">Ver</button><button class="pequeno" data-acao="cut">.CUT</button></div></td>
-    </tr>`).join('') : '<tr><td colspan="8" class="vazio">Nenhum plano encontrado.</td></tr>';
+    </tr>`).join('') : '<tr><td colspan="10" class="vazio">Nenhum plano encontrado.</td></tr>';
   const ini = d.total ? (d.pagina - 1) * 10 + 1 : 0, fim = Math.min(d.pagina * 10, d.total);
   $('hInfo').textContent = `${ini}–${fim} de ${d.total} planos · página ${d.pagina} de ${d.paginas}`;
   $('hAnt').disabled = d.pagina <= 1;
@@ -239,7 +312,7 @@ async function carregarHistorico(pg) {
 }
 
 $('formHist').addEventListener('submit', (ev) => { ev.preventDefault(); carregarHistorico(1); });
-$('hLimpar').addEventListener('click', () => { $('hDe').value = $('hAte').value = $('hEsp').value = ''; carregarHistorico(1); });
+$('hLimpar').addEventListener('click', () => { $('hDe').value = $('hAte').value = $('hEsp').value = $('hSec').value = ''; carregarHistorico(1); });
 $('hAnt').addEventListener('click', () => carregarHistorico(pagina - 1));
 $('hProx').addEventListener('click', () => carregarHistorico(pagina + 1));
 
@@ -264,7 +337,7 @@ $('hLista').addEventListener('click', async (ev) => {
   $('modalTitulo').textContent = `Plano nº ${h.id} · ${dataHora(h.criadoEm)}`;
   $('modalMetricas').innerHTML = [
     ['Retalho', `${numInt(h.comprimento)} × ${numInt(h.largura)}`], ['Espessura', numInt(h.espessura) + ' mm'],
-    ['Peças', h.totalPecas], ['Aproveitamento', num(h.aproveitamento) + '%'],
+    ['Seccionadora', esc(h.seccionadora || '—')], ['Peças', h.totalPecas], ['Cortes', cortesTxt(h.totalCortes)], ['Aproveitamento', num(h.aproveitamento) + '%'],
   ].map(([k, v]) => `<div class="metrica"><span>${k}</span><strong>${v}</strong></div>`).join('');
   const box = $('modalDesenho'); box.innerHTML = '';
   box.appendChild(desenharPlano({ retalho: { w: h.comprimento, h: h.largura }, refilo: h.refilo, pecas: h.pecas, resumo: h.resumo }));

@@ -17,12 +17,13 @@
 
   const linhaHist = (r) => ({
     id: r.id, criadoEm: r.criado_em, espessura: Number(r.espessura), comprimento: Number(r.comprimento), largura: Number(r.largura),
-    totalPecas: r.total_pecas, aproveitamento: Number(r.aproveitamento), areaPecas: Number(r.area_pecas), areaSobra: Number(r.area_sobra),
+    seccionadoraId: r.seccionadora_id ?? null, seccionadora: r.seccionadora_nome || '',
+    totalPecas: r.total_pecas, totalCortes: r.total_cortes ?? null, aproveitamento: Number(r.aproveitamento), areaPecas: Number(r.area_pecas), areaSobra: Number(r.area_sobra),
     resumo: r.resumo, nomeArquivo: r.nome_arquivo,
     ...(r.pecas ? { pecas: r.pecas } : {}), ...(r.xml ? { xml: r.xml } : {}),
     ...(r.serra != null ? { serra: Number(r.serra), refilo: Number(r.refilo) } : {}),
   });
-  const COLS = 'id,criado_em,espessura,comprimento,largura,total_pecas,aproveitamento,area_pecas,area_sobra,resumo,nome_arquivo';
+  const COLS = 'id,criado_em,seccionadora_id,seccionadora_nome,total_cortes,espessura,comprimento,largura,total_pecas,aproveitamento,area_pecas,area_sobra,resumo,nome_arquivo';
 
   // Datas do filtro ('AAAA-MM-DD') no fuso local -> ISO
   const inicioDia = (d) => new Date(`${d}T00:00:00`).toISOString();
@@ -31,8 +32,12 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(f.de || '')) q = q.gte('criado_em', inicioDia(f.de));
     if (/^\d{4}-\d{2}-\d{2}$/.test(f.ate || '')) q = q.lte('criado_em', fimDia(f.ate));
     if (f.espessura) q = q.eq('espessura', Number(f.espessura));
+    if (f.seccionadora) q = q.eq('seccionadora_id', Number(f.seccionadora));
     return q;
   }
+
+  // Código de vinculação de 6 dígitos, sorteado no navegador do ADM
+  const novoCodigo = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
 
   window.Banco = {
     // ---------- operador ----------
@@ -47,12 +52,20 @@
       const c = Object.fromEntries(data.map(l => [l.chave, Number(l.valor)]));
       return { serra: c.serra ?? 4.4, refilo: c.refilo ?? 7.5 };
     },
-    async registrarPlano(p) {
+    // Confere o código de vinculação do computador. Devolve { id, nome } ou null se não existir / estiver inativa.
+    async seccionadoraPorCodigo(codigo) {
+      const { data, error } = await sb.rpc('seccionadora_por_codigo', { p_codigo: String(codigo).trim() });
+      falha(error, 'Não foi possível conferir o código.');
+      return data && data.length ? data[0] : null;
+    },
+    async registrarPlano(p, codigo) {
       const { data, error } = await sb.rpc('registrar_plano', {
+        p_codigo: codigo, p_total_cortes: p.totalCortes,
         p_espessura: p.espessura, p_comprimento: p.retalho.w, p_largura: p.retalho.h, p_total_pecas: p.totalPecas,
         p_aproveitamento: p.aproveitamento, p_area_pecas: p.areaPecasM2, p_area_sobra: p.areaSobraM2,
         p_serra: p.serra, p_refilo: p.refilo, p_resumo: p.resumo, p_pecas: p.pecas, p_xml: p.xml, p_nome_arquivo: p.nomeArquivo,
       });
+      if (error && /não vinculado/i.test(error.message)) throw new Error('Este computador não está vinculado a uma seccionadora ativa.');
       falha(error, 'Não foi possível registrar o plano no histórico.');
       return data;
     },
@@ -87,6 +100,29 @@
       }
     },
 
+    async listarSeccionadoras() {
+      const { data, error } = await sb.from('seccionadoras').select('id,nome,codigo,ativa').order('nome');
+      falha(error, 'Não foi possível carregar as seccionadoras.');
+      return data;
+    },
+    async criarSeccionadora(nome) {
+      for (let i = 0; i < 5; i++) {
+        const { error } = await sb.from('seccionadoras').insert({ nome: nome.trim(), codigo: novoCodigo() });
+        if (error && /duplicate key/i.test(error.message)) continue; // código repetido: sorteia outro
+        return falha(error, 'Não foi possível salvar a seccionadora.');
+      }
+    },
+    async atualizarSeccionadora(id, campos) { const { error } = await sb.from('seccionadoras').update(campos).eq('id', id); falha(error, 'Não foi possível salvar a seccionadora.'); },
+    // Troca o código: os computadores ligados a ela precisam ser vinculados de novo
+    async trocarCodigoSeccionadora(id) {
+      for (let i = 0; i < 5; i++) {
+        const { error } = await sb.from('seccionadoras').update({ codigo: novoCodigo() }).eq('id', id);
+        if (error && /duplicate key/i.test(error.message)) continue;
+        return falha(error, 'Não foi possível gerar o novo código.');
+      }
+    },
+    async excluirSeccionadora(id) { const { error } = await sb.from('seccionadoras').delete().eq('id', id); falha(error, 'Não foi possível excluir a seccionadora.'); },
+
     async historico(f, pagina = 1, porPagina = 10) {
       const de = (pagina - 1) * porPagina;
       const { data, error, count } = await aplicarFiltros(sb.from('historico').select(COLS, { count: 'exact' }), f)
@@ -115,10 +151,20 @@
   // Totais e agrupamentos usados na tela e nos relatórios
   window.Banco.totais = (lista) => {
     const pecas = lista.reduce((s, h) => s + h.totalPecas, 0);
+    const cortes = lista.reduce((s, h) => s + (h.totalCortes || 0), 0);
     const areaPecas = lista.reduce((s, h) => s + h.areaPecas, 0);
     const areaSobra = lista.reduce((s, h) => s + h.areaSobra, 0);
     const tot = areaPecas + areaSobra;
-    return { planos: lista.length, pecas, areaPecas, areaSobra, aproveitamentoMedio: tot ? Math.round(areaPecas / tot * 1000) / 10 : 0 };
+    return { planos: lista.length, pecas, cortes, areaPecas, areaSobra, aproveitamentoMedio: tot ? Math.round(areaPecas / tot * 1000) / 10 : 0 };
+  };
+  window.Banco.porSeccionadora = (lista) => {
+    const m = new Map();
+    for (const h of lista) {
+      const k = h.seccionadora || '(sem seccionadora)';
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(h);
+    }
+    return [...m.entries()].map(([nome, l]) => ({ nome, ...window.Banco.totais(l) })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   };
   window.Banco.pecasPorMedida = (lista) => {
     const m = new Map();

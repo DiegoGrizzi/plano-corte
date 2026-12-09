@@ -4,6 +4,57 @@ let medidas = [];
 let config = { serra: 4.4, refilo: 7.5 };
 let planoAtual = null;
 
+// ---------- Seccionadora deste computador (guardada no navegador) ----------
+const CHAVE_MAQUINA = 'plano-corte:seccionadora';
+let maquina = null;
+try { maquina = JSON.parse(localStorage.getItem(CHAVE_MAQUINA) || 'null'); } catch { maquina = null; }
+
+function mostrarApp() {
+  $('vinculo').classList.add('oculto');
+  $('layout').classList.remove('oculto');
+  $('maquina').classList.remove('oculto');
+  $('maquinaNome').textContent = maquina.nome;
+}
+function mostrarVinculo(msg = '') {
+  $('layout').classList.add('oculto');
+  $('maquina').classList.add('oculto');
+  $('vinculo').classList.remove('oculto');
+  $('vCancelarBox').classList.toggle('oculto', !maquina);
+  $('vErro').textContent = msg; $('vCodigo').value = ''; $('vCodigo').focus();
+}
+function desvincular(msg) {
+  localStorage.removeItem(CHAVE_MAQUINA); maquina = null; mostrarVinculo(msg);
+}
+
+async function conferirMaquina() {
+  if (!maquina || !maquina.codigo) return mostrarVinculo();
+  try {
+    const s = await Banco.seccionadoraPorCodigo(maquina.codigo);
+    if (!s) return desvincular('O código deste computador não vale mais (o ADM trocou o código ou desativou a seccionadora). Digite o código atual.');
+    maquina = { codigo: maquina.codigo, nome: s.nome };
+    localStorage.setItem(CHAVE_MAQUINA, JSON.stringify(maquina));
+  } catch { /* sem internet: segue com o nome guardado */ }
+  mostrarApp();
+}
+
+$('vinculo').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('vErro').textContent = '';
+  const codigo = $('vCodigo').value.replace(/\D/g, '');
+  if (codigo.length !== 6) { $('vErro').textContent = 'O código tem 6 números.'; return; }
+  const btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    const s = await Banco.seccionadoraPorCodigo(codigo);
+    if (!s) { $('vErro').textContent = 'Código não encontrado ou seccionadora desativada. Confira com o ADM.'; return; }
+    maquina = { codigo, nome: s.nome };
+    localStorage.setItem(CHAVE_MAQUINA, JSON.stringify(maquina));
+    mostrarApp();
+  } catch (e) { $('vErro').textContent = e.message; }
+  finally { btn.disabled = false; }
+});
+$('trocarMaquina').addEventListener('click', (ev) => { ev.preventDefault(); mostrarVinculo(); });
+$('vCancelar').addEventListener('click', (ev) => { ev.preventDefault(); if (maquina) mostrarApp(); });
+
 async function carregar() {
   const box = $('espessuras');
   try {
@@ -63,6 +114,7 @@ function mostrar(d) {
   $('plano').classList.remove('oculto');
   $('aviso').textContent = '';
   $('mPecas').textContent = d.totalPecas;
+  $('mCortes').textContent = d.totalCortes;
   $('mAprov').textContent = num(d.aproveitamento) + '%';
   $('mArea').textContent = num(d.areaPecasM2, 2) + ' m²';
   $('mSobra').textContent = num(d.areaSobraM2, 2) + ' m²';
@@ -79,7 +131,7 @@ async function baixar() {
   $('aviso').textContent = '';
   let nome = planoAtual.nomeArquivo;
   try {
-    const id = await Banco.registrarPlano(planoAtual);
+    const id = await Banco.registrarPlano(planoAtual, maquina && maquina.codigo);
     nome = nome.replace('.CUT', `-${id}.CUT`);
   } catch (e) {
     $('aviso').textContent = `Arquivo baixado, mas não ficou no histórico: ${e.message}`;
@@ -91,4 +143,5 @@ async function baixar() {
 $('form').addEventListener('submit', gerar);
 $('btnBaixar').addEventListener('click', baixar);
 ['comprimento', 'largura'].forEach(id => $(id).addEventListener('input', () => { if (planoAtual) limparResultado(); }));
+conferirMaquina();
 carregar();

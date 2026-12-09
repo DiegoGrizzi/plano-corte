@@ -73,6 +73,7 @@
       <nav class="menu">
         <button data-aba="medidas" class="ativo">Medidas</button>
         <button data-aba="historico">Histórico</button>
+        <button data-aba="seccionadoras">Seccionadoras</button>
         <button data-aba="config">Serra e refilo</button>
         <button data-aba="conta">Conta</button>
       </nav>
@@ -102,6 +103,7 @@
           <div class="campo" style="width:160px"><label for="hDe">De</label><input id="hDe" type="date"></div>
           <div class="campo" style="width:160px"><label for="hAte">Até</label><input id="hAte" type="date"></div>
           <div class="campo" style="width:150px"><label for="hEsp">Espessura</label><select id="hEsp"></select></div>
+          <div class="campo" style="width:190px"><label for="hSec">Seccionadora</label><select id="hSec"></select></div>
           <button class="primario">Filtrar</button>
           <button type="button" id="hLimpar">Limpar</button>
           <div style="display:flex; gap:8px; margin-left:auto">
@@ -112,7 +114,7 @@
         <div class="erro" id="hErro" style="margin:-6px 0 12px"></div>
         <div class="metricas" id="hTotais" style="margin-top:4px"></div>
         <table>
-          <thead><tr><th>Nº</th><th>Data/hora</th><th>Esp.</th><th>Retalho (mm)</th><th>Peças</th><th>Medidas</th><th>Aprov.</th><th style="width:150px"></th></tr></thead>
+          <thead><tr><th>Nº</th><th>Data/hora</th><th>Seccionadora</th><th>Esp.</th><th>Retalho (mm)</th><th>Peças</th><th>Cortes</th><th>Medidas</th><th>Aprov.</th><th style="width:150px"></th></tr></thead>
           <tbody id="hLista"></tbody>
         </table>
         <div class="paginacao">
@@ -122,6 +124,21 @@
             <button type="button" class="pequeno" id="hProx">Próxima ›</button>
           </div>
         </div>
+      </section>
+
+      <section class="card oculto" id="aba-seccionadoras">
+        <h2 class="secao">Seccionadoras</h2>
+        <form id="formSec" class="linha-form" novalidate>
+          <div class="campo" style="width:260px"><label for="sNome">Nome</label><input id="sNome" maxlength="60" placeholder="Seccionadora 1"></div>
+          <button class="primario">Adicionar</button>
+        </form>
+        <div class="erro" id="secErro" style="margin:-8px 0 14px"></div>
+        <table>
+          <thead><tr><th>Nome</th><th>Código</th><th style="width:80px">Ativa</th><th style="width:270px"></th></tr></thead>
+          <tbody id="secLista"></tbody>
+        </table>
+        <p class="dica">Em cada computador, abra a tela do operador e digite o código da seccionadora uma vez. Os planos baixados naquele computador entram no histórico com o nome dela.
+        "Novo código" desliga todos os computadores ligados àquela seccionadora: eles pedem o código de novo. Desativar faz o mesmo até ela ser ativada de novo.</p>
       </section>
 
       <section class="card oculto" id="aba-config">

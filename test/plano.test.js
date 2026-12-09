@@ -8,6 +8,17 @@ test('grade simples: 2000x1500 com 200x200 dá 63 peças', () => {
   const r = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: [{ id: 1, comprimento: 200, largura: 200 }] });
   assert.ok(r.ok);
   assert.strictEqual(r.totalPecas, 63);
+  // 4 de refilo + 7 faixas (6 entre faixas + 1 da sobra) + 7 × 9 (8 entre peças + 1 da sobra)
+  assert.strictEqual(r.totalCortes, 74);
+});
+
+test('quantidade de cortes: peça que ocupa o retalho inteiro só precisa do refilo', () => {
+  const r = calcularPlano({ ...base, comprimento: 615, largura: 415, medidas: [{ id: 1, comprimento: 600, largura: 400 }] });
+  assert.ok(r.ok);
+  assert.strictEqual(r.totalPecas, 1);
+  assert.strictEqual(r.totalCortes, 4);
+  const sem = calcularPlano({ ...base, refilo: 0, comprimento: 1000, largura: 400, medidas: [{ id: 1, comprimento: 600, largura: 400 }] });
+  assert.strictEqual(sem.totalCortes, 1); // só o corte que separa a peça da sobra
 });
 
 test('tamanhos mistos aproveitam pelo menos o plano montado à mão (84%)', () => {
