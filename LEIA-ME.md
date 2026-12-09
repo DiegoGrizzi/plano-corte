@@ -12,7 +12,7 @@ Site para gerar planos de corte de retalhos de MDF e baixar o arquivo `.CUT` par
 | Telas, cálculo do plano, geração do `.CUT`, Excel e PDF | No navegador. Os arquivos ficam na pasta `docs/` e são publicados pelo GitHub Pages |
 | Medidas, serra/refilo, histórico e login do ADM | No Supabase, projeto `plano-corte`, região São Paulo |
 
-As regras de acesso estão em [`supabase/schema.sql`](supabase/schema.sql):
+As regras de acesso estão em [`supabase/schema.sql`](supabase/schema.sql) e [`supabase/02-seccionadoras.sql`](supabase/02-seccionadoras.sql). Num banco novo, rode os dois, nessa ordem:
 - **Visitante (operador):** só lê as medidas ativas e a configuração. Registra os planos baixados por meio da função `registrar_plano`.
 - **Usuário logado (ADM):** lê e altera tudo.
 - **Cadastro público:** fica desligado no Supabase (Authentication → Sign In / Providers). Por isso todo usuário logado é ADM.
@@ -22,6 +22,8 @@ A chave do Supabase que aparece em `docs/js/banco.js` é a chave **pública** (p
 ## Tarefas comuns
 
 - **Esqueci a senha:** na tela de login do ADM, clique em "Esqueci minha senha". O link chega por e-mail e abre a tela para criar a nova senha. O e-mail gratuito do Supabase manda poucos e-mails por hora. Os endereços de retorno ficam em Authentication → URL Configuration.
+- **Seccionadoras:** cadastre em ADM → Seccionadoras. Em cada computador, abra a tela do operador e digite uma vez o código de 6 números da seccionadora. "Novo código" ou desativar faz os computadores ligados a ela pedirem o código de novo.
+- **Quantidade de cortes:** é calculada a partir do plano. Conta 4 cortes de refilo, 1 corte entre peças ou faixas vizinhas e 1 corte para soltar cada sobra. Ver `contarCortes` em `docs/js/plano.js`.
 - **Criar outro ADM:** Supabase → Authentication → Users → Add user, marcando "Auto Confirm User".
 - **Backup dos dados:** Supabase → Database → Backups, ou Table Editor → Export to CSV.
 - **Publicar uma alteração:** faça commit e push na branch `main`. O GitHub Pages atualiza sozinho em cerca de 1 minuto.
