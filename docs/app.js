@@ -78,6 +78,7 @@ async function carregar() {
 
 function limparResultado() {
   $('plano').classList.add('oculto');
+  $('alerta').classList.add('oculto');
   $('vazio').classList.remove('oculto');
   $('erro').textContent = '';
   $('aviso').textContent = '';
@@ -102,14 +103,34 @@ function gerar(ev) {
         comprimento, largura, espessura, serra: config.serra, refilo: config.refilo,
         medidas: medidas.filter(m => m.espessura === espessura),
       });
-      if (!p.ok) { limparResultado(); $('erro').textContent = p.motivo; return; }
+      if (!p.ok) { limparResultado(); mostrarAlerta(comprimento, largura, p.motivo); return; }
       planoAtual = p;
       mostrar(p);
     } finally { btn.disabled = false; btn.textContent = 'Gerar plano'; }
   }, 20);
 }
 
+// Alerta grande quando o retalho não comporta nenhuma medida cadastrada da espessura escolhida.
+const mm = (n) => Number.isInteger(n) ? numInt(n) : num(n);
+function mostrarAlerta(comprimento, largura, motivo) {
+  const r = config.refilo;
+  const uC = comprimento - 2 * r, uL = largura - 2 * r;
+  $('vazio').classList.add('oculto');
+  $('alerta').classList.remove('oculto');
+  const util = uC > 0 && uL > 0 ? ` Descontando o refilo de ${num(r)} mm em cada borda, sobram ${mm(uC)} × ${mm(uL)} mm úteis.` : '';
+  $('alertaTexto').textContent = `Retalho de ${numInt(comprimento)} × ${numInt(largura)} mm em ${numInt(espessura)} mm.${util}` +
+    (motivo && !/Nenhuma medida/.test(motivo) ? ' ' + motivo : '');
+  // Menores medidas da espessura e o retalho mínimo que cada uma precisa (com refilo)
+  const menores = medidas.filter(m => m.espessura === espessura)
+    .map(m => ({ m, min: [Math.max(m.comprimento, m.largura) + 2 * r, Math.min(m.comprimento, m.largura) + 2 * r] }))
+    .sort((x, y) => x.min[0] * x.min[1] - y.min[0] * y.min[1]).slice(0, 3);
+  $('alertaLista').innerHTML = menores.length ? `<p>As menores medidas cadastradas em ${numInt(espessura)} mm precisam de um retalho de pelo menos:</p><ul>` +
+    menores.map(({ m, min }) => `<li><b>${numInt(m.comprimento)} × ${numInt(m.largura)}</b> → retalho mínimo de ${mm(min[0])} × ${mm(min[1])} mm</li>`).join('') + '</ul>' : '';
+  $('resultado').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 function mostrar(d) {
+  $('alerta').classList.add('oculto');
   $('vazio').classList.add('oculto');
   $('plano').classList.remove('oculto');
   $('aviso').textContent = '';

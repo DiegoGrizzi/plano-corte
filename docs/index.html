@@ -61,6 +61,15 @@
       </form>
 
       <section class="card" id="resultado">
+        <div class="alerta oculto" id="alerta" role="alert">
+          <div class="alerta-icone" aria-hidden="true">!</div>
+          <div>
+            <h3 id="alertaTitulo">Nenhuma peça cabe neste retalho</h3>
+            <p id="alertaTexto"></p>
+            <div id="alertaLista"></div>
+            <p class="alerta-acao">Não há plano para cortar nem arquivo para baixar. Confira a medida digitada. Se estiver certa, este retalho não serve para as medidas cadastradas.</p>
+          </div>
+        </div>
         <div class="vazio" id="vazio">Escolha a espessura, informe a medida do retalho e clique em <b>Gerar plano</b>.</div>
         <div id="plano" class="oculto">
           <div class="metricas">
