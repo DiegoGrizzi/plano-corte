@@ -8,15 +8,23 @@ test('grade simples: 2000x1500 com 200x200 dá 63 peças', () => {
   const r = calcularPlano({ ...base, comprimento: 2000, largura: 1500, medidas: [{ id: 1, comprimento: 200, largura: 200 }] });
   assert.ok(r.ok);
   assert.strictEqual(r.totalPecas, 63);
-  // 4 de refilo + 7 faixas (6 entre faixas + 1 da sobra) + faixas iguais cortadas juntas: 9 (8 entre peças + 1 da sobra)
-  assert.strictEqual(r.totalCortes, 20);
+  // chapa: refilo + 6 entre faixas + sobra = 8; faixas iguais juntas: refilo + 8 entre peças + sobra = 10
+  assert.strictEqual(r.totalCortes, 18);
 });
 
 test('quantidade de cortes: plano real conferido na máquina (895 x 526, 13 peças 390 x 80 = 14 cortes)', () => {
   const r = calcularPlano({ ...base, comprimento: 895, largura: 526, medidas: [{ id: 1, comprimento: 390, largura: 80 }] });
   assert.strictEqual(r.totalPecas, 13);
-  // 4 de refilo + 3 faixas (2 entre + 1 sobra) + 2 faixas iguais juntas (5 entre + 1 sobra) + faixa da peça deitada (1 sobra)
+  // chapa: refilo + 2 entre + sobra = 4; 2 faixas iguais juntas: refilo + 5 entre + sobra = 7;
+  // faixa de 80: refilo + sobra = 2; faixas verticais: +1
   assert.strictEqual(r.totalCortes, 14);
+});
+
+test('quantidade de cortes: plano real conferido na máquina (760 x 385, 4× 390 x 80 + 4× 310 x 80 = 8 cortes)', () => {
+  const r = calcularPlano({ ...base, comprimento: 760, largura: 385, medidas: [{ id: 4, comprimento: 310, largura: 80 }, { id: 7, comprimento: 390, largura: 80 }] });
+  assert.strictEqual(r.totalPecas, 8);
+  // chapa: refilo + 3 entre faixas + sobra = 5; 4 faixas iguais juntas: refilo + 1 entre + sobra = 3
+  assert.strictEqual(r.totalCortes, 8);
 });
 
 test('quantidade de cortes: peça que ocupa o retalho inteiro só precisa do refilo', () => {

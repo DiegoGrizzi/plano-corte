@@ -6,13 +6,20 @@ const { otimizar, gerarCut } = lib;
 const fmtEsp = (e) => Number(e).toFixed(1);
 const nomeMaterial = (espessura) => `RETALHO - MDF ${fmtEsp(espessura)}mm`;
 
-// Quantidade de cortes (passadas da serra), no jeito que a seccionadora conta.
-// Conferido na máquina em 2026-12-09: retalho 895 x 526 com 13 peças 390 x 80 = 14 cortes.
-//  - refilo: 1 corte em cada borda do retalho (4), se houver refilo;
-//  - em cada faixa ou coluna: 1 corte entre peças vizinhas + 1 corte para soltar a sobra do fim;
-//  - peça mais estreita que a faixa onde está: +1 corte para soltar a sobra ao lado;
-//  - faixas iguais (mesmas peças na mesma posição) são cortadas juntas: os cortes de dentro
-//    delas contam uma vez só.
+// Quantidade de cortes (passadas da serra), do jeito que a seccionadora conta.
+// A seccionadora corta em fases:
+//  1) a chapa inteira é dividida em faixas: 1 corte de refilo na borda da frente, 1 corte entre faixas
+//     vizinhas e 1 corte no fim, que solta a sobra (ou faz o refilo do lado oposto, se não sobrar nada);
+//  2) as faixas são giradas e cortadas. Faixas iguais (mesmas peças na mesma posição) vão juntas,
+//     então contam uma vez só. Cada grupo também leva 1 corte de refilo, os cortes entre peças e
+//     1 corte no fim;
+//  3) colunas dentro da faixa: 1 corte entre peças + 1 corte para soltar a sobra, se houver.
+//     As bordas delas já vêm limpas da fase anterior;
+//  - peça mais estreita que a coluna onde está: +1 corte para soltar a sobra ao lado;
+//  - plano com faixas verticais (Cut=True): +1 corte (a máquina mostrou 1 a mais nesse caso).
+// Conferido na máquina em 2026-12-09 (PROVISÓRIO, só 2 planos reais):
+//   895 x 526 com 13 peças 390 x 80 (faixas verticais) = 14;
+//   760 x 385 com 4 peças 390 x 80 e 4 peças 310 x 80 (faixas horizontais) = 8.
 function contarCortes({ comprimento, largura, cut, faixas, serra, refilo }) {
   const EPS = 0.05;
   const uW = comprimento - 2 * refilo, uH = largura - 2 * refilo;
@@ -32,11 +39,16 @@ function contarCortes({ comprimento, largura, cut, faixas, serra, refilo }) {
         if (compCruz - (eixo === 'y' ? f.w : f.h) > EPS) cortes++;
       }
     }
-    if (compEixo - usado > EPS) cortes++; // solta a sobra do fim
+    const sobra = compEixo - usado > EPS;
+    if (nivel <= 2) {
+      // fases 1 e 2: as bordas são as do retalho bruto
+      if (refilo > 0) cortes++;               // refilo da frente
+      if (sobra || refilo > 0) cortes++;      // fim: solta a sobra ou refila o lado oposto
+    } else if (sobra) cortes++;
     return cortes;
   }
   const eixo = cut ? 'x' : 'y';
-  return (refilo > 0 ? 4 : 0) + contar(faixas, eixo === 'y' ? uH : uW, eixo === 'y' ? uW : uH, eixo, 1);
+  return contar(faixas, eixo === 'y' ? uH : uW, eixo === 'y' ? uW : uH, eixo, 1) + (cut ? 1 : 0);
 }
 
 function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo }) {
