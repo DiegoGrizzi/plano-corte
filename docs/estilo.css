@@ -94,3 +94,8 @@ select.prio-sel.p1, select.prio-sel.p2 { color: #b45309; font-weight: 600; borde
 .alerta-icone { flex: 0 0 36px; height: 36px; border-radius: 50%; background: #f59e0b; color: #fff; font-weight: 700; font-size: 22px; display: grid; place-items: center; }
 .alerta-acao { font-weight: 600; }
 select { cursor: pointer; }
+
+/* código da medida */
+.cod { color: var(--muted, #777); font-size: 12px; margin-left: 4px; }
+.opcional { color: var(--muted, #777); font-weight: 400; }
+.vazio-cel { color: #aaa; }

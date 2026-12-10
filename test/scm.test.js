@@ -94,3 +94,13 @@ test('SCM: retalhos e medidas aleatórios sempre geram arquivo válido (sem esto
     assert.match(r.xml, /<com\.geeksystem\.cutplanning\.cutplan /);
   }
 });
+
+test('código da medida vai no resumo do plano (e fica de fora quando não tem)', () => {
+  const r = calcularPlano({ espessura: 15, serra: 4.4, refilo: 7.5, comprimento: 1000, largura: 600,
+    medidas: [{ id: 1, comprimento: 310, largura: 80, codigo: 'ABC-12' }, { id: 2, comprimento: 400, largura: 400 }] });
+  assert.ok(r.ok);
+  for (const m of r.resumo) {
+    if (m.id === 1) assert.strictEqual(m.codigo, 'ABC-12');
+    else assert.ok(!('codigo' in m));
+  }
+});

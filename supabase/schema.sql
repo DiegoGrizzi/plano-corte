@@ -1,6 +1,6 @@
 -- Plano de corte de retalhos: estrutura do banco no Supabase.
 -- Depois de rodar este arquivo, rode também 02-seccionadoras.sql (seccionadoras e quantidade de cortes).
--- Depois rode também supabase/03-prioridade.sql e supabase/04-marcas.sql.
+-- Depois rode também supabase/03-prioridade.sql, supabase/04-marcas.sql e supabase/05-codigo-medida.sql.
 -- Cole tudo no SQL Editor do Supabase e clique em "Run". Pode rodar de novo sem problema.
 --
 -- Regras de acesso (RLS):

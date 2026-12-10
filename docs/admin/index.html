@@ -84,6 +84,7 @@
           <div class="campo" style="width:120px"><label for="mEsp">Espessura (mm)</label><input id="mEsp" inputmode="decimal" placeholder="15"></div>
           <div class="campo" style="width:150px"><label for="mComp">Comprimento (mm)</label><input id="mComp" inputmode="decimal" placeholder="600"></div>
           <div class="campo" style="width:150px"><label for="mLarg">Largura (mm)</label><input id="mLarg" inputmode="decimal" placeholder="400"></div>
+          <div class="campo" style="width:170px"><label for="mCod">Código <span class="opcional">(opcional)</span></label><input id="mCod" maxlength="40" placeholder="Ex.: 12345"></div>
           <button class="primario">Adicionar</button>
         </form>
         <div class="erro" id="mErro" style="margin:-8px 0 14px"></div>
@@ -91,10 +92,10 @@
           <div class="campo" style="width:200px"><label for="mFiltro">Mostrar espessura</label><select id="mFiltro"></select></div>
         </div>
         <table>
-          <thead><tr><th>Espessura</th><th>Medida (mm)</th><th style="width:150px">Prioridade</th><th style="width:80px">Ativa</th><th style="width:170px"></th></tr></thead>
+          <thead><tr><th>Espessura</th><th>Medida (mm)</th><th>Código</th><th style="width:150px">Prioridade</th><th style="width:80px">Ativa</th><th style="width:170px"></th></tr></thead>
           <tbody id="mLista"></tbody>
         </table>
-        <p class="dica">Medidas inativas não entram no plano do operador. Cada medida pode ser girada pelo sistema.</p>
+        <p class="dica">Medidas inativas não entram no plano do operador. Cada medida pode ser girada pelo sistema. O código é opcional e aparece no histórico e nos relatórios.</p>
         <p class="dica"><b>Prioridade:</b> o plano prefere as medidas prioritárias e completa o retalho com as outras.
           <b>★ Alta</b> só troca de medida quando a perda de aproveitamento é pequena.
           <b>★★ Máxima</b> coloca a medida quase sempre, mesmo aproveitando menos o retalho.</p>

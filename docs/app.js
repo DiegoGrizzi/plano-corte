@@ -147,7 +147,7 @@ function mostrar(d) {
   $('mSobra').textContent = num(d.areaSobraM2, 2) + ' m²';
   const box = $('desenho'); box.innerHTML = ''; box.appendChild(desenharPlano(d));
   $('tabela').innerHTML = d.resumo.map(m =>
-    `<tr><td><span class="cor" style="background:${corDaMedida(d.resumo, m.id)}"></span>${numInt(m.comprimento)} × ${numInt(m.largura)}${m.prioridade ? ' <span class="prio" title="Medida prioritária">★</span>' : ''}</td>
+    `<tr><td><span class="cor" style="background:${corDaMedida(d.resumo, m.id)}"></span>${numInt(m.comprimento)} × ${numInt(m.largura)}${m.codigo ? ` <span class="cod">cód. ${esc(m.codigo)}</span>` : ''}${m.prioridade ? ' <span class="prio" title="Medida prioritária">★</span>' : ''}</td>
      <td style="text-align:right;font-weight:600">${m.quantidade}</td></tr>`).join('');
   $('infoPlano').textContent = `Retalho ${numInt(d.retalho.w)} × ${numInt(d.retalho.h)} · ${numInt(d.espessura)} mm · serra ${num(d.serra)} · refilo ${num(d.refilo)} · ${PlanoCorte.MARCAS[d.marca]}`;
 }

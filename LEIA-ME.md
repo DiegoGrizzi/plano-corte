@@ -14,7 +14,7 @@ Site para gerar planos de corte de retalhos de MDF e baixar o arquivo da seccion
 | Telas, cálculo do plano, geração do `.CUT` / `.cutplanning`, Excel e PDF | No navegador. Os arquivos ficam na pasta `docs/` e são publicados pelo GitHub Pages |
 | Medidas, serra/refilo, histórico e login do ADM | No Supabase, projeto `plano-corte`, região São Paulo |
 
-As regras de acesso estão em [`supabase/schema.sql`](supabase/schema.sql), [`supabase/02-seccionadoras.sql`](supabase/02-seccionadoras.sql), [`supabase/03-prioridade.sql`](supabase/03-prioridade.sql) e [`supabase/04-marcas.sql`](supabase/04-marcas.sql). Num banco novo, rode os quatro, nessa ordem:
+As regras de acesso estão em [`supabase/schema.sql`](supabase/schema.sql), [`supabase/02-seccionadoras.sql`](supabase/02-seccionadoras.sql), [`supabase/03-prioridade.sql`](supabase/03-prioridade.sql), [`supabase/04-marcas.sql`](supabase/04-marcas.sql) e [`supabase/05-codigo-medida.sql`](supabase/05-codigo-medida.sql). Num banco novo, rode os cinco, nessa ordem:
 - **Visitante (operador):** só lê as medidas ativas e a configuração. Registra os planos baixados por meio da função `registrar_plano`.
 - **Usuário logado (ADM):** lê e altera tudo.
 - **Cadastro público:** fica desligado no Supabase (Authentication → Sign In / Providers). Por isso todo usuário logado é ADM.
@@ -28,6 +28,7 @@ A chave do Supabase que aparece em `docs/js/banco.js` é a chave **pública** (p
 - **Marca da seccionadora:** define o arquivo que o computador baixa (Nanxing: `.CUT`; SCM: `.cutplanning`) e qual serra e refilo o plano usa. Serra e refilo de cada marca ficam em ADM → Serra e refilo (no banco: `serra`/`refilo` para a Nanxing e `serra_scm`/`refilo_scm` para a SCM).
 - **Quantidade de cortes:** é calculada pelo plano, fase por fase, como a máquina corta. A chapa e cada grupo de faixas levam 1 refilo, os cortes entre peças e 1 corte no fim. Faixas iguais são cortadas juntas. A regra foi conferida com 2 planos reais, de 14 e 8 cortes, e está em `contarCortes`, em `docs/js/plano.js`. Para conferir mais casos, use `testes/cortes/`.
 - **Prioridade das medidas:** em ADM → Medidas, cada medida pode ser Normal, ★ Alta ou ★★ Máxima. O plano prefere as prioritárias e completa o retalho com as outras. Alta vale 15% a mais na escolha e Máxima vale 50% a mais (`PESOS_PRIORIDADE` em `docs/js/otimizador.js`). A tela do operador marca com ★ as medidas prioritárias.
+- **Código da medida:** em ADM → Medidas, cada medida pode ter um código (opcional, até 40 caracteres). Ele aparece na tela do operador, no histórico e nos relatórios em Excel e PDF ("Medidas cortadas" e "Peças por medida"). Planos antigos guardam a medida como era no dia, sem código.
 - **Criar outro ADM:** Supabase → Authentication → Users → Add user, marcando "Auto Confirm User".
 - **Backup dos dados:** Supabase → Database → Backups, ou Table Editor → Export to CSV.
 - **Publicar uma alteração:** faça commit e push na branch `main`. O GitHub Pages atualiza sozinho em cerca de 1 minuto.

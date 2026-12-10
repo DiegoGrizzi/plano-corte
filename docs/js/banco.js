@@ -42,7 +42,7 @@
   window.Banco = {
     // ---------- operador ----------
     async medidasAtivas() {
-      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,prioridade').eq('ativa', true);
+      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,prioridade,codigo').eq('ativa', true);
       falha(error, 'Não foi possível carregar as medidas.');
       return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura), prioridade: Number(m.prioridade) || 0 }));
     },
@@ -89,7 +89,7 @@
     async trocarSenha(senha) { const { error } = await sb.auth.updateUser({ password: senha }); falha(error, 'Não foi possível trocar a senha.'); },
 
     async listarMedidas() {
-      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,ativa,prioridade')
+      const { data, error } = await sb.from('medidas').select('id,espessura,comprimento,largura,ativa,prioridade,codigo')
         .order('espessura').order('comprimento', { ascending: false }).order('largura', { ascending: false });
       falha(error, 'Não foi possível carregar as medidas.');
       return data.map(m => ({ ...m, espessura: Number(m.espessura), comprimento: Number(m.comprimento), largura: Number(m.largura), prioridade: Number(m.prioridade) || 0 }));
@@ -175,8 +175,8 @@
   window.Banco.pecasPorMedida = (lista) => {
     const m = new Map();
     for (const h of lista) for (const r of h.resumo) {
-      const k = `${h.espessura}|${r.comprimento}|${r.largura}`;
-      if (!m.has(k)) m.set(k, { espessura: h.espessura, comprimento: r.comprimento, largura: r.largura, quantidade: 0 });
+      const k = `${h.espessura}|${r.comprimento}|${r.largura}|${r.codigo || ''}`;
+      if (!m.has(k)) m.set(k, { espessura: h.espessura, comprimento: r.comprimento, largura: r.largura, codigo: r.codigo || '', quantidade: 0 });
       m.get(k).quantidade += r.quantidade;
     }
     return [...m.values()].sort((a, b) => a.espessura - b.espessura || b.quantidade - a.quantidade);

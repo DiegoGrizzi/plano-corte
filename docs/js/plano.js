@@ -75,7 +75,7 @@ function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo
   for (const p of pecas) {
     const m = medidas.find(x => x.id === p.ref);
     const chave = p.ref;
-    if (!porMedida.has(chave)) porMedida.set(chave, { id: p.ref, comprimento: m.comprimento, largura: m.largura, quantidade: 0, ...(m.prioridade > 0 ? { prioridade: Number(m.prioridade) } : {}) });
+    if (!porMedida.has(chave)) porMedida.set(chave, { id: p.ref, comprimento: m.comprimento, largura: m.largura, quantidade: 0, ...(m.codigo ? { codigo: String(m.codigo) } : {}), ...(m.prioridade > 0 ? { prioridade: Number(m.prioridade) } : {}) });
     porMedida.get(chave).quantidade++;
   }
   const areaPecas = pecas.reduce((s, p) => s + p.w * p.h, 0);

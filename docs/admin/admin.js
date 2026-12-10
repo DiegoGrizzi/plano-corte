@@ -105,12 +105,14 @@ let medidas = [];
 let editando = null;
 const PRIORIDADES = ['Normal', '★ Alta', '★★ Máxima'];
 
-function validarMedida(e, c, l) {
+function validarMedida(e, c, l, cod = '') {
   const espessura = numPos(e), comprimento = numPos(c), largura = numPos(l);
+  const codigo = String(cod).trim() || null;
+  if (codigo && codigo.length > 40) return { erro: 'Código muito longo (máx. 40 caracteres).' };
   if (!espessura || !comprimento || !largura) return { erro: 'Preencha espessura, comprimento e largura com números maiores que zero.' };
   if (espessura > 100) return { erro: 'Espessura inválida.' };
   if (comprimento > 6000 || largura > 6000) return { erro: 'Medida muito grande (máx. 6000 mm).' };
-  return { espessura, comprimento, largura };
+  return { espessura, comprimento, largura, codigo };
 }
 const duplicada = (m, ignorarId) => medidas.some(x => x.id !== ignorarId && x.espessura === m.espessura &&
   ((x.comprimento === m.comprimento && x.largura === m.largura) || (x.comprimento === m.largura && x.largura === m.comprimento)));
@@ -129,17 +131,19 @@ async function carregarMedidas() {
 function desenharMedidas() {
   const filtro = $('mFiltro').value;
   const lista = medidas.filter(m => !filtro || String(m.espessura) === filtro);
-  if (!lista.length) { $('mLista').innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma medida cadastrada.</td></tr>'; return; }
+  if (!lista.length) { $('mLista').innerHTML = '<tr><td colspan="6" class="vazio">Nenhuma medida cadastrada.</td></tr>'; return; }
   $('mLista').innerHTML = lista.map(m => editando === m.id ? `
     <tr data-id="${m.id}">
       <td><input id="eEsp" value="${m.espessura}" style="width:80px"></td>
       <td style="display:flex; gap:6px; align-items:center"><input id="eComp" value="${m.comprimento}" style="width:100px"> × <input id="eLarg" value="${m.largura}" style="width:100px"></td>
+      <td><input id="eCod" value="${esc(m.codigo || '')}" maxlength="40" placeholder="(opcional)" style="width:120px"></td>
       <td></td><td></td>
       <td><div class="acoes"><button class="pequeno primario" data-acao="salvar">Salvar</button><button class="pequeno" data-acao="cancelar">Cancelar</button></div></td>
     </tr>` : `
     <tr data-id="${m.id}" class="${m.ativa ? '' : 'inativa'}">
       <td>${numInt(m.espessura)} mm</td>
       <td>${numInt(m.comprimento)} × ${numInt(m.largura)}</td>
+      <td>${m.codigo ? esc(m.codigo) : '<span class="vazio-cel">—</span>'}</td>
       <td><select data-acao="prioridade" aria-label="Prioridade da medida" class="prio-sel p${m.prioridade}">${PRIORIDADES.map((t, i) => `<option value="${i}" ${m.prioridade === i ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
       <td><button class="chave ${m.ativa ? 'on' : ''}" data-acao="ativa" aria-label="${m.ativa ? 'Desativar' : 'Ativar'} medida"></button></td>
       <td><div class="acoes"><button class="pequeno" data-acao="editar">Editar</button><button class="pequeno perigo" data-acao="excluir">Excluir</button></div></td>
@@ -167,7 +171,7 @@ $('mLista').addEventListener('click', async (ev) => {
   if (acao === 'cancelar') { editando = null; desenharMedidas(); return; }
   if (acao === 'ativa') await tentar(() => Banco.atualizarMedida(id, { ativa: !m.ativa }), 'mErro');
   if (acao === 'salvar') {
-    const v = validarMedida($('eEsp').value, $('eComp').value, $('eLarg').value);
+    const v = validarMedida($('eEsp').value, $('eComp').value, $('eLarg').value, $('eCod').value);
     if (v.erro) { $('mErro').textContent = v.erro; return; }
     if (duplicada(v, id)) { $('mErro').textContent = 'Essa medida já está cadastrada para essa espessura.'; return; }
     await tentar(() => Banco.atualizarMedida(id, v), 'mErro');
@@ -183,12 +187,12 @@ $('mLista').addEventListener('click', async (ev) => {
 $('formMedida').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   $('mErro').textContent = '';
-  const v = validarMedida($('mEsp').value, $('mComp').value, $('mLarg').value);
+  const v = validarMedida($('mEsp').value, $('mComp').value, $('mLarg').value, $('mCod').value);
   if (v.erro) { $('mErro').textContent = v.erro; return; }
   if (duplicada(v)) { $('mErro').textContent = 'Essa medida já está cadastrada para essa espessura.'; return; }
   await tentar(async () => {
     await Banco.criarMedida(v);
-    $('mComp').value = ''; $('mLarg').value = ''; $('mComp').focus();
+    $('mComp').value = ''; $('mLarg').value = ''; $('mCod').value = ''; $('mComp').focus();
     await carregarMedidas();
   }, 'mErro');
 });
@@ -367,7 +371,7 @@ $('hLista').addEventListener('click', async (ev) => {
   ].map(([k, v]) => `<div class="metrica"><span>${k}</span><strong>${v}</strong></div>`).join('');
   const box = $('modalDesenho'); box.innerHTML = '';
   box.appendChild(desenharPlano({ retalho: { w: h.comprimento, h: h.largura }, refilo: h.refilo, pecas: h.pecas, resumo: h.resumo }));
-  $('modalTabela').innerHTML = h.resumo.map(m => `<tr><td><span class="cor" style="background:${corDaMedida(h.resumo, m.id)}"></span>${numInt(m.comprimento)} × ${numInt(m.largura)}</td><td style="text-align:right;font-weight:600">${m.quantidade}</td></tr>`).join('');
+  $('modalTabela').innerHTML = h.resumo.map(m => `<tr><td><span class="cor" style="background:${corDaMedida(h.resumo, m.id)}"></span>${numInt(m.comprimento)} × ${numInt(m.largura)}${m.codigo ? ` <span class="cod">cód. ${esc(m.codigo)}</span>` : ''}</td><td style="text-align:right;font-weight:600">${m.quantidade}</td></tr>`).join('');
   $('modal').classList.remove('oculto');
 });
 $('modalFechar').addEventListener('click', () => $('modal').classList.add('oculto'));

@@ -46,11 +46,11 @@
     });
     r.addRow([]);
     r.addRow(['Peças por medida']).font = { bold: true, size: 12 };
-    r.addRow(['Espessura (mm)', 'Medida (mm)', 'Quantidade']).eachCell(c => Object.assign(c, cab));
+    r.addRow(['Espessura (mm)', 'Medida (mm)', 'Código', 'Quantidade']).eachCell(c => Object.assign(c, cab));
     porMedida.forEach(m => {
-      const row = r.addRow([m.espessura, medida(m.comprimento, m.largura), m.quantidade]);
+      const row = r.addRow([m.espessura, medida(m.comprimento, m.largura), m.codigo || '—', m.quantidade]);
       row.eachCell(c => { c.border = borda; });
-      row.getCell(1).alignment = { horizontal: 'center' }; row.getCell(3).alignment = { horizontal: 'center' };
+      row.getCell(1).alignment = { horizontal: 'center' }; row.getCell(3).alignment = { horizontal: 'center' }; row.getCell(4).alignment = { horizontal: 'center' };
     });
 
     const p = wb.addWorksheet('Planos', { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -132,9 +132,9 @@
     doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...azul).text('Peças por medida', L, y);
     doc.autoTable({
       ...estilo, startY: y + 8,
-      head: [['Espessura (mm)', 'Medida (mm)', 'Quantidade']],
-      body: porMedida.map(m => [numInt(m.espessura), medida(m.comprimento, m.largura), num(m.quantidade, 0)]),
-      columnStyles: { 0: { halign: 'center' }, 2: { halign: 'right' } },
+      head: [['Espessura (mm)', 'Medida (mm)', 'Código', 'Quantidade']],
+      body: porMedida.map(m => [numInt(m.espessura), medida(m.comprimento, m.largura), m.codigo || '—', num(m.quantidade, 0)]),
+      columnStyles: { 0: { halign: 'center' }, 3: { halign: 'right' } },
     });
 
     const n = doc.getNumberOfPages();
