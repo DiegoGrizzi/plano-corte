@@ -203,15 +203,16 @@ async function carregarSeccionadoras() {
   seccionadoras = r;
   $('secLista').innerHTML = seccionadoras.length ? seccionadoras.map(s => editandoSec === s.id ? `
     <tr data-id="${s.id}">
-      <td><input id="eSecNome" value="${esc(s.nome)}" maxlength="60" style="width:220px"></td><td></td><td></td>
+      <td><input id="eSecNome" value="${esc(s.nome)}" maxlength="60" style="width:220px"></td><td></td><td></td><td></td>
       <td><div class="acoes"><button class="pequeno primario" data-acao="salvar">Salvar</button><button class="pequeno" data-acao="cancelar">Cancelar</button></div></td>
     </tr>` : `
     <tr data-id="${s.id}" class="${s.ativa ? '' : 'inativa'}">
       <td>${esc(s.nome)}</td>
+      <td><select class="marca-sel" data-acao="marca" aria-label="Marca da seccionadora">${['nanxing', 'scm'].map(m => `<option value="${m}" ${(s.marca || 'nanxing') === m ? 'selected' : ''}>${m === 'scm' ? 'SCM (.cutplanning)' : 'Nanxing (.CUT)'}</option>`).join('')}</select></td>
       <td><strong style="font-size:17px; letter-spacing:3px; font-variant-numeric:tabular-nums">${esc(s.codigo)}</strong></td>
       <td><button class="chave ${s.ativa ? 'on' : ''}" data-acao="ativa" aria-label="${s.ativa ? 'Desativar' : 'Ativar'} seccionadora"></button></td>
       <td><div class="acoes"><button class="pequeno" data-acao="editar">Renomear</button><button class="pequeno" data-acao="codigo">Novo código</button><button class="pequeno perigo" data-acao="excluir">Excluir</button></div></td>
-    </tr>`).join('') : '<tr><td colspan="4" class="vazio">Nenhuma seccionadora cadastrada.</td></tr>';
+    </tr>`).join('') : '<tr><td colspan="5" class="vazio">Nenhuma seccionadora cadastrada.</td></tr>';
 }
 
 $('formSec').addEventListener('submit', async (ev) => {
@@ -220,7 +221,18 @@ $('formSec').addEventListener('submit', async (ev) => {
   const nome = $('sNome').value.trim();
   if (!nome) { $('secErro').textContent = 'Informe o nome da seccionadora.'; return; }
   if (seccionadoras.some(s => s.nome.toLowerCase() === nome.toLowerCase())) { $('secErro').textContent = 'Já existe uma seccionadora com esse nome.'; return; }
-  await tentar(async () => { await Banco.criarSeccionadora(nome); $('sNome').value = ''; await carregarSeccionadoras(); }, 'secErro');
+  await tentar(async () => { await Banco.criarSeccionadora(nome, $('sMarca').value); $('sNome').value = ''; await carregarSeccionadoras(); }, 'secErro');
+});
+
+$('secLista').addEventListener('change', async (ev) => {
+  const sel = ev.target.closest('select[data-acao="marca"]'); if (!sel) return;
+  const id = Number(sel.closest('tr').dataset.id);
+  const s = seccionadoras.find(x => x.id === id);
+  $('secErro').textContent = '';
+  const nomeMarca = sel.value === 'scm' ? 'SCM (.cutplanning)' : 'Nanxing (.CUT)';
+  if (!confirm(`Trocar a marca de "${s.nome}" para ${nomeMarca}? Os computadores ligados a ela passam a baixar esse arquivo.`)) { sel.value = s.marca || 'nanxing'; return; }
+  await tentar(() => Banco.atualizarSeccionadora(id, { marca: sel.value }), 'secErro');
+  carregarSeccionadoras();
 });
 
 $('secLista').addEventListener('click', async (ev) => {
@@ -253,22 +265,25 @@ $('secLista').addEventListener('click', async (ev) => {
   carregarSeccionadoras();
 });
 
-// ---------- Serra e refilo ----------
+// ---------- Serra e refilo (por marca) ----------
+const MARCAS_ADM = ['nanxing', 'scm'];
 async function carregarConfig() {
-  $('cfErro').textContent = ''; $('cfOk').textContent = '';
-  const c = await tentar(() => Banco.config(), 'cfErro');
+  for (const m of MARCAS_ADM) { $('cfErro-' + m).textContent = ''; $('cfOk-' + m).textContent = ''; }
+  const c = await tentar(() => Banco.config(), 'cfErro-nanxing');
   if (!c) return;
-  $('cfSerra').value = String(c.serra).replace('.', ',');
-  $('cfRefilo').value = String(c.refilo).replace('.', ',');
+  for (const m of MARCAS_ADM) {
+    $('cfSerra-' + m).value = String(c[m].serra).replace('.', ',');
+    $('cfRefilo-' + m).value = String(c[m].refilo).replace('.', ',');
+  }
 }
 
-$('formConfig').addEventListener('submit', async (ev) => {
+for (const m of MARCAS_ADM) $('formConfig-' + m).addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  $('cfErro').textContent = ''; $('cfOk').textContent = '';
-  const serra = numPos($('cfSerra').value), refilo = Number($('cfRefilo').value.trim().replace(',', '.'));
-  if (!serra || serra > 20) { $('cfErro').textContent = 'Serra inválida (entre 0 e 20 mm).'; return; }
-  if (!Number.isFinite(refilo) || refilo < 0 || refilo > 50) { $('cfErro').textContent = 'Refilo inválido (entre 0 e 50 mm).'; return; }
-  await tentar(async () => { await Banco.salvarConfig({ serra, refilo }); $('cfOk').textContent = 'Salvo. Os próximos planos já usam esses valores.'; }, 'cfErro');
+  $('cfErro-' + m).textContent = ''; $('cfOk-' + m).textContent = '';
+  const serra = numPos($('cfSerra-' + m).value), refilo = Number($('cfRefilo-' + m).value.trim().replace(',', '.'));
+  if (!serra || serra > 20) { $('cfErro-' + m).textContent = 'Serra inválida (entre 0 e 20 mm).'; return; }
+  if (!Number.isFinite(refilo) || refilo < 0 || refilo > 50) { $('cfErro-' + m).textContent = 'Refilo inválido (entre 0 e 50 mm).'; return; }
+  await tentar(async () => { await Banco.salvarConfig({ marca: m, serra, refilo }); $('cfOk-' + m).textContent = 'Salvo. Os próximos planos já usam esses valores.'; }, 'cfErro-' + m);
 });
 
 // ---------- Histórico ----------
@@ -314,7 +329,7 @@ async function carregarHistorico(pg) {
       <td>${numInt(h.comprimento)} × ${numInt(h.largura)}</td><td>${h.totalPecas}</td><td>${cortesTxt(h.totalCortes)}</td>
       <td style="font-size:13px">${esc(descMedidas(h.resumo, ', '))}</td>
       <td>${num(h.aproveitamento)}%</td>
-      <td><div class="acoes"><button class="pequeno" data-acao="ver">Ver</button><button class="pequeno" data-acao="cut">.CUT</button></div></td>
+      <td><div class="acoes"><button class="pequeno" data-acao="ver">Ver</button><button class="pequeno" data-acao="cut" title="Baixar o arquivo da máquina">${/\.cutplanning$/.test(h.nomeArquivo || '') ? '.cutplanning' : '.CUT'}</button></div></td>
     </tr>`).join('') : '<tr><td colspan="10" class="vazio">Nenhum plano encontrado.</td></tr>';
   const ini = d.total ? (d.pagina - 1) * 10 + 1 : 0, fim = Math.min(d.pagina * 10, d.total);
   $('hInfo').textContent = `${ini}–${fim} de ${d.total} planos · página ${d.pagina} de ${d.paginas}`;
@@ -344,7 +359,7 @@ $('hLista').addEventListener('click', async (ev) => {
   const id = Number(b.closest('tr').dataset.id);
   const h = await tentar(() => Banco.obterPlano(id), 'hErro');
   if (!h) return;
-  if (b.dataset.acao === 'cut') { baixarArquivo(h.xml, h.nomeArquivo.replace('.CUT', `-${h.id}.CUT`)); return; }
+  if (b.dataset.acao === 'cut') { baixarArquivo(h.xml, h.nomeArquivo.replace(/(\.CUT|\.cutplanning)$/, `-${h.id}$1`)); return; }
   $('modalTitulo').textContent = `Plano nº ${h.id} · ${dataHora(h.criadoEm)}`;
   $('modalMetricas').innerHTML = [
     ['Retalho', `${numInt(h.comprimento)} × ${numInt(h.largura)}`], ['Espessura', numInt(h.espessura) + ' mm'],

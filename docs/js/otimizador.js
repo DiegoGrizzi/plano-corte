@@ -53,7 +53,9 @@ function reconstruir(ch, items, cap) {
 }
 
 // Resolve com faixas empilhadas em H e colunas ao longo de W. pecas: [{ w, h, ref }] em décimos.
-function resolverNormalizado(W, H, pecas, k) {
+// ri = refilo interno (décimos): a SCM faz um corte de limpeza do tamanho da serra no começo de cada
+// coluna dividida e de cada recorte de peça mais estreita. Na Nanxing ri = 0.
+function resolverNormalizado(W, H, pecas, k, ri = 0) {
   const itens = pecas.filter(p => p.w <= W && p.h <= H);
   if (!itens.length) return { valor: 0, faixas: [] };
 
@@ -63,10 +65,20 @@ function resolverNormalizado(W, H, pecas, k) {
 
   // Colunas: para cada largura de coluna, mochila de alturas com as peças que cabem nessa largura.
   // Valor = área da peça, menos 1 para desempatar a favor de menos peças (menos cortes).
+  // Com ri, a peça mais estreita que a coluna precisa de ri de folga ao lado.
   const colunas = new Map();
   for (const cw of larguras) {
-    const its = itens.filter(p => p.w <= cw).map(p => ({ len: p.h + k, val: p.w * p.h * p.peso - 1, p }));
+    const its = itens.filter(p => p.w === cw || p.w + ri <= cw).map(p => ({ len: p.h + k, val: p.w * p.h * p.peso - 1, p }));
     colunas.set(cw, { its, ...mochila(its, capH) });
+  }
+  // Melhor conteúdo de uma coluna de largura cw numa faixa de altura sh.
+  // Sem ri: a mochila direto. Com ri: coluna dividida perde ri; 1 peça que ocupa a coluna inteira não perde nada.
+  function valorColuna(cw, sh) {
+    const c = colunas.get(cw);
+    if (!ri) return { val: c.dp[sh + k], inteira: null };
+    let val = sh + k - ri > 0 ? c.dp[sh + k - ri] : 0, inteira = null;
+    for (const it of c.its) if (it.p.w === cw && it.p.h === sh && it.val > val + 1e-9) { val = it.val; inteira = it.p; }
+    return { val, inteira };
   }
 
   // Faixas: para cada altura de faixa, mochila de colunas ao longo da largura.
@@ -74,8 +86,8 @@ function resolverNormalizado(W, H, pecas, k) {
   for (const sh of alturas) {
     const its = [];
     for (const cw of larguras) {
-      const v = colunas.get(cw).dp[sh + k];
-      if (v > 0) its.push({ len: cw + k, val: v, cw });
+      const { val, inteira } = valorColuna(cw, sh);
+      if (val > 0) its.push({ len: cw + k, val, cw, inteira });
     }
     faixas.set(sh, { its, ...mochila(its, capW) });
   }
@@ -90,10 +102,11 @@ function resolverNormalizado(W, H, pecas, k) {
   const escolhidasFaixas = reconstruir(chapa.ch, itsChapa, capH).map(i => itsChapa[i].sh);
   const arvore = escolhidasFaixas.map(sh => {
     const f = faixas.get(sh);
-    const cols = reconstruir(f.ch, f.its, capW).map(i => f.its[i].cw).sort((a, b) => b - a);
-    const colsMontadas = cols.map(cw => {
+    const cols = reconstruir(f.ch, f.its, capW).map(i => f.its[i]).sort((a, b) => b.cw - a.cw);
+    const colsMontadas = cols.map(({ cw, inteira }) => {
+      if (inteira) return { cw, pcs: [inteira] };
       const c = colunas.get(cw);
-      const pcs = reconstruir(c.ch, c.its, sh + k).map(i => c.its[i].p)
+      const pcs = reconstruir(c.ch, c.its, sh + k - ri).map(i => c.its[i].p)
         .sort((a, b) => b.h - a.h || b.w - a.w);
       return { cw, pcs };
     });
@@ -103,12 +116,13 @@ function resolverNormalizado(W, H, pecas, k) {
 }
 
 // Converte a árvore numérica no formato do gerador (mm). swap = plano resolvido com eixos trocados.
-function montarArvore(faixas, swap) {
+// Com ri (SCM), a coluna fica com a largura reservada (cw), para a folga do recorte caber.
+function montarArvore(faixas, swap, ri = 0) {
   const mm = (t) => t / 10;
   const folha = (p) => swap ? { w: mm(p.h), h: mm(p.w), ref: p.ref } : { w: mm(p.w), h: mm(p.h), ref: p.ref };
   return faixas.map(({ sh, cols }) => {
     const filhos = cols.map(({ cw, pcs }) => {
-      const larguraReal = Math.max(...pcs.map(p => p.w));
+      const larguraReal = ri ? cw : Math.max(...pcs.map(p => p.w));
       if (pcs.length === 1 && pcs[0].w === larguraReal && pcs[0].h === sh) return folha(pcs[0]);
       return {
         len: mm(larguraReal),
@@ -128,9 +142,11 @@ function montarArvore(faixas, swap) {
  * @param {number} o.serra   espessura da serra (mm)
  * @param {number} o.refilo  refilo em cada borda (mm)
  * @param {boolean} [o.girar=true] permite girar as peças
+ * @param {number} [o.refiloInterno=0] corte de limpeza no começo de cada divisão interna (SCM: = serra)
  */
-function otimizar({ comprimento, largura, medidas, serra, refilo, girar = true }) {
+function otimizar({ comprimento, largura, medidas, serra, refilo, girar = true, refiloInterno = 0 }) {
   const k = T(serra);
+  const ri = T(refiloInterno);
   const W = T(comprimento) - 2 * T(refilo);
   const H = T(largura) - 2 * T(refilo);
   if (W <= 0 || H <= 0) return { vazio: true, motivo: 'Retalho menor que o refilo.' };
@@ -145,13 +161,13 @@ function otimizar({ comprimento, largura, medidas, serra, refilo, girar = true }
   }
 
   // Orientação 1: faixas horizontais (Cut=False). Orientação 2: faixas verticais (Cut=True).
-  const r1 = resolverNormalizado(W, H, base, k);
-  const r2 = resolverNormalizado(H, W, base.map(p => ({ w: p.h, h: p.w, ref: p.ref, peso: p.peso })), k);
+  const r1 = resolverNormalizado(W, H, base, k, ri);
+  const r2 = resolverNormalizado(H, W, base.map(p => ({ w: p.h, h: p.w, ref: p.ref, peso: p.peso })), k, ri);
   const usar2 = r2.valor > r1.valor + 1e-9;
   const r = usar2 ? r2 : r1;
   if (!r.faixas.length) return { vazio: true, motivo: 'Nenhuma medida cadastrada cabe neste retalho.' };
 
-  return { vazio: false, cut: usar2, faixas: montarArvore(r.faixas, usar2) };
+  return { vazio: false, cut: usar2, faixas: montarArvore(r.faixas, usar2, ri) };
 }
 
 exp.otimizar = otimizar;

@@ -133,27 +133,41 @@
         <h2 class="secao">Seccionadoras</h2>
         <form id="formSec" class="linha-form" novalidate>
           <div class="campo" style="width:260px"><label for="sNome">Nome</label><input id="sNome" maxlength="60" placeholder="Seccionadora 1"></div>
+          <div class="campo" style="width:200px"><label for="sMarca">Marca</label><select id="sMarca"><option value="nanxing">Nanxing (.CUT)</option><option value="scm">SCM (.cutplanning)</option></select></div>
           <button class="primario">Adicionar</button>
         </form>
         <div class="erro" id="secErro" style="margin:-8px 0 14px"></div>
         <table>
-          <thead><tr><th>Nome</th><th>Código</th><th style="width:80px">Ativa</th><th style="width:270px"></th></tr></thead>
+          <thead><tr><th>Nome</th><th style="width:200px">Marca</th><th>Código</th><th style="width:80px">Ativa</th><th style="width:270px"></th></tr></thead>
           <tbody id="secLista"></tbody>
         </table>
         <p class="dica">Em cada computador, abra a tela do operador e digite o código da seccionadora uma vez. Os planos baixados naquele computador entram no histórico com o nome dela.
-        "Novo código" desliga todos os computadores ligados àquela seccionadora: eles pedem o código de novo. Desativar faz o mesmo até ela ser ativada de novo.</p>
+        "Novo código" desliga todos os computadores ligados àquela seccionadora: eles pedem o código de novo. Desativar faz o mesmo até ela ser ativada de novo.
+        A <b>marca</b> define o arquivo que o computador baixa (Nanxing: .CUT; SCM: .cutplanning) e qual serra e refilo o plano usa.</p>
       </section>
 
       <section class="card oculto" id="aba-config">
         <h2 class="secao">Serra e refilo</h2>
-        <form id="formConfig" novalidate style="max-width:320px">
-          <div class="campo"><label for="cfSerra">Espessura da serra (mm)</label><input id="cfSerra" inputmode="decimal"></div>
-          <div class="campo"><label for="cfRefilo">Refilo em cada borda do retalho (mm)</label><input id="cfRefilo" inputmode="decimal"></div>
-          <button class="primario">Salvar</button>
-          <div class="erro" id="cfErro"></div>
-          <div class="ok" id="cfOk"></div>
-        </form>
-        <p class="dica">Valores validados na seccionadora: serra 4,4 mm e refilo 7,5 mm.</p>
+        <p class="dica" style="margin-top:0">Cada marca de seccionadora tem a sua serra e o seu refilo.</p>
+        <div class="marcas-config">
+          <form id="formConfig-nanxing" class="form-config" data-marca="nanxing" novalidate>
+            <h3>Nanxing</h3>
+            <div class="campo"><label for="cfSerra-nanxing">Espessura da serra (mm)</label><input id="cfSerra-nanxing" inputmode="decimal"></div>
+            <div class="campo"><label for="cfRefilo-nanxing">Refilo em cada borda do retalho (mm)</label><input id="cfRefilo-nanxing" inputmode="decimal"></div>
+            <button class="primario">Salvar Nanxing</button>
+            <div class="erro" id="cfErro-nanxing"></div>
+            <div class="ok" id="cfOk-nanxing"></div>
+          </form>
+          <form id="formConfig-scm" class="form-config" data-marca="scm" novalidate>
+            <h3>SCM</h3>
+            <div class="campo"><label for="cfSerra-scm">Espessura da serra (mm)</label><input id="cfSerra-scm" inputmode="decimal"></div>
+            <div class="campo"><label for="cfRefilo-scm">Refilo em cada borda do retalho (mm)</label><input id="cfRefilo-scm" inputmode="decimal"></div>
+            <button class="primario">Salvar SCM</button>
+            <div class="erro" id="cfErro-scm"></div>
+            <div class="ok" id="cfOk-scm"></div>
+          </form>
+        </div>
+        <p class="dica">Valores validados nas máquinas: serra 4,4 mm e refilo 7,5 mm. Na SCM, o plano também reserva o tamanho da serra a cada divisão interna (a máquina faz um corte de limpeza ali).</p>
       </section>
 
       <section class="card oculto" id="aba-conta">

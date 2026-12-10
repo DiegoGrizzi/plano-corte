@@ -80,6 +80,10 @@ svg.desenho { width: 100%; height: auto; display: block; }
 /* prioridade das medidas */
 .prio { color: #d97706; }
 select.prio-sel { padding: 4px 6px; font-size: 13px; }
+select.marca-sel { padding: 4px 6px; font-size: 13px; min-width: 165px; }
+.marcas-config { display: flex; flex-wrap: wrap; gap: 20px; }
+.form-config { width: 300px; border: 1px solid var(--borda-forte); border-radius: var(--raio); padding: 14px 16px; }
+.form-config h3 { margin: 0 0 10px; font-size: 16px; }
 select.prio-sel.p1, select.prio-sel.p2 { color: #b45309; font-weight: 600; border-color: #f59e0b; }
 
 /* alerta: retalho sem nenhuma peça */

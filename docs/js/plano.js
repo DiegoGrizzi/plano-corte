@@ -1,7 +1,12 @@
 // Junta otimizador + gerador: recebe o retalho e as medidas, devolve o plano pronto.
 (function (exp) {
-const lib = typeof module !== 'undefined' ? { ...require('./otimizador'), ...require('./arquivoCut') } : window.PlanoCorte;
-const { otimizar, gerarCut } = lib;
+const lib = typeof module !== 'undefined'
+  ? { ...require('./otimizador'), ...require('./arquivoCut'), ...require('./arquivoCutplanning') } : window.PlanoCorte;
+const { otimizar, gerarCut, gerarCutplanning } = lib;
+
+// Marcas de seccionadora: cada uma lê um formato de arquivo.
+//   nanxing -> .CUT (AutoCUT / King-stone); scm -> .cutplanning (GeekSystem / Titanium Supervisório).
+const MARCAS = { nanxing: 'Nanxing', scm: 'SCM' };
 
 const fmtEsp = (e) => Number(e).toFixed(1);
 const nomeMaterial = (espessura) => `RETALHO - MDF ${fmtEsp(espessura)}mm`;
@@ -51,15 +56,18 @@ function contarCortes({ comprimento, largura, cut, faixas, serra, refilo }) {
   return contar(faixas, eixo === 'y' ? uH : uW, eixo === 'y' ? uW : uH, eixo, 1) + (cut ? 1 : 0);
 }
 
-function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo }) {
-  const r = otimizar({ comprimento, largura, medidas, serra, refilo });
+function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo, marca = 'nanxing' }) {
+  const scm = marca === 'scm';
+  // A SCM faz um corte de limpeza do tamanho da serra no começo de cada divisão interna: o plano reserva esse espaço.
+  const r = otimizar({ comprimento, largura, medidas, serra, refilo, refiloInterno: scm ? serra : 0 });
   if (r.vazio) return { ok: false, motivo: r.motivo };
 
   const chapa = { w: Number(comprimento), h: Number(largura) };
-  const { xml, pecas, erros } = gerarCut({
-    nomeMaterial: nomeMaterial(espessura), espessura: Number(espessura),
-    chapa, cut: r.cut, faixas: r.faixas, serra, refilo,
-  });
+  const dados = { nomeMaterial: nomeMaterial(espessura), espessura: Number(espessura), chapa, cut: r.cut, faixas: r.faixas, serra, refilo };
+  const base = `RETALHO-MDF ${fmtEsp(espessura)}mm-${chapa.w}x${chapa.h}`;
+  // As posições (para o desenho e as conferências) vêm sempre do gerador .CUT
+  let { xml, pecas, erros } = gerarCut(dados);
+  if (scm && !erros.length) ({ xml, erros } = gerarCutplanning({ ...dados, nomeServico: base }));
   if (erros.length) return { ok: false, motivo: 'Erro interno ao montar o plano: ' + erros.join('; ') };
 
   // Resumo por medida cadastrada (girada ou não conta como a mesma medida)
@@ -77,7 +85,7 @@ function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo
     ok: true,
     retalho: chapa,
     espessura: Number(espessura),
-    serra, refilo,
+    serra, refilo, marca: scm ? 'scm' : 'nanxing',
     cut: r.cut,
     pecas, // posições para desenhar
     resumo: [...porMedida.values()].sort((a, b) => b.comprimento * b.largura - a.comprimento * a.largura),
@@ -87,11 +95,12 @@ function calcularPlano({ comprimento, largura, espessura, medidas, serra, refilo
     areaPecasM2: Math.round(areaPecas / 1e6 * 1000) / 1000,
     areaSobraM2: Math.round((areaRetalho - areaPecas) / 1e6 * 1000) / 1000,
     xml,
-    nomeArquivo: `RETALHO-MDF ${fmtEsp(espessura)}mm-${chapa.w}x${chapa.h}.CUT`,
+    nomeArquivo: base + (scm ? '.cutplanning' : '.CUT'),
   };
 }
 
 exp.calcularPlano = calcularPlano;
+exp.MARCAS = MARCAS;
 exp.nomeMaterial = nomeMaterial;
 exp.contarCortes = contarCortes;
 })(typeof module !== 'undefined' ? module.exports : (window.PlanoCorte = window.PlanoCorte || {}));

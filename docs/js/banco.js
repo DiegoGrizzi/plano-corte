@@ -50,13 +50,17 @@
       const { data, error } = await sb.from('config').select('chave,valor');
       falha(error, 'Não foi possível carregar a configuração.');
       const c = Object.fromEntries(data.map(l => [l.chave, Number(l.valor)]));
-      return { serra: c.serra ?? 4.4, refilo: c.refilo ?? 7.5 };
+      // Serra e refilo de cada marca de seccionadora (as chaves sem sufixo são da Nanxing)
+      return {
+        nanxing: { serra: c.serra ?? 4.4, refilo: c.refilo ?? 7.5 },
+        scm: { serra: c.serra_scm ?? 4.4, refilo: c.refilo_scm ?? 7.5 },
+      };
     },
-    // Confere o código de vinculação do computador. Devolve { id, nome } ou null se não existir / estiver inativa.
+    // Confere o código de vinculação do computador. Devolve { id, nome, marca } ou null se não existir / estiver inativa.
     async seccionadoraPorCodigo(codigo) {
       const { data, error } = await sb.rpc('seccionadora_por_codigo', { p_codigo: String(codigo).trim() });
       falha(error, 'Não foi possível conferir o código.');
-      return data && data.length ? data[0] : null;
+      return data && data.length ? { ...data[0], marca: data[0].marca || 'nanxing' } : null;
     },
     async registrarPlano(p, codigo) {
       const { data, error } = await sb.rpc('registrar_plano', {
@@ -93,21 +97,23 @@
     async criarMedida(m) { const { error } = await sb.from('medidas').insert(m); falha(error, 'Não foi possível salvar a medida.'); },
     async atualizarMedida(id, campos) { const { error } = await sb.from('medidas').update(campos).eq('id', id); falha(error, 'Não foi possível salvar a medida.'); },
     async excluirMedida(id) { const { error } = await sb.from('medidas').delete().eq('id', id); falha(error, 'Não foi possível excluir a medida.'); },
-    async salvarConfig({ serra, refilo }) {
-      for (const [chave, valor] of [['serra', serra], ['refilo', refilo]]) {
-        const { error } = await sb.from('config').update({ valor }).eq('chave', chave);
+    async salvarConfig({ marca, serra, refilo }) {
+      const suf = marca === 'scm' ? '_scm' : '';
+      for (const [chave, valor] of [['serra' + suf, serra], ['refilo' + suf, refilo]]) {
+        const { data, error } = await sb.from('config').update({ valor }).eq('chave', chave).select('chave');
         falha(error, 'Não foi possível salvar.');
+        if (!data || !data.length) throw new Error('Configuração não encontrada no banco. Rode o supabase/04-marcas.sql.');
       }
     },
 
     async listarSeccionadoras() {
-      const { data, error } = await sb.from('seccionadoras').select('id,nome,codigo,ativa').order('nome');
+      const { data, error } = await sb.from('seccionadoras').select('id,nome,codigo,ativa,marca').order('nome');
       falha(error, 'Não foi possível carregar as seccionadoras.');
       return data;
     },
-    async criarSeccionadora(nome) {
+    async criarSeccionadora(nome, marca = 'nanxing') {
       for (let i = 0; i < 5; i++) {
-        const { error } = await sb.from('seccionadoras').insert({ nome: nome.trim(), codigo: novoCodigo() });
+        const { error } = await sb.from('seccionadoras').insert({ nome: nome.trim(), marca, codigo: novoCodigo() });
         if (error && /duplicate key/i.test(error.message)) continue; // código repetido: sorteia outro
         return falha(error, 'Não foi possível salvar a seccionadora.');
       }

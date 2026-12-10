@@ -1,7 +1,10 @@
 // Tela do operador: tudo roda no navegador; o Supabase só fornece medidas/config e guarda o histórico.
 let espessura = null;
 let medidas = [];
-let config = { serra: 4.4, refilo: 7.5 };
+let configs = { nanxing: { serra: 4.4, refilo: 7.5 }, scm: { serra: 4.4, refilo: 7.5 } };
+// Marca da seccionadora deste computador: define o arquivo (.CUT ou .cutplanning) e a serra/refilo usados
+const marca = () => (maquina && maquina.marca === 'scm' ? 'scm' : 'nanxing');
+const cfg = () => configs[marca()];
 let planoAtual = null;
 
 // ---------- Seccionadora deste computador (guardada no navegador) ----------
@@ -14,6 +17,7 @@ function mostrarApp() {
   $('layout').classList.remove('oculto');
   $('maquina').classList.remove('oculto');
   $('maquinaNome').textContent = maquina.nome;
+  $('extArquivo').textContent = marca() === 'scm' ? '.cutplanning' : '.CUT';
 }
 function mostrarVinculo(msg = '') {
   $('layout').classList.add('oculto');
@@ -31,7 +35,8 @@ async function conferirMaquina() {
   try {
     const s = await Banco.seccionadoraPorCodigo(maquina.codigo);
     if (!s) return desvincular('O código deste computador não vale mais (o ADM trocou o código ou desativou a seccionadora). Digite o código atual.');
-    maquina = { codigo: maquina.codigo, nome: s.nome };
+    if (maquina.marca && maquina.marca !== s.marca && planoAtual) limparResultado();
+    maquina = { codigo: maquina.codigo, nome: s.nome, marca: s.marca };
     localStorage.setItem(CHAVE_MAQUINA, JSON.stringify(maquina));
   } catch { /* sem internet: segue com o nome guardado */ }
   mostrarApp();
@@ -46,8 +51,9 @@ $('vinculo').addEventListener('submit', async (ev) => {
   try {
     const s = await Banco.seccionadoraPorCodigo(codigo);
     if (!s) { $('vErro').textContent = 'Código não encontrado ou seccionadora desativada. Confira com o ADM.'; return; }
-    maquina = { codigo, nome: s.nome };
+    maquina = { codigo, nome: s.nome, marca: s.marca };
     localStorage.setItem(CHAVE_MAQUINA, JSON.stringify(maquina));
+    limparResultado();
     mostrarApp();
   } catch (e) { $('vErro').textContent = e.message; }
   finally { btn.disabled = false; }
@@ -58,7 +64,7 @@ $('vCancelar').addEventListener('click', (ev) => { ev.preventDefault(); if (maqu
 async function carregar() {
   const box = $('espessuras');
   try {
-    [medidas, config] = await Promise.all([Banco.medidasAtivas(), Banco.config()]);
+    [medidas, configs] = await Promise.all([Banco.medidasAtivas(), Banco.config()]);
   } catch (e) { box.innerHTML = `<span class="dica">${esc(e.message)}</span>`; return; }
   const lista = [...new Set(medidas.map(m => m.espessura))].sort((a, b) => a - b);
   box.innerHTML = '';
@@ -100,7 +106,7 @@ function gerar(ev) {
   setTimeout(() => { // deixa o botão atualizar antes do cálculo
     try {
       const p = PlanoCorte.calcularPlano({
-        comprimento, largura, espessura, serra: config.serra, refilo: config.refilo,
+        comprimento, largura, espessura, serra: cfg().serra, refilo: cfg().refilo, marca: marca(),
         medidas: medidas.filter(m => m.espessura === espessura),
       });
       if (!p.ok) { limparResultado(); mostrarAlerta(comprimento, largura, p.motivo); return; }
@@ -113,7 +119,7 @@ function gerar(ev) {
 // Alerta grande quando o retalho não comporta nenhuma medida cadastrada da espessura escolhida.
 const mm = (n) => Number.isInteger(n) ? numInt(n) : num(n);
 function mostrarAlerta(comprimento, largura, motivo) {
-  const r = config.refilo;
+  const r = cfg().refilo;
   const uC = comprimento - 2 * r, uL = largura - 2 * r;
   $('vazio').classList.add('oculto');
   $('alerta').classList.remove('oculto');
@@ -143,7 +149,7 @@ function mostrar(d) {
   $('tabela').innerHTML = d.resumo.map(m =>
     `<tr><td><span class="cor" style="background:${corDaMedida(d.resumo, m.id)}"></span>${numInt(m.comprimento)} × ${numInt(m.largura)}${m.prioridade ? ' <span class="prio" title="Medida prioritária">★</span>' : ''}</td>
      <td style="text-align:right;font-weight:600">${m.quantidade}</td></tr>`).join('');
-  $('infoPlano').textContent = `Retalho ${numInt(d.retalho.w)} × ${numInt(d.retalho.h)} · ${numInt(d.espessura)} mm · serra ${num(d.serra)} · refilo ${num(d.refilo)}`;
+  $('infoPlano').textContent = `Retalho ${numInt(d.retalho.w)} × ${numInt(d.retalho.h)} · ${numInt(d.espessura)} mm · serra ${num(d.serra)} · refilo ${num(d.refilo)} · ${PlanoCorte.MARCAS[d.marca]}`;
 }
 
 async function baixar() {
@@ -153,7 +159,7 @@ async function baixar() {
   let nome = planoAtual.nomeArquivo;
   try {
     const id = await Banco.registrarPlano(planoAtual, maquina && maquina.codigo);
-    nome = nome.replace('.CUT', `-${id}.CUT`);
+    nome = nome.replace(/(\.CUT|\.cutplanning)$/, `-${id}$1`);
   } catch (e) {
     $('aviso').textContent = `Arquivo baixado, mas não ficou no histórico: ${e.message}`;
   }
