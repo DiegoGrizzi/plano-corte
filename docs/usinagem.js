@@ -22,6 +22,8 @@ function descrever(u) {
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
 function descrever0(u) {
+  if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
+  if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados de ${mm(u.lado)}${u.modo === 'bloco' ? ' juntos' : ' espalhados'}${u.angulo ? ' (losango)' : ''}`;
   if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
   if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} Ø${mm(u.diam)} em ${mm(u.x)} × ${mm(u.y)}`;
@@ -74,6 +76,22 @@ function novoTopo() {
 $('addTopo').onclick = () => { usinagens.push(novoTopo()); selecionar(usinagens.length - 1); };
 $('addFuro').onclick = () => { usinagens.push(novoFuro()); selecionar(usinagens.length - 1); };
 $('addMux').onclick = () => { usinagens.push(novoMux()); selecionar(usinagens.length - 1); };
+// Dobradiça de caneco: quantidade sugerida pela altura da porta (o tamanho da borda escolhida)
+function novaDobradica() {
+  const p = peca();
+  const u = { id: proxId++, tipo: 'dobradica', borda: 'direita', diam: cfg.usin_dob_diam, prof: cfg.usin_dob_prof, recuo: cfg.usin_dob_recuo, canto: cfg.usin_dob_canto,
+    fixacao: false, fixDiam: cfg.usin_dob_fix_diam, fixProf: cfg.usin_dob_fix_prof, fixEntre: cfg.usin_dob_fix_entre, fixRecuo: cfg.usin_dob_fix_recuo };
+  u.qtd = pecaOk(p) ? K.qtdDobradicas(compBorda(u, p)) : 2;
+  return u;
+}
+function novoPuxador() {
+  const p = peca();
+  return { id: proxId++, tipo: 'puxador', diam: cfg.usin_pux_diam, prof: 10, passante: true, entre: cfg.usin_pux_entre, direcao: 'x',
+    x: pecaOk(p) ? Math.round(p.L / 2) : 100, y: pecaOk(p) ? Math.round(p.W / 2) : 100 };
+}
+$('addDob').onclick = () => { usinagens.push(novaDobradica()); selecionar(usinagens.length - 1); };
+$('addPux').onclick = () => { usinagens.push(novoPuxador()); selecionar(usinagens.length - 1); };
+const MEDIDAS_PUX = [96, 128, 160, 192, 256, 320];
 
 function desenharLista() {
   const ul = $('lista');
@@ -115,6 +133,40 @@ function desenharEditor() {
       <p class="dica" style="margin:0" id="eInfoMux"></p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { u[g.dataset.nome] = b.dataset.v; desenharEditor(); atualizar(); }));
     if ($('eCentroMux')) $('eCentroMux').onclick = () => { u.dx = 0; u.dy = 0; atualizar(); };
+  } else if (u.tipo === 'dobradica') {
+    const p = peca();
+    ed.innerHTML = `<h2 class="secao">Dobradiça de caneco <span class="dica">furo do caneco na face</span></h2>
+      <div class="campo"><label>Borda das dobradiças</label>${segmentos('borda', BORDAS, u.borda)}</div>
+      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eCanto', 'Do canto', u.canto, '(até o centro)')}</div>
+      <div class="tres">${campo('eRecuo', 'Da borda', u.recuo, '(centro)')}${campo('eDiam', 'Caneco Ø', u.diam)}${campo('eProf', 'Profund.', u.prof)}</div>
+      <label class="check"><input type="checkbox" id="eFix" ${u.fixacao ? 'checked' : ''}> Com 2 furos de fixação <span class="dica">(dobradiça de cavilha / pressão)</span></label>
+      ${u.fixacao ? `<div class="duas">${campo('eFixDiam', 'Fixação Ø', u.fixDiam)}${campo('eFixProf', 'Profundidade', u.fixProf)}</div>
+        <div class="duas">${campo('eFixEntre', 'Entre os 2 furos', u.fixEntre)}${campo('eFixRecuo', 'Recuo', u.fixRecuo, '(do caneco p/ dentro)')}</div>` : ''}
+      <p class="dica" style="margin:0" id="eInfoDob"></p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+      u.borda = b.dataset.v;
+      if (pecaOk(p)) u.qtd = K.qtdDobradicas(compBorda(u, p)); // nova borda: sugere de novo pela altura
+      desenharEditor(); atualizar();
+    }));
+  } else if (u.tipo === 'puxador') {
+    const p = peca();
+    ed.innerHTML = `<h2 class="secao">Puxador <span class="dica">furos do parafuso</span></h2>
+      <div class="campo"><label>Distância entre furos (mm)</label>${segmentos('entre', Object.fromEntries(MEDIDAS_PUX.map(n => [n, n])), String(u.entre))}</div>
+      <div class="duas">${campo('eEntre', 'Outra medida', u.entre, '(0 = 1 furo)')}<div class="campo"><label>Direção</label>${segmentos('direcao', { x: 'Horizontal', y: 'Vertical' }, u.direcao)}</div></div>
+      <div class="duas">${campo('eX', 'Centro X', u.x, 'da direita')}${campo('eY', 'Centro Y', u.y, 'de cima')}</div>
+      <div style="display:flex; gap:8px; margin:-4px 0 12px; flex-wrap:wrap">
+        <button type="button" class="pequeno" id="eCentroL">Centralizar no comprimento</button>
+        <button type="button" class="pequeno" id="eCentroW">Centralizar na largura</button>
+      </div>
+      <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${u.passante ? `<div class="campo"><label>Profundidade</label><input disabled value="passante${pecaOk(p) ? ` (${mm(p.T + 0.1).replace('.', ',')})` : ''}"></div>` : campo('eProf', 'Profundidade', u.prof)}</div>
+      <label class="check"><input type="checkbox" id="ePass" ${u.passante ? 'checked' : ''}> Passante <span class="dica">(atravessa a peça, para o parafuso por trás)</span></label>
+      <p class="dica" style="margin:0">A posição é do centro do puxador (meio entre os 2 furos). Arraste o puxador com o mouse.</p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (g.dataset.nome === 'entre') u.entre = Number(b.dataset.v); else u[g.dataset.nome] = b.dataset.v;
+      desenharEditor(); atualizar();
+    }));
+    $('eCentroL').onclick = () => { if (pecaOk(peca())) { u.x = Math.round(peca().L / 2 * 10) / 10; $('eX').value = String(u.x).replace('.', ','); atualizar(); } };
+    $('eCentroW').onclick = () => { if (pecaOk(peca())) { u.y = Math.round(peca().W / 2 * 10) / 10; $('eY').value = String(u.y).replace('.', ','); atualizar(); } };
   } else if (u.tipo === 'topo') {
     const p = peca();
     ed.innerHTML = `<h2 class="secao">Furo de topo <span class="dica">furo horizontal na borda</span></h2>
@@ -185,6 +237,14 @@ $('editor').addEventListener('input', (ev) => {
       }
     }
     u.angulo = $('eLosango').checked ? 45 : 0;
+  } else if (u.tipo === 'dobradica') {
+    ler('eQtd', 'qtd'); ler('eCanto', 'canto'); ler('eRecuo', 'recuo'); ler('eDiam', 'diam'); ler('eProf', 'prof');
+    ler('eFixDiam', 'fixDiam'); ler('eFixProf', 'fixProf'); ler('eFixEntre', 'fixEntre'); ler('eFixRecuo', 'fixRecuo');
+    if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
+  } else if (u.tipo === 'puxador') {
+    ler('eEntre', 'entre'); ler('eX', 'x'); ler('eY', 'y'); ler('eDiam', 'diam'); ler('eProf', 'prof');
+    if (ev.target.id === 'ePass') { u.passante = ev.target.checked; desenharEditor(); }
+    else document.querySelectorAll('#editor [data-nome="entre"] button').forEach(b => b.classList.toggle('ativo', Number(b.dataset.v) === u.entre));
   } else if (u.tipo === 'topo') {
     ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
   } else if (u.tipo === 'furos') {
@@ -212,6 +272,7 @@ function problemas(p) {
   if (!pecaOk(p)) return ['Informe comprimento, largura e espessura da peça (em mm).'];
   usinagens.forEach((u, i) => {
     const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
+      : u.tipo === 'dobradica' ? K.validarDobradica(u, p) : u.tipo === 'puxador' ? K.validarPuxador(u, p)
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
   });
@@ -232,6 +293,16 @@ function atualizar() {
   $('resumo').textContent = `Peça ${mm(p.L)} × ${mm(p.W)} × ${mm(p.T)} mm · ${usinagens.length} usinage${usinagens.length === 1 ? 'm' : 'ns'}`;
   desenhar(p);
   infoMuxarabi(p);
+  infoDobradica(p);
+}
+
+// Onde ficaram as dobradiças (ao longo da borda) e a quantidade sugerida pela altura
+function infoDobradica(p) {
+  const u = usinagens[sel];
+  if (!u || u.tipo !== 'dobradica' || !$('eInfoDob')) return;
+  const len = compBorda(u, p), sug = K.qtdDobradicas(len);
+  const ondeTxt = K.validarDobradica(u, p).length ? '' : `Centro das dobradiças em ${K.posicoesDobradica(u, p).map(mm).join(' · ')} mm, ${deOnde(u)}. `;
+  $('eInfoDob').textContent = `${ondeTxt}Borda de ${mm(len)} mm: o comum é ${sug} dobradiça${sug === 1 ? '' : 's'}${u.qtd !== sug ? ` (você pôs ${u.qtd})` : ''}. Confira a furação com o fabricante da dobradiça.`;
 }
 
 // Mostra ao operador o espaço que o sistema calculou entre os quadrados
@@ -324,6 +395,31 @@ function desenhar(p) {
         alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
       }
       if (ativo) depois = () => cotasTopo(u, p, C);
+      return;
+    }
+    if (u.tipo === 'dobradica' || u.tipo === 'puxador') {
+      const validar = u.tipo === 'dobradica' ? K.validarDobradica : K.validarPuxador;
+      if (validar(u, p).length) return;
+      const cor = ativo ? '#c0392b' : '#6b4f3a';
+      const furosF = K.ferragemTodos(u, p);
+      if (u.tipo === 'puxador' && u.entre > 0) { // o puxador desenhado por cima dos furos (como a peça vai ficar)
+        const orig = furosF.filter(h => !h.copia);
+        const grupos = [orig, ...[[1, 0], [0, 1], [1, 1]].map(([mx, my]) => furosF.filter(h => h.copia && orig.some(o => (mx ? p.L - o.x : o.x) === h.x && (my ? p.W - o.y : o.y) === h.y)))];
+        for (const gr of grupos) if (gr.length === 2) el('line', { x1: sx(gr[0].x), y1: gr[0].y, x2: sx(gr[1].x), y2: gr[1].y, stroke: cor, 'stroke-opacity': gr[0].copia ? 0.3 : 0.45,
+          'stroke-width': Math.max(u.diam * 2.4, tr * 6), 'stroke-linecap': 'round' }, g);
+      }
+      for (const h of furosF) {
+        el('circle', { cx: sx(h.x), cy: h.y, r: h.diam / 2, fill: cor, 'fill-opacity': h.copia ? 0.45 : 1, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+        if (h.diam >= 20) el('circle', { cx: sx(h.x), cy: h.y, r: tr * 2, fill: '#1d1d1b' }, g); // centro do caneco
+      }
+      if (u.tipo === 'puxador') {
+        for (const h of furosF.filter(h => !h.copia)) {
+          const alvo = el('circle', { cx: sx(h.x), cy: h.y, r: Math.max(h.diam, fs * 0.6), fill: 'transparent' }, g);
+          alvo.style.cursor = 'grab'; alvo.addEventListener('pointerdown', (ev) => arrastarFuro(ev, i));
+        }
+      }
+      if (!ativo) g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
+      if (ativo) depois = () => (u.tipo === 'dobradica' ? cotasDobradica : cotasPuxador)(u, p, C);
       return;
     }
     if (u.tipo === 'furos') {
@@ -435,20 +531,49 @@ function cotasCava(u, p, C) {
   else if (u.forma === 'canto') marcas = u.canto === 'oposto' ? [0, len - u.comp, len] : [0, u.comp, len];
   else marcas = [];
   const dentro = u.dist + K.FRESA_CAVA45.diametro / 2 + C.t * 1.4; // linha das cotas: logo depois da cava, dentro da peça
-  for (let j = 0; j + 1 < marcas.length; j++) {
-    const a = marcas[j], b = marcas[j + 1];
-    if (u.borda === 'baixo') C.h(L - b, L - a, W - dentro, b - a);
-    else if (u.borda === 'cima') C.h(L - b, L - a, dentro, b - a, true);
-    else if (u.borda === 'direita') C.v(a, b, L - dentro, b - a);
-    else C.v(a, b, dentro, b - a, true);
-  }
+  cotasAoLongo(u.borda, marcas, dentro, p, C);
   // distância da borda até o centro da fresa
   const faixa = u.forma === 'trecho' ? [u.inicio, u.inicio + u.comp] : u.forma === 'canto' ? (u.canto === 'oposto' ? [len - u.comp, len] : [0, u.comp]) : [0, len];
-  const ao = (faixa[0] + faixa[1]) / 2;
-  if (u.borda === 'baixo') C.v(W - u.dist, W, L - ao, u.dist, true);
-  else if (u.borda === 'cima') C.v(0, u.dist, L - ao, u.dist, true);
-  else if (u.borda === 'direita') C.h(L - u.dist, L, ao, u.dist, true);
-  else C.h(0, u.dist, ao, u.dist, true);
+  cotaDaBorda(u.borda, (faixa[0] + faixa[1]) / 2, u.dist, p, C);
+}
+
+// Cotas ao longo de uma borda: entre marcas consecutivas (posições a partir do lado da origem), numa linha a `dentro` mm da borda
+function cotasAoLongo(borda, marcas, dentro, { L, W }, C) {
+  for (let j = 0; j + 1 < marcas.length; j++) {
+    const a = marcas[j], b = marcas[j + 1];
+    if (borda === 'baixo') C.h(L - b, L - a, W - dentro, b - a);
+    else if (borda === 'cima') C.h(L - b, L - a, dentro, b - a, true);
+    else if (borda === 'direita') C.v(a, b, L - dentro, b - a);
+    else C.v(a, b, dentro, b - a, true);
+  }
+}
+// Cota da borda até um ponto (dist mm para dentro), na posição `ao` ao longo da borda
+function cotaDaBorda(borda, ao, dist, { L, W }, C) {
+  if (borda === 'baixo') C.v(W - dist, W, L - ao, dist, true);
+  else if (borda === 'cima') C.v(0, dist, L - ao, dist, true);
+  else if (borda === 'direita') C.h(L - dist, L, ao, dist, true);
+  else C.h(0, dist, ao, dist, true);
+}
+
+// Dobradiça: do canto até cada dobradiça e entre elas, e a distância da borda até o centro do caneco
+function cotasDobradica(u, p, C) {
+  const pos = K.posicoesDobradica(u, p), len = compBorda(u, p);
+  const dentro = u.recuo + u.diam / 2 + (u.fixacao ? u.fixRecuo + u.fixDiam : 0) + C.t * 1.4;
+  cotasAoLongo(u.borda, [0, ...pos, len], dentro, p, C);
+  cotaDaBorda(u.borda, pos[0], u.recuo, p, C);
+}
+
+// Puxador: do centro até as 4 bordas e a distância entre os furos
+function cotasPuxador(u, p, C) {
+  const { L, W } = p;
+  const x = L - u.x, y = u.y, m = (u.entre || 0) / 2, r = u.diam / 2;
+  const fx = u.direcao === 'y' ? r : m + r, fy = u.direcao === 'y' ? m + r : r; // até onde vão os furos, a partir do centro
+  C.h(x + fx, L, y, u.x); C.h(0, x - fx, y, L - u.x);
+  C.v(0, y - fy, x, u.y); C.v(y + fy, W, x, W - u.y);
+  if (u.entre > 0) {
+    if (u.direcao === 'y') C.v(y - m, y + m, x + C.t * 1.8, u.entre, true);
+    else C.h(x - m, x + m, y + C.t * 1.8, u.entre, true);
+  }
 }
 
 // ---------- Arrastar a cava com o mouse ----------

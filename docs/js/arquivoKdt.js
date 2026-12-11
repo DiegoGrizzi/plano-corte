@@ -256,6 +256,79 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return e;
   }
 
+  // ---------- Ferragens: dobradiça de caneco e puxador ----------
+  // Ponto a partir da borda: t = ao longo da borda (a partir do lado da origem), d = da borda para dentro da peça.
+  function naBorda(borda, t, d, { L, W }) {
+    return { direita: [d, t], esquerda: [L - d, t], cima: [t, d], baixo: [t, W - d] }[borda];
+  }
+  // Quantas dobradiças pela altura da porta (sugestão comum de fábrica)
+  function qtdDobradicas(alturaPorta) {
+    return alturaPorta <= 900 ? 2 : alturaPorta <= 1600 ? 3 : alturaPorta <= 2000 ? 4 : 5;
+  }
+  // Centro de cada dobradiça ao longo da borda: a primeira e a última a `canto` mm das pontas, as outras repartidas por igual.
+  function posicoesDobradica(u, peca) {
+    const len = bordaInfo(u.borda, peca.L, peca.W).compBorda;
+    if (u.qtd === 1) return [len / 2];
+    const passo = (len - 2 * u.canto) / (u.qtd - 1);
+    return Array.from({ length: u.qtd }, (_, i) => Math.round((u.canto + i * passo) * 100) / 100);
+  }
+  // u: { borda, qtd, canto, recuo (da borda ao centro do caneco), diam, prof,
+  //      fixacao, fixDiam, fixProf, fixEntre (entre os 2 furos), fixRecuo (do centro do caneco para dentro) }
+  function pontosDobradica(u, peca) {
+    const furos = [];
+    for (const t of posicoesDobradica(u, peca)) {
+      const [x, y] = naBorda(u.borda, t, u.recuo, peca);
+      furos.push({ x, y, diam: u.diam, prof: u.prof });
+      if (u.fixacao) for (const s of [-1, 1]) {
+        const [fx, fy] = naBorda(u.borda, t + s * u.fixEntre / 2, u.recuo + u.fixRecuo, peca);
+        furos.push({ x: fx, y: fy, diam: u.fixDiam, prof: u.fixProf });
+      }
+    }
+    return furos;
+  }
+  function validarDobradica(u, peca) {
+    const { L, W, T } = peca;
+    const e = [];
+    const ok = (n) => Number.isFinite(n);
+    if (!ok(u.diam) || u.diam <= 0 || u.diam > 60) e.push('Diâmetro do caneco inválido.');
+    if (!ok(u.prof) || u.prof <= 0 || u.prof >= T) e.push(`A profundidade do caneco tem que ser menor que a espessura (${f(T)} mm).`);
+    if (!Number.isInteger(u.qtd) || u.qtd < 1 || u.qtd > 10) e.push('Quantidade de dobradiças inválida (de 1 a 10).');
+    if (!ok(u.canto) || u.canto < 0) e.push('Distância do canto inválida.');
+    if (!ok(u.recuo) || u.recuo <= 0) e.push('Distância da borda inválida.');
+    if (u.fixacao) {
+      if (!ok(u.fixDiam) || u.fixDiam <= 0 || u.fixDiam > 20) e.push('Diâmetro do furo de fixação inválido.');
+      if (!ok(u.fixProf) || u.fixProf <= 0 || u.fixProf >= T) e.push(`A profundidade da fixação tem que ser menor que a espessura (${f(T)} mm).`);
+      if (!ok(u.fixEntre) || u.fixEntre <= 0) e.push('Distância entre os furos de fixação inválida.');
+      if (!ok(u.fixRecuo)) e.push('Recuo dos furos de fixação inválido.');
+    }
+    if (e.length) return e;
+    const pos = posicoesDobradica(u, peca);
+    if (pos.length > 1 && pos[1] - pos[0] <= u.diam) e.push('As dobradiças ficam encostadas: diminua a quantidade ou a distância do canto.');
+    if (pontosDobradica(u, peca).some(h => h.x - h.diam / 2 < 0 || h.y - h.diam / 2 < 0 || h.x + h.diam / 2 > L || h.y + h.diam / 2 > W)) e.push('Alguma dobradiça fica fora da peça.');
+    return e;
+  }
+
+  // Puxador: 2 furos (ou 1, se "entre" = 0) com o centro do puxador em (x, y); passante = atravessa a peça.
+  // u: { x, y, entre, direcao 'x' | 'y', diam, prof, passante }
+  function pontosPuxador(u, peca) {
+    const prof = u.passante ? peca.T + 0.1 : u.prof;
+    const m = (u.entre || 0) / 2;
+    const pts = u.entre > 0 ? (u.direcao === 'y' ? [[u.x, u.y - m], [u.x, u.y + m]] : [[u.x - m, u.y], [u.x + m, u.y]]) : [[u.x, u.y]];
+    return pts.map(([x, y]) => ({ x, y, diam: u.diam, prof }));
+  }
+  function validarPuxador(u, peca) {
+    const { L, W, T } = peca;
+    const e = [];
+    const ok = (n) => Number.isFinite(n);
+    if (!ok(u.diam) || u.diam <= 0 || u.diam > 20) e.push('Diâmetro do furo do puxador inválido.');
+    if (!u.passante && (!ok(u.prof) || u.prof <= 0 || u.prof > T + 1)) e.push('Profundidade do puxador inválida.');
+    if (!ok(u.entre) || u.entre < 0 || (u.entre > 0 && u.entre <= u.diam)) e.push('Distância entre os furos do puxador inválida.');
+    if (!ok(u.x) || !ok(u.y)) e.push('Posição do puxador inválida.');
+    if (e.length) return e;
+    if (pontosPuxador(u, peca).some(h => h.x - h.diam / 2 < 0 || h.y - h.diam / 2 < 0 || h.x + h.diam / 2 > L || h.y + h.diam / 2 > W)) e.push('O puxador fica fora da peça.');
+    return e;
+  }
+
   // ---------- Lado oposto (como no WS_Drill) ----------
   // u.opostoH: repete do outro lado no comprimento (X vira L − X); u.opostoV: do outro lado na largura (Y vira W − Y).
   // Os dois juntos: as 4 posições. Cópias que caem no mesmo lugar (ex.: furo no meio) não se repetem.
@@ -276,6 +349,12 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const borda = ([x, y]) => x === 0 ? 'direita' : x === L ? 'esquerda' : y === 0 ? 'cima' : 'baixo';
     return semRepetir(copias(u).flatMap(c => pontosTopo(u, peca).map(p => { const q = espelhar(p, c, peca); return { x: q[0], y: q[1], borda: borda(q) }; })),
       (t) => `${k2(t.x)}|${k2(t.y)}`);
+  }
+  // ferragens (dobradiça, puxador): todos os furos com as cópias do lado oposto
+  function ferragemTodos(u, peca) {
+    const base = u.tipo === 'dobradica' ? pontosDobradica(u, peca) : pontosPuxador(u, peca);
+    return semRepetir(copias(u).flatMap(c => base.map(h => { const [x, y] = espelhar([h.x, h.y], c, peca); return { ...h, x, y, copia: c[0] || c[1] }; })),
+      (h) => `${k2(h.x)}|${k2(h.y)}`);
   }
   function cavasTodas(u, peca) {
     return semRepetir(copias(u).map(c => pontosCava45(u, peca).map(p => espelhar(p, c, peca))),
@@ -298,6 +377,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
         for (const t of topoTodos(u, peca)) cads.push(furoTopo({ x: t.x, y: t.y, z: peca.T / 2, quadrante: QUADRANTE[t.borda], diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'furos') {
         for (const [x, y] of furosTodos(u, peca)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
+      } else if (u.tipo === 'dobradica' || u.tipo === 'puxador') {
+        for (const h of ferragemTodos(u, peca)) cads.push(furo(h));
       } else if (u.tipo === 'muxarabi') {
         for (const q of quadradosTodos(u, peca))
           cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.lado, larg: u.lado, prof: peca.T + 0.1, fresa: u.fresa, angulo: u.angulo || 0 }));
@@ -306,7 +387,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

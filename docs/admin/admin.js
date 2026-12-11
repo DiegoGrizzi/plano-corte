@@ -295,7 +295,10 @@ for (const m of MARCAS_ADM) $('formConfig-' + m).addEventListener('submit', asyn
 // ---------- Padrões de usinagem ----------
 const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', uCavaSobra: 'usin_cava_sobra',
   uMuxLado: 'usin_mux_lado', uMuxEspaco: 'usin_mux_espaco', uMuxMargem: 'usin_mux_margem', uMuxFresa: 'usin_mux_fresa', uFuroDiam: 'usin_furo_diam', uFuroProf: 'usin_furo_prof',
-  uTopoDiam: 'usin_topo_diam', uTopoProf: 'usin_topo_prof' };
+  uTopoDiam: 'usin_topo_diam', uTopoProf: 'usin_topo_prof',
+  uDobDiam: 'usin_dob_diam', uDobProf: 'usin_dob_prof', uDobRecuo: 'usin_dob_recuo', uDobCanto: 'usin_dob_canto',
+  uDobFixDiam: 'usin_dob_fix_diam', uDobFixProf: 'usin_dob_fix_prof', uDobFixEntre: 'usin_dob_fix_entre', uDobFixRecuo: 'usin_dob_fix_recuo',
+  uPuxDiam: 'usin_pux_diam', uPuxEntre: 'usin_pux_entre' };
 async function carregarUsinagem() {
   $('uErro').textContent = ''; $('uOk').textContent = '';
   const c = await tentar(() => Banco.configUsinagem(), 'uErro');
@@ -308,7 +311,7 @@ $('formUsin').addEventListener('submit', async (ev) => {
   const v = {};
   for (const [id, chave] of Object.entries(CAMPOS_USIN)) {
     const n = Number($(id).value.trim().replace(',', '.'));
-    const min = chave === 'usin_cava_dist' || chave === 'usin_mux_margem' ? 0 : 0.01;
+    const min = ['usin_cava_dist', 'usin_mux_margem', 'usin_dob_fix_recuo', 'usin_pux_entre'].includes(chave) ? 0 : 0.01;
     if (!$(id).value.trim() || !Number.isFinite(n) || n < min || n > 3000) { $('uErro').textContent = `Valor inválido em "${document.querySelector(`label[for=${id}]`).textContent}".`; $(id).focus(); return; }
     v[chave] = n;
   }

@@ -112,3 +112,35 @@ test('lado oposto: furo, furo de topo, cava e muxarabi', () => {
   const m = { modo: 'bloco', colunas: 1, linhas: 1, lado: 20, espaco: 5, margem: 5, fresa: 6, angulo: 0, dx: 50, dy: 0, opostoH: true };
   assert.deepStrictEqual(K.quadradosTodos(m, peca), [{ x1: 140, y1: 65 }, { x1: 40, y1: 65 }]);
 });
+
+test('dobradiça de caneco: posições ao longo da borda, recuo e furos de fixação', () => {
+  const peca = { L: 700, W: 400, T: 18 };
+  const d = { tipo: 'dobradica', borda: 'direita', qtd: 3, canto: 100, recuo: 22.5, diam: 35, prof: 12 };
+  // borda direita = X 0; ao longo dela vai o Y (largura 400)
+  assert.deepStrictEqual(K.posicoesDobradica(d, peca), [100, 200, 300]);
+  assert.deepStrictEqual(K.pontosDobradica(d, peca).map(h => [h.x, h.y]), [[22.5, 100], [22.5, 200], [22.5, 300]]);
+  assert.deepStrictEqual(K.validarDobradica(d, peca), []);
+  // em cima (Y = 0), 2 dobradiças nas pontas
+  const c = { ...d, borda: 'cima', qtd: 2 };
+  assert.deepStrictEqual(K.pontosDobradica(c, peca).map(h => [h.x, h.y]), [[100, 22.5], [600, 22.5]]);
+  // esquerda (X = L) com furos de fixação 45 / 9,5
+  const e = { ...d, borda: 'esquerda', qtd: 1, fixacao: true, fixDiam: 8, fixProf: 10, fixEntre: 45, fixRecuo: 9.5 };
+  assert.deepStrictEqual(K.pontosDobradica(e, peca).map(h => [h.x, h.y, h.diam]), [[677.5, 200, 35], [668, 177.5, 8], [668, 222.5, 8]]);
+  // caneco mais fundo que a peça não passa
+  assert.ok(K.validarDobradica({ ...d, prof: 18 }, peca).length);
+  assert.strictEqual(K.qtdDobradicas(700), 2); assert.strictEqual(K.qtdDobradicas(2100), 5);
+  // no arquivo: furo vertical Ø35
+  const xml = K.gerarKdt({ ...peca, nome: 'P' }, [d]);
+  assert.strictEqual((xml.match(/<Diameter>35<\/Diameter>/g) || []).length, 3);
+});
+
+test('puxador: 2 furos centrados no ponto, passante e lado oposto', () => {
+  const peca = { L: 500, W: 300, T: 18 };
+  const u = { tipo: 'puxador', x: 250, y: 40, entre: 128, direcao: 'x', diam: 5, prof: 10, passante: true };
+  assert.deepStrictEqual(K.pontosPuxador(u, peca).map(h => [h.x, h.y, h.prof]), [[186, 40, 18.1], [314, 40, 18.1]]);
+  assert.deepStrictEqual(K.validarPuxador(u, peca), []);
+  const v = { ...u, direcao: 'y', y: 150, passante: false };
+  assert.deepStrictEqual(K.pontosPuxador(v, peca).map(h => [h.x, h.y, h.prof]), [[250, 86, 10], [250, 214, 10]]);
+  assert.strictEqual(K.ferragemTodos({ ...u, opostoV: true }, peca).length, 4);
+  assert.ok(K.validarPuxador({ ...u, x: 40 }, peca).length); // sai da peça
+});

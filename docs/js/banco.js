@@ -175,6 +175,9 @@
     usin_cava_dist: 20, usin_cava_prof: 10, usin_cava_sobra: 50,
     usin_mux_lado: 50, usin_mux_espaco: 20, usin_mux_margem: 50, usin_mux_fresa: 6,
     usin_furo_diam: 8, usin_furo_prof: 10, usin_topo_diam: 8, usin_topo_prof: 20,
+    usin_dob_diam: 35, usin_dob_prof: 12, usin_dob_recuo: 22.5, usin_dob_canto: 100,
+    usin_dob_fix_diam: 8, usin_dob_fix_prof: 10, usin_dob_fix_entre: 45, usin_dob_fix_recuo: 9.5,
+    usin_pux_diam: 5, usin_pux_entre: 128,
   };
 
   // Totais e agrupamentos usados na tela e nos relatórios
