@@ -4,6 +4,7 @@ const numPos = (v) => { const n = Number(String(v ?? '').trim().replace(',', '.'
 function mostrarTela(qual) {
   ['telaLogin', 'telaEsqueci', 'telaNovaSenha', 'painel'].forEach(t => $(t).classList.toggle('oculto', t !== qual));
   $('sair').classList.toggle('oculto', qual !== 'painel');
+  $('linkUsin').classList.toggle('oculto', qual !== 'painel');
 }
 
 // Chegada pelo link do e-mail de redefinição de senha (#...type=recovery) ou link vencido (#error=...)

@@ -680,6 +680,7 @@ function mostrarUsinagem() {
   $('layout').classList.remove('oculto');
   $('maquina').classList.remove('oculto');
   $('maquinaNome').textContent = maquina.nome;
+  $('trocarBox').classList.toggle('oculto', !!maquina.adm);
 }
 function mostrarVinculoUsin(msg = '') {
   $('conferindo').classList.add('oculto');
@@ -693,6 +694,10 @@ function mostrarVinculoUsin(msg = '') {
 const irParaPlano = () => location.replace('./');
 
 (async function conferirMaquina() {
+  // por enquanto o ADM logado também abre a tela (link "Tela de usinagem" na área do ADM)
+  try {
+    if (await Banco.sessao()) { maquina = { nome: 'ADM', marca: 'flexdrill', adm: true }; return mostrarUsinagem(); }
+  } catch { /* segue para o código da máquina */ }
   if (!maquina || !maquina.codigo) return mostrarVinculoUsin();
   try {
     const s = await Banco.seccionadoraPorCodigo(maquina.codigo);
