@@ -95,11 +95,11 @@ salvar('TESTE-KDT-C-posicao-1000x600.xml', arquivo({ L: 1000, W: 600, T: 15, nom
 // ---------- Puxador cava ----------
 // Linha (TypeNo 3) no formato dos arquivos do Cortecloud, que a máquina já importa.
 // Begin/End = linha central da fresa; Width = largura do canal; Depth = profundidade.
-function linha({ x1, y1, x2, y2, largura, prof, correcao = 1 }) {
+function linha({ x1, y1, x2, y2, largura, prof, correcao = 1, fresa = '' }) {
   return ` <CAD>
   <TypeNo>3</TypeNo>
   <TypeName>Line</TypeName>
-  <BeginX>${f(x1)}</BeginX>
+${fresa ? `  <ToolName>${fresa}</ToolName>\n` : ''}  <BeginX>${f(x1)}</BeginX>
   <BeginY>${f(y1)}</BeginY>
   <EndX>${f(x2)}</EndX>
   <EndY>${f(y2)}</EndY>
@@ -119,3 +119,9 @@ salvar('TESTE-KDT-D-cava-reta-inteira-700x400.xml', arquivo({ L: 700, W: 400, T:
 // E: a mesma porta, cava só no meio da borda: 200 mm centralizados (X de 250 a 450).
 salvar('TESTE-KDT-E-cava-reta-meio-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE E' },
   [linha({ x1: 250, y1: 10, x2: 450, y2: 10, largura: 35, prof: 10 })]));
+
+// F: cava 45° de ponta a ponta, com a fresa da máquina "FRESA SUPERIOR 45" (Ø44,5) escolhida pelo nome.
+// Linha em cima da borda Y = 0, sem correção (fresa centrada na linha), 10 mm de fundo.
+// Objetivo: ver se a máquina aceita o nome da fresa (ToolName) na linha e em qual borda a linha cai.
+salvar('TESTE-KDT-F-cava45-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE F' },
+  [linha({ x1: 0, y1: 0, x2: 700, y2: 0, largura: 44.5, prof: 10, correcao: 0, fresa: 'FRESA SUPERIOR 45' })]));

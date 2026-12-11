@@ -1,0 +1,32 @@
+<KDTPanelFormat>
+ <PANEL>
+  <CoordinateSystem>3</CoordinateSystem>
+  <PanelLength>700</PanelLength>
+  <PanelWidth>400</PanelWidth>
+  <PanelThickness>18</PanelThickness>
+  <PanelName>TESTE F</PanelName>
+  <PanelOrderName></PanelOrderName>
+  <PanelMaterial></PanelMaterial>
+  <PanelTexture>0</PanelTexture>
+  <PanelQuantity>1</PanelQuantity>
+  <Inch>0</Inch>
+  <Params>
+   <Param Value="700.00" Comment="Comprimento da placa" Key="L"/>
+   <Param Value="400.00" Comment="Largura da placa" Key="W"/>
+   <Param Value="18.00" Comment="Espessura da placa" Key="T"/>
+  </Params>
+ </PANEL>
+ <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <ToolName>FRESA SUPERIOR 45</ToolName>
+  <BeginX>0</BeginX>
+  <BeginY>0</BeginY>
+  <EndX>700</EndX>
+  <EndY>0</EndY>
+  <Width>44.5</Width>
+  <Correction>0</Correction>
+  <Depth>10</Depth>
+  <Enable>1</Enable>
+ </CAD>
+</KDTPanelFormat>
