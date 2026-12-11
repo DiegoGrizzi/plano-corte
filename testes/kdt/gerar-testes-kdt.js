@@ -91,3 +91,31 @@ salvar('TESTE-KDT-B-muxarabi-2000x600-losango.xml', arquivo({ L: 2000, W: 600, T
 // com X1/Y1 = (500, 300) e CenterX/CenterY = (150, 150): valores bem diferentes de propósito.
 salvar('TESTE-KDT-C-posicao-1000x600.xml', arquivo({ L: 1000, W: 600, T: 15, nome: 'TESTE C' },
   [rect({ x1: 500, y1: 300, cx: 150, cy: 150, comp: 200, larg: 100, prof: 5, vazio: 0 })]));
+
+// ---------- Puxador cava ----------
+// Linha (TypeNo 3) no formato dos arquivos do Cortecloud, que a máquina já importa.
+// Begin/End = linha central da fresa; Width = largura do canal; Depth = profundidade.
+function linha({ x1, y1, x2, y2, largura, prof, correcao = 1 }) {
+  return ` <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <BeginX>${f(x1)}</BeginX>
+  <BeginY>${f(y1)}</BeginY>
+  <EndX>${f(x2)}</EndX>
+  <EndY>${f(y2)}</EndY>
+  <Width>${f(largura)}</Width>
+  <Correction>${correcao}</Correction>
+  <Depth>${f(prof)}</Depth>
+  <Enable>1</Enable>
+ </CAD>
+`;
+}
+
+// D: porta 700 x 400 x 18, cava reta de ponta a ponta na borda de cima (Y = 0, lado da origem).
+// Canal de 35 mm (fresa Canaletado) com o centro a 10 mm da borda: tira de 0 a 27,5 mm, 10 mm de fundo.
+salvar('TESTE-KDT-D-cava-reta-inteira-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE D' },
+  [linha({ x1: 0, y1: 10, x2: 700, y2: 10, largura: 35, prof: 10 })]));
+
+// E: a mesma porta, cava só no meio da borda: 200 mm centralizados (X de 250 a 450).
+salvar('TESTE-KDT-E-cava-reta-meio-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE E' },
+  [linha({ x1: 250, y1: 10, x2: 450, y2: 10, largura: 35, prof: 10 })]));
