@@ -165,3 +165,8 @@ salvar('TESTE-KDT-I-furos-600x400.xml', KDT.gerarKdt({ L: 600, W: 400, T: 18, no
   { tipo: 'furos', x: 100, y: 50, diam: 8, prof: 10, qtd: 1, espaco: 0, direcao: 'x' },
   { tipo: 'furos', x: 300, y: 300, diam: 5, prof: 5, qtd: 3, espaco: 32, direcao: 'x' },
 ]));
+
+// J: furos de topo (furo horizontal, TypeNo 2, formato do Cortecloud) — um em cada borda, para conferir o Quadrant.
+const topo = (borda, pos) => ({ tipo: 'topo', borda, pos, z: 9, diam: 8, prof: 20, qtd: 1, espaco: 0 });
+salvar('TESTE-KDT-J-furos-topo-600x400.xml', KDT.gerarKdt({ L: 600, W: 400, T: 18, nome: 'TESTE J' },
+  [topo('direita', 100), topo('esquerda', 300), topo('cima', 150), topo('baixo', 450)]));

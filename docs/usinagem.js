@@ -19,6 +19,7 @@ const deOnde = (c) => horiz(c) ? 'a partir da direita' : 'a partir de cima';
 
 function descrever(u) {
   if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados de ${mm(u.lado)}${u.angulo ? ' (losango)' : ''}`;
+  if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
   if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} Ø${mm(u.diam)} em ${mm(u.x)} × ${mm(u.y)}`;
   const b = BORDAS[u.borda].toLowerCase();
   if (u.forma === 'inteira') return `Cava 45° ${b}, ponta a ponta`;
@@ -59,6 +60,14 @@ function novoFuro() {
 }
 
 $('addCava').onclick = () => { usinagens.push(novaCava()); selecionar(usinagens.length - 1); };
+function novoTopo() {
+  const p = peca();
+  const u = { id: proxId++, tipo: 'topo', borda: 'direita', diam: cfg.usin_topo_diam, prof: cfg.usin_topo_prof, qtd: 1, espaco: 32 };
+  u.z = pecaOk(p) ? p.T / 2 : 9;
+  u.pos = pecaOk(p) ? Math.round(p.W / 2) : 50;
+  return u;
+}
+$('addTopo').onclick = () => { usinagens.push(novoTopo()); selecionar(usinagens.length - 1); };
 $('addFuro').onclick = () => { usinagens.push(novoFuro()); selecionar(usinagens.length - 1); };
 $('addMux').onclick = () => { usinagens.push(novoMux()); selecionar(usinagens.length - 1); };
 
@@ -95,6 +104,19 @@ function desenharEditor() {
       <div class="tres">${campo('eLado', 'Lado', u.lado)}${campo('eMargem', 'Margem', u.margem)}${campo('eFresa', 'Fresa Ø', u.fresa)}</div>
       <label class="check"><input type="checkbox" id="eLosango" ${u.angulo ? 'checked' : ''}> Quadrados girados 45° (losango)</label>
       <p class="dica" style="margin:0" id="eInfoMux"></p>`;
+  } else if (u.tipo === 'topo') {
+    const p = peca();
+    ed.innerHTML = `<h2 class="secao">Furo de topo <span class="dica">furo horizontal na borda</span></h2>
+      <div class="campo"><label>Borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
+      <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${campo('eProf', 'Profundidade', u.prof)}</div>
+      <div class="duas">${campo('ePos', 'Posição na borda', u.pos, deOnde(u))}${campo('eZ', 'Altura na espessura', u.z)}</div>
+      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Espaço entre furos', u.espaco, '(centro a centro)')}</div>
+      <p class="dica" style="margin:0">Posição do centro do (primeiro) furo; os outros seguem pela mesma borda. Altura: ${pecaOk(p) ? `meio da espessura = ${mm(p.T / 2)} mm` : 'normalmente o meio da espessura'}. Arraste o furo com o mouse.</p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const antes = horiz(u); u.borda = b.dataset.v;
+      if (antes !== horiz(u) && pecaOk(p)) u.pos = Math.round(compBorda(u, p) / 2);
+      desenharEditor(); atualizar();
+    }));
   } else if (u.tipo === 'furos') {
     ed.innerHTML = `<h2 class="secao">Furos <span class="dica">furo vertical na face</span></h2>
       <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${campo('eProf', 'Profundidade', u.prof)}</div>
@@ -136,6 +158,8 @@ $('editor').addEventListener('input', () => {
   if (u.tipo === 'muxarabi') {
     ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
     u.angulo = $('eLosango').checked ? 45 : 0;
+  } else if (u.tipo === 'topo') {
+    ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eZ', 'z'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
   } else if (u.tipo === 'furos') {
     const qtdAntes = u.qtd;
     ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('eX', 'x'); ler('eY', 'y'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
@@ -160,7 +184,8 @@ function problemas(p) {
   const e = [];
   if (!pecaOk(p)) return ['Informe comprimento, largura e espessura da peça (em mm).'];
   usinagens.forEach((u, i) => {
-    const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p) : K.validarCava45(u, p);
+    const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
+      : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
   });
   if (!usinagens.length) e.push('Adicione pelo menos uma usinagem.');
@@ -231,6 +256,26 @@ function desenhar(p) {
           transform: u.angulo ? `rotate(${-u.angulo} ${x + u.lado / 2} ${y + u.lado / 2})` : '' }, g);
       }
       g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
+      return;
+    }
+    if (u.tipo === 'topo') {
+      if (K.validarTopo(u, p).length) return;
+      const cor = ativo ? '#c0392b' : '#6b4f3a';
+      for (const [X, Y] of K.pontosTopo(u, p)) {
+        // furo visto de cima: um canal do tamanho do diâmetro entrando pela borda, com a profundidade do furo
+        const r = u.diam / 2, d = u.prof;
+        const ret = { baixo: [sx(X) - r, Y - d, 2 * r, d], cima: [sx(X) - r, 0, 2 * r, d], direita: [L - d, Y - r, d, 2 * r], esquerda: [0, Y - r, d, 2 * r] }[u.borda];
+        el('rect', { x: ret[0], y: ret[1], width: ret[2], height: ret[3], fill: cor, 'fill-opacity': 0.75, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+        const alvo = el('rect', { x: ret[0] - fs * 0.4, y: ret[1] - fs * 0.4, width: ret[2] + fs * 0.8, height: ret[3] + fs * 0.8, fill: 'transparent' }, g);
+        alvo.style.cursor = 'grab';
+        alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
+      }
+      if (ativo) {
+        const [X, Y] = K.pontosTopo(u, p)[0];
+        const fora = fs * 0.9;
+        const [tx, ty] = { baixo: [sx(X), W + fora + fs * 0.3], cima: [sx(X), -fora * 0.5], direita: [L + fora, Y + fs * 0.3], esquerda: [-fora, Y + fs * 0.3] }[u.borda];
+        el('text', { x: tx, y: ty, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': u.borda === 'direita' ? 'start' : u.borda === 'esquerda' ? 'end' : 'middle', fill: '#8e2a1f' }, g, mm(u.pos));
+      }
       return;
     }
     if (u.tipo === 'furos') {
@@ -307,6 +352,23 @@ function iniciarArraste(ev, i) {
     else u.comp = Math.min(Math.max(10, orig.comp + (u.canto === 'oposto' ? -dt : dt)), len - 10);
     if ($('eInicio')) $('eInicio').value = String(u.inicio).replace('.', ',');
     if ($('eComp')) $('eComp').value = String(u.comp).replace('.', ',');
+    atualizar();
+  };
+  const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };
+  window.addEventListener('pointermove', mover);
+  window.addEventListener('pointerup', soltar);
+}
+
+// Arrastar o furo de topo ao longo da borda
+function arrastarTopo(ev, i) {
+  ev.preventDefault();
+  if (sel !== i) selecionar(i);
+  const u = usinagens[i];
+  const ao = (pm) => horiz(u) ? pm.X : pm.Y;
+  const t0 = ao(pontoMm(ev)), orig = u.pos;
+  const mover = (e) => {
+    u.pos = Math.round(orig + ao(pontoMm(e)) - t0);
+    if ($('ePos')) $('ePos').value = String(u.pos);
     atualizar();
   };
   const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };

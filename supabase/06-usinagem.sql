@@ -9,7 +9,9 @@ insert into public.config (chave, valor) values
   ('usin_mux_margem', 50),   -- muxarabi: margem mínima até a borda da peça (mm)
   ('usin_mux_fresa', 6),     -- muxarabi: diâmetro da fresa que recorta os quadrados (mm)
   ('usin_furo_diam', 8),     -- furos: diâmetro da broca (mm)
-  ('usin_furo_prof', 10)     -- furos: profundidade (mm)
+  ('usin_furo_prof', 10),    -- furos: profundidade (mm)
+  ('usin_topo_diam', 8),     -- furo de topo (na borda): diâmetro da broca (mm)
+  ('usin_topo_prof', 20)     -- furo de topo: profundidade (mm)
 on conflict (chave) do nothing;
 -- O muxarabi passou a ser pela quantidade de quadrados (o sistema calcula o espaço): o passo não é mais usado.
 delete from public.config where chave = 'usin_mux_passo';

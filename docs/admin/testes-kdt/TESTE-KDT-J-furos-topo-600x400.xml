@@ -1,0 +1,75 @@
+<KDTPanelFormat>
+ <PANEL>
+  <CoordinateSystem>3</CoordinateSystem>
+  <PanelLength>600</PanelLength>
+  <PanelWidth>400</PanelWidth>
+  <PanelThickness>18</PanelThickness>
+  <PanelName>TESTE J</PanelName>
+  <PanelOrderName></PanelOrderName>
+  <PanelMaterial></PanelMaterial>
+  <PanelTexture>0</PanelTexture>
+  <PanelQuantity>1</PanelQuantity>
+  <Inch>0</Inch>
+  <Params>
+   <Param Value="600.00" Comment="Comprimento da placa" Key="L"/>
+   <Param Value="400.00" Comment="Largura da placa" Key="W"/>
+   <Param Value="18.00" Comment="Espessura da placa" Key="T"/>
+  </Params>
+ </PANEL>
+ <CAD>
+  <TypeNo>2</TypeNo>
+  <TypeName>Horizontal Hole</TypeName>
+  <X1>0</X1>
+  <Y1>100</Y1>
+  <Z1>9</Z1>
+  <Quadrant>2</Quadrant>
+  <Depth>20</Depth>
+  <Diameter>8</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>2</TypeNo>
+  <TypeName>Horizontal Hole</TypeName>
+  <X1>600</X1>
+  <Y1>300</Y1>
+  <Z1>9</Z1>
+  <Quadrant>1</Quadrant>
+  <Depth>20</Depth>
+  <Diameter>8</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>2</TypeNo>
+  <TypeName>Horizontal Hole</TypeName>
+  <X1>150</X1>
+  <Y1>0</Y1>
+  <Z1>9</Z1>
+  <Quadrant>4</Quadrant>
+  <Depth>20</Depth>
+  <Diameter>8</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>2</TypeNo>
+  <TypeName>Horizontal Hole</TypeName>
+  <X1>450</X1>
+  <Y1>400</Y1>
+  <Z1>9</Z1>
+  <Quadrant>3</Quadrant>
+  <Depth>20</Depth>
+  <Diameter>8</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+</KDTPanelFormat>

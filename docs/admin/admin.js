@@ -293,7 +293,8 @@ for (const m of MARCAS_ADM) $('formConfig-' + m).addEventListener('submit', asyn
 
 // ---------- Padrões de usinagem ----------
 const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', uCavaSobra: 'usin_cava_sobra',
-  uMuxLado: 'usin_mux_lado', uMuxMargem: 'usin_mux_margem', uMuxFresa: 'usin_mux_fresa', uFuroDiam: 'usin_furo_diam', uFuroProf: 'usin_furo_prof' };
+  uMuxLado: 'usin_mux_lado', uMuxMargem: 'usin_mux_margem', uMuxFresa: 'usin_mux_fresa', uFuroDiam: 'usin_furo_diam', uFuroProf: 'usin_furo_prof',
+  uTopoDiam: 'usin_topo_diam', uTopoProf: 'usin_topo_prof' };
 async function carregarUsinagem() {
   $('uErro').textContent = ''; $('uOk').textContent = '';
   const c = await tentar(() => Banco.configUsinagem(), 'uErro');

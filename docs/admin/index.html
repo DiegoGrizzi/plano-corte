@@ -193,6 +193,12 @@
             <div class="campo"><label for="uFuroDiam">Diâmetro da broca (mm)</label><input id="uFuroDiam" inputmode="decimal"></div>
             <div class="campo"><label for="uFuroProf">Profundidade (mm)</label><input id="uFuroProf" inputmode="decimal"></div>
           </div>
+          <div class="form-config">
+            <h3>Furo de topo <span class="dica">(na borda)</span></h3>
+            <div class="campo"><label for="uTopoDiam">Diâmetro da broca (mm)</label><input id="uTopoDiam" inputmode="decimal"></div>
+            <div class="campo"><label for="uTopoProf">Profundidade (mm)</label><input id="uTopoProf" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">A altura começa sempre no meio da espessura da peça.</p>
+          </div>
           <div style="width:100%">
             <button class="primario">Salvar padrões de usinagem</button>
             <div class="erro" id="uErro"></div>
@@ -237,6 +243,10 @@
               <td>Um furo Ø 8 (10 mm de fundo) em X 100 / Y 50, perto do canto de cima à direita. E uma fila de 3 furos Ø 5 (5 mm de fundo) em Y 300, em X 300, 332 e 364.
                 Confira: os furos aparecem nesses lugares (medindo a partir do canto de cima à direita)? A máquina escolheu as brocas de 8 e 5?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-I-furos-600x400.xml" download>Baixar I</a></td></tr>
+            <tr><td><b>J</b> · Furos de topo<br><span class="dica">600 × 400 × 18</span></td>
+              <td>Um furo de topo Ø 8, 20 mm de fundo, no meio da espessura (9 mm), em cada borda: <b>direita</b> em Y 100, <b>esquerda</b> em Y 300, <b>em cima</b> em X 150 e <b>embaixo</b> em X 450 (medidas a partir do canto de cima à direita).
+                Confira: cada furo ficou na borda certa e na posição certa?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-J-furos-topo-600x400.xml" download>Baixar J</a></td></tr>
           </tbody>
         </table>
         <p class="dica" style="margin-top:12px"><b>Se G ou H não abrirem:</b> faça o caminho do vídeo no WS_Drill, clique em Salvar e mande o arquivo.

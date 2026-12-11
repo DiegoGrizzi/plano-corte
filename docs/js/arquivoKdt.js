@@ -191,6 +191,53 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return e;
   }
 
+  // ---------- Furo de topo (furo horizontal, na borda/espessura do MDF) ----------
+  // Formato dos arquivos do Cortecloud (TypeNo 2): X1/Y1 é o ponto na borda, Z1 a altura na espessura,
+  // Quadrant a borda: 1 = X = L (esquerda na tela), 2 = X = 0 (direita), 3 = Y = W (embaixo), 4 = Y = 0 (em cima).
+  const QUADRANTE = { esquerda: 1, direita: 2, baixo: 3, cima: 4 };
+  function furoTopo({ x, y, z, quadrante, diam, prof }) {
+    return ` <CAD>
+  <TypeNo>2</TypeNo>
+  <TypeName>Horizontal Hole</TypeName>
+  <X1>${f(x)}</X1>
+  <Y1>${f(y)}</Y1>
+  <Z1>${f(z)}</Z1>
+  <Quadrant>${quadrante}</Quadrant>
+  <Depth>${f(prof)}</Depth>
+  <Diameter>${f(diam)}</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+`;
+  }
+
+  // u: { borda, pos (ao longo da borda, a partir do lado da origem), z, diam, prof, qtd, espaco }
+  function pontosTopo(u, { L, W }) {
+    const n = u.qtd > 0 ? u.qtd : 1;
+    return Array.from({ length: n }, (_, i) => {
+      const t = u.pos + i * (u.espaco || 0);
+      return { baixo: [t, W], cima: [t, 0], direita: [0, t], esquerda: [L, t] }[u.borda];
+    });
+  }
+
+  function validarTopo(u, { L, W, T }) {
+    const e = [];
+    const ok = (n) => Number.isFinite(n);
+    const { horiz, compBorda } = bordaInfo(u.borda, L, W);
+    if (!ok(u.diam) || u.diam <= 0 || u.diam >= T) e.push(`Diâmetro do furo de topo tem que ser menor que a espessura (${f(T)} mm).`);
+    if (!ok(u.prof) || u.prof <= 0 || u.prof > (horiz ? W : L)) e.push('Profundidade do furo de topo inválida.');
+    if (!ok(u.z) || u.z - (u.diam || 0) / 2 < 0 || u.z + (u.diam || 0) / 2 > T) e.push('A altura do furo de topo tem que deixar o furo dentro da espessura.');
+    if (!Number.isInteger(u.qtd) || u.qtd < 1 || u.qtd > 200) e.push('Quantidade de furos inválida (número inteiro, de 1 a 200).');
+    else if (u.qtd > 1 && (!ok(u.espaco) || u.espaco <= (u.diam || 0))) e.push('O espaço entre os furos tem que ser maior que o diâmetro.');
+    if (!ok(u.pos)) e.push('Posição do furo de topo inválida.');
+    if (e.length) return e;
+    const r = u.diam / 2, ult = u.pos + (u.qtd - 1) * (u.espaco || 0);
+    if (u.pos - r < 0 || ult + r > compBorda) e.push('Algum furo de topo fica fora da borda.');
+    return e;
+  }
+
   // ---------- Arquivo ----------
   // peca: { L, W, T, nome }; usinagens: [{ tipo: 'cava45', ... } | { tipo: 'muxarabi', ... }]
   function gerarKdt(peca, usinagens) {
@@ -198,6 +245,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     for (const u of usinagens) {
       if (u.tipo === 'cava45') {
         cads.push(caminho({ pontos: pontosCava45(u, peca), largura: FRESA_CAVA45.diametro, prof: u.prof, fresa: FRESA_CAVA45.nome }));
+      } else if (u.tipo === 'topo') {
+        for (const [x, y] of pontosTopo(u, peca)) cads.push(furoTopo({ x, y, z: u.z, quadrante: QUADRANTE[u.borda], diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'furos') {
         for (const [x, y] of pontosFuros(u)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'muxarabi') {
@@ -208,7 +257,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, furoTopo, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);
