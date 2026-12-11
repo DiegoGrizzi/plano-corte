@@ -75,6 +75,7 @@
         <button data-aba="historico">Histórico</button>
         <button data-aba="seccionadoras">Seccionadoras</button>
         <button data-aba="config">Serra e refilo</button>
+        <button data-aba="usinagem">Usinagem</button>
         <button data-aba="conta">Conta</button>
       </nav>
 
@@ -169,6 +170,25 @@
           </form>
         </div>
         <p class="dica">Valores validados nas máquinas: serra 4,4 mm e refilo 7,5 mm. Na SCM, o plano também reserva o tamanho da serra a cada divisão interna (a máquina faz um corte de limpeza ali).</p>
+      </section>
+
+      <section class="card oculto" id="aba-usinagem">
+        <h2 class="secao">Usinagem · arquivos de teste (Flexdrill / WS_Drill)</h2>
+        <p class="dica" style="margin-bottom:14px">Baixe no computador da furadeira e abra no WS_Drill <b>sem usinar</b>. Tire uma foto da tela de cada um.</p>
+        <table>
+          <thead><tr><th>Teste</th><th>O que conferir</th><th style="width:130px"></th></tr></thead>
+          <tbody>
+            <tr><td><b>A</b> · Muxarabi centralizado<br><span class="dica">2000 × 600 × 15</span></td>
+              <td>19 × 5 = 95 quadrados de 50 mm, a cada 100 mm, vazados. As margens devem ser iguais: 75 mm nos 4 lados.</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-A-muxarabi-2000x600-centralizado.xml" download>Baixar A</a></td></tr>
+            <tr><td><b>B</b> · Muxarabi em losango<br><span class="dica">2000 × 600 × 15</span></td>
+              <td>O mesmo do A, com os quadrados girados 45°.</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-B-muxarabi-2000x600-losango.xml" download>Baixar B</a></td></tr>
+            <tr><td><b>C</b> · Posição<br><span class="dica">1000 × 600 × 15</span></td>
+              <td>Um retângulo só, de 200 × 100, com 5 mm de fundo (não vazado). Anote onde ele aparece: centro perto de 500 × 300, ou canto perto de 150 × 150.</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-C-posicao-1000x600.xml" download>Baixar C</a></td></tr>
+          </tbody>
+        </table>
       </section>
 
       <section class="card oculto" id="aba-conta">

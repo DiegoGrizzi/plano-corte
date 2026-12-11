@@ -71,7 +71,8 @@ function muxarabi({ L, W, T, lado, passo, margemMin, angulo = 0 }) {
   return { cads, nx, ny, margemX: x0 - lado / 2, margemY: y0 - lado / 2 };
 }
 
-const PASTA = __dirname;
+// Os testes ficam no site (ADM → Usinagem) para baixar direto no computador da máquina.
+const PASTA = path.join(__dirname, '../../docs/admin/testes-kdt');
 const salvar = (nome, conteudo) => { fs.writeFileSync(path.join(PASTA, nome), conteudo, 'utf8'); console.log(nome); };
 
 // A: muxarabi 2000x600x15, quadrados 50, passo 100, centralizado.

@@ -93,7 +93,7 @@ document.querySelectorAll('nav.menu button').forEach(b => b.addEventListener('cl
 
 function abrirAba(aba) {
   document.querySelectorAll('nav.menu button').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
-  ['medidas', 'historico', 'seccionadoras', 'config', 'conta'].forEach(a => $('aba-' + a).classList.toggle('oculto', a !== aba));
+  ['medidas', 'historico', 'seccionadoras', 'config', 'usinagem', 'conta'].forEach(a => $('aba-' + a).classList.toggle('oculto', a !== aba));
   if (aba === 'medidas') carregarMedidas();
   if (aba === 'historico') { preencherEspessurasHist(); preencherSeccionadorasHist(); carregarHistorico(1); }
   if (aba === 'seccionadoras') carregarSeccionadoras();
