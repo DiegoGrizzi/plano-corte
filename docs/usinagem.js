@@ -420,7 +420,8 @@ function desenhar(p) {
         K.posicoesDobradica(u, p).forEach((t, j) => {
           const [X, Y] = K.naBorda(u.borda, t, u.recuo, p);
           const alvo = el('circle', { cx: sx(X), cy: Y, r: Math.max(u.diam / 2, fs * 0.6), fill: 'transparent', 'data-dob': j }, g);
-          alvo.style.cursor = 'pointer';
+          alvo.style.cursor = horiz(u) ? 'ew-resize' : 'ns-resize';
+          alvo.addEventListener('pointerdown', (ev) => arrastarDobradica(ev, i, j));
         });
       }
       if (u.tipo === 'puxador') {
@@ -665,6 +666,34 @@ function arrastarFuro(ev, i) {
     atualizar();
   };
   const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };
+  window.addEventListener('pointermove', mover);
+  window.addEventListener('pointerup', soltar);
+}
+
+// Arrastar uma dobradiça: só ao longo da borda (a distância da borda até o caneco não muda)
+function arrastarDobradica(ev, i, j) {
+  ev.preventDefault();
+  if (sel !== i) selecionar(i);
+  const u = usinagens[i], p = peca();
+  if (!pecaOk(p)) return;
+  const pos0 = K.posicoesDobradica(u, p), p0 = pontoMm(ev);
+  const eixo = horiz(u) ? 'X' : 'Y';
+  const len = compBorda(u, p), r = u.diam / 2;
+  let mexeu = false;
+  const mover = (e) => {
+    const d = pontoMm(e)[eixo] - p0[eixo];
+    if (!mexeu && Math.abs(d) < 1) return; // clique parado (ex.: duplo clique) não muda nada
+    mexeu = true;
+    const nova = [...pos0];
+    nova[j] = Math.min(len - r, Math.max(r, Math.round(pos0[j] + d)));
+    u.posicoes = nova;
+    if (!$('eAutoDob')) desenharEditor();
+    atualizar();
+  };
+  const soltar = () => {
+    window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar);
+    if (mexeu) { u.posicoes = [...u.posicoes].sort((a, b) => a - b); atualizar(); }
+  };
   window.addEventListener('pointermove', mover);
   window.addEventListener('pointerup', soltar);
 }
