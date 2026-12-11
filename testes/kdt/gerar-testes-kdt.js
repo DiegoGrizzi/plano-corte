@@ -156,3 +156,12 @@ salvar('TESTE-KDT-G-cava45-caminho-L-600x400.xml', arquivo({ L: 600, W: 400, T: 
 // H: mesma ideia em "U", só no meio da borda (X 200 a 400): entra de fora pela borda, corre e sai de novo por fora.
 salvar('TESTE-KDT-H-cava45-caminho-U-600x400.xml', arquivo({ L: 600, W: 400, T: 18, nome: 'TESTE H' },
   [caminho({ pontos: [[200, 430], [200, 380], [400, 380], [400, 430]], largura: 44.5, prof: 10, fresa: 'FRESA SUPERIOR 45' })]));
+
+// I: furos (furo vertical, TypeNo 1, formato do Cortecloud) — conferir a posição com a mesma origem do Rect/Path.
+// Peça 600 x 400 x 18: um furo Ø 8 com 10 mm de fundo em X 100 / Y 50, e uma fila de 3 furos Ø 5 com 5 mm de fundo
+// em Y 300, a partir de X 300, a cada 32 mm.
+const KDT = require('../../docs/js/arquivoKdt');
+salvar('TESTE-KDT-I-furos-600x400.xml', KDT.gerarKdt({ L: 600, W: 400, T: 18, nome: 'TESTE I' }, [
+  { tipo: 'furos', x: 100, y: 50, diam: 8, prof: 10, qtd: 1, espaco: 0, direcao: 'x' },
+  { tipo: 'furos', x: 300, y: 300, diam: 5, prof: 5, qtd: 3, espaco: 32, direcao: 'x' },
+]));

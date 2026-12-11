@@ -185,9 +185,13 @@
           <div class="form-config">
             <h3>Muxarabi</h3>
             <div class="campo"><label for="uMuxLado">Lado do quadrado (mm)</label><input id="uMuxLado" inputmode="decimal"></div>
-            <div class="campo"><label for="uMuxPasso">Passo, de centro a centro (mm)</label><input id="uMuxPasso" inputmode="decimal"></div>
             <div class="campo"><label for="uMuxMargem">Margem mínima até a borda (mm)</label><input id="uMuxMargem" inputmode="decimal"></div>
             <div class="campo"><label for="uMuxFresa">Diâmetro da fresa (mm)</label><input id="uMuxFresa" inputmode="decimal"></div>
+          </div>
+          <div class="form-config">
+            <h3>Furos</h3>
+            <div class="campo"><label for="uFuroDiam">Diâmetro da broca (mm)</label><input id="uFuroDiam" inputmode="decimal"></div>
+            <div class="campo"><label for="uFuroProf">Profundidade (mm)</label><input id="uFuroProf" inputmode="decimal"></div>
           </div>
           <div style="width:100%">
             <button class="primario">Salvar padrões de usinagem</button>
@@ -229,6 +233,10 @@
               <td>Cava só no meio da borda (X 200 a 400): Ponto (200, 430) → Linha (200, 380) → Linha (400, 380) → Linha (400, 430).
                 A fresa entra e sai por fora da borda.</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-H-cava45-caminho-U-600x400.xml" download>Baixar H</a></td></tr>
+            <tr><td><b>I</b> · Furos<br><span class="dica">600 × 400 × 18</span></td>
+              <td>Um furo Ø 8 (10 mm de fundo) em X 100 / Y 50, perto do canto de cima à direita. E uma fila de 3 furos Ø 5 (5 mm de fundo) em Y 300, em X 300, 332 e 364.
+                Confira: os furos aparecem nesses lugares (medindo a partir do canto de cima à direita)? A máquina escolheu as brocas de 8 e 5?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-I-furos-600x400.xml" download>Baixar I</a></td></tr>
           </tbody>
         </table>
         <p class="dica" style="margin-top:12px"><b>Se G ou H não abrirem:</b> faça o caminho do vídeo no WS_Drill, clique em Salvar e mande o arquivo.

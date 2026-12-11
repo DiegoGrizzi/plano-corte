@@ -293,7 +293,7 @@ for (const m of MARCAS_ADM) $('formConfig-' + m).addEventListener('submit', asyn
 
 // ---------- Padrões de usinagem ----------
 const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', uCavaSobra: 'usin_cava_sobra',
-  uMuxLado: 'usin_mux_lado', uMuxPasso: 'usin_mux_passo', uMuxMargem: 'usin_mux_margem', uMuxFresa: 'usin_mux_fresa' };
+  uMuxLado: 'usin_mux_lado', uMuxMargem: 'usin_mux_margem', uMuxFresa: 'usin_mux_fresa', uFuroDiam: 'usin_furo_diam', uFuroProf: 'usin_furo_prof' };
 async function carregarUsinagem() {
   $('uErro').textContent = ''; $('uOk').textContent = '';
   const c = await tentar(() => Banco.configUsinagem(), 'uErro');
@@ -311,7 +311,6 @@ $('formUsin').addEventListener('submit', async (ev) => {
     v[chave] = n;
   }
   if (v.usin_cava_sobra < 22.25) { $('uErro').textContent = 'A entrada/saída fora da peça precisa ser de pelo menos 22,25 mm (metade da fresa de 44,5), senão a fresa fura a peça.'; return; }
-  if (v.usin_mux_passo <= v.usin_mux_lado) { $('uErro').textContent = 'O passo do muxarabi tem que ser maior que o lado do quadrado.'; return; }
   if (v.usin_mux_fresa >= v.usin_mux_lado) { $('uErro').textContent = 'A fresa do muxarabi tem que ser menor que o quadrado.'; return; }
   await tentar(async () => { await Banco.salvarConfigUsinagem(v); $('uOk').textContent = 'Salvo. A tela de usinagem já usa esses valores.'; }, 'uErro');
 });

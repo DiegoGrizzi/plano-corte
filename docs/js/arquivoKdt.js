@@ -120,27 +120,74 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   }
 
   // ---------- Muxarabi ----------
-  // Grade de quadrados vazados (profundidade = espessura + 0,1), centralizada na peça.
+  // O operador escolhe quantos quadrados quer (colunas × linhas); o sistema espalha a grade por igual dentro da margem,
+  // centralizada na peça. Quadrados vazados (profundidade = espessura + 0,1).
   function gradeMuxarabi(m, { L, W }) {
     const ocupa = m.angulo ? m.lado * Math.SQRT2 : m.lado; // losango ocupa a diagonal do quadrado
-    const n = (tam) => Math.max(0, Math.floor((tam - 2 * m.margem - ocupa) / m.passo) + 1);
-    const nx = n(L), ny = n(W);
-    const x0 = (L - ((nx - 1) * m.passo + m.lado)) / 2;
-    const y0 = (W - ((ny - 1) * m.passo + m.lado)) / 2;
+    // centros: do primeiro ao último ficam a (margem + metade do quadrado) das bordas; 1 só = no meio
+    const centros = (n, tam) => n === 1 ? [tam / 2]
+      : Array.from({ length: n }, (_, i) => m.margem + ocupa / 2 + i * (tam - 2 * m.margem - ocupa) / (n - 1));
+    const cx = centros(m.colunas, L), cy = centros(m.linhas, W);
+    const passoX = cx.length > 1 ? cx[1] - cx[0] : 0, passoY = cy.length > 1 ? cy[1] - cy[0] : 0;
     const quadrados = [];
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) quadrados.push({ x1: x0 + i * m.passo, y1: y0 + j * m.passo });
-    return { nx, ny, quadrados, margemX: x0, margemY: y0 };
+    for (const y of cy) for (const x of cx) quadrados.push({ x1: x - m.lado / 2, y1: y - m.lado / 2 });
+    return {
+      quadrados, passoX, passoY,
+      espacoX: m.colunas > 1 ? passoX - ocupa : null, espacoY: m.linhas > 1 ? passoY - ocupa : null,
+      margemX: cx[0] - ocupa / 2, margemY: cy[0] - ocupa / 2,
+    };
   }
 
-  function validarMuxarabi(m, peca) {
+  function validarMuxarabi(m, { L, W }) {
     const e = [];
     const ok = (n) => Number.isFinite(n) && n > 0;
+    const inteiro = (n) => Number.isInteger(n) && n >= 1 && n <= 200;
+    if (!inteiro(m.colunas) || !inteiro(m.linhas)) e.push('Quantidade de quadrados inválida (número inteiro, de 1 a 200).');
     if (!ok(m.lado)) e.push('Lado do quadrado inválido.');
-    if (!ok(m.passo)) e.push('Passo inválido.');
-    else if (ok(m.lado) && m.passo <= m.lado * (m.angulo ? Math.SQRT2 : 1)) e.push('O passo tem que ser maior que o quadrado (senão os quadrados se encostam).');
     if (!Number.isFinite(m.margem) || m.margem < 0) e.push('Margem inválida.');
     if (!ok(m.fresa) || (ok(m.lado) && m.fresa >= m.lado)) e.push('Fresa do muxarabi inválida.');
-    if (!e.length && !gradeMuxarabi(m, peca).quadrados.length) e.push('Nenhum quadrado cabe nesta peça com essa margem.');
+    if (e.length) return e;
+    const ocupa = m.angulo ? m.lado * Math.SQRT2 : m.lado;
+    const cabe = (n, tam) => tam - 2 * m.margem >= n * ocupa + (n - 1) * 3; // pelo menos 3 mm de parede entre quadrados
+    if (!cabe(m.colunas, L)) e.push(`Não cabem ${m.colunas} quadrados no comprimento com essa margem.`);
+    if (!cabe(m.linhas, W)) e.push(`Não cabem ${m.linhas} quadrados na largura com essa margem.`);
+    return e;
+  }
+
+  // ---------- Furos (furo vertical na face de cima) ----------
+  // Furo em (x, y) a partir da origem; com quantidade > 1, repete a cada `espaco` mm para a esquerda (X) ou para baixo (Y).
+  function furo({ x, y, diam, prof }) {
+    return ` <CAD>
+  <TypeNo>1</TypeNo>
+  <TypeName>Vertical Hole</TypeName>
+  <X1>${f(x)}</X1>
+  <Y1>${f(y)}</Y1>
+  <Depth>${f(prof)}</Depth>
+  <Diameter>${f(diam)}</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+`;
+  }
+
+  function pontosFuros(u) {
+    const n = u.qtd > 0 ? u.qtd : 1;
+    return Array.from({ length: n }, (_, i) => u.direcao === 'y' ? [u.x, u.y + i * (u.espaco || 0)] : [u.x + i * (u.espaco || 0), u.y]);
+  }
+
+  function validarFuros(u, { L, W, T }) {
+    const e = [];
+    const ok = (n) => Number.isFinite(n);
+    if (!ok(u.diam) || u.diam <= 0 || u.diam > 60) e.push('Diâmetro do furo inválido.');
+    if (!ok(u.prof) || u.prof <= 0 || u.prof > T + 1) e.push(`Profundidade do furo deve ser maior que 0 e no máximo ${f(T + 1)} mm (passante).`);
+    if (!Number.isInteger(u.qtd) || u.qtd < 1 || u.qtd > 200) e.push('Quantidade de furos inválida (número inteiro, de 1 a 200).');
+    else if (u.qtd > 1 && (!ok(u.espaco) || u.espaco <= (u.diam || 0))) e.push('O espaço entre os furos tem que ser maior que o diâmetro.');
+    if (!ok(u.x) || !ok(u.y)) e.push('Posição do furo inválida.');
+    if (e.length) return e;
+    const r = u.diam / 2;
+    if (pontosFuros(u).some(([x, y]) => x - r < 0 || y - r < 0 || x + r > L || y + r > W)) e.push('Algum furo fica fora da peça.');
     return e;
   }
 
@@ -151,6 +198,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     for (const u of usinagens) {
       if (u.tipo === 'cava45') {
         cads.push(caminho({ pontos: pontosCava45(u, peca), largura: FRESA_CAVA45.diametro, prof: u.prof, fresa: FRESA_CAVA45.nome }));
+      } else if (u.tipo === 'furos') {
+        for (const [x, y] of pontosFuros(u)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'muxarabi') {
         for (const q of gradeMuxarabi(u, peca).quadrados)
           cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.lado, larg: u.lado, prof: peca.T + 0.1, fresa: u.fresa, angulo: u.angulo || 0 }));
@@ -159,7 +208,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

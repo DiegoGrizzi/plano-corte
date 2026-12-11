@@ -35,16 +35,37 @@ test('cava inteira e nas outras bordas entram e saem fora da peça', () => {
   assert.strictEqual(K.validarCava45(c({ prof: 20 }), peca).length, 1);
 });
 
-test('muxarabi gera o mesmo arquivo do teste A (centralizado, margens iguais)', () => {
+test('muxarabi por quantidade (19 × 5) gera o mesmo arquivo do teste A', () => {
   const peca = { L: 2000, W: 600, T: 15, nome: 'TESTE A' };
-  const m = { tipo: 'muxarabi', lado: 50, passo: 100, margem: 50, fresa: 6, angulo: 0 };
+  const m = { tipo: 'muxarabi', colunas: 19, linhas: 5, lado: 50, margem: 75, fresa: 6, angulo: 0 };
   const g = K.gradeMuxarabi(m, peca);
   assert.strictEqual(g.quadrados.length, 95);
   assert.strictEqual(g.margemX, 75); assert.strictEqual(g.margemY, 75);
+  assert.strictEqual(g.passoX, 100); assert.strictEqual(g.passoY, 100);
   assert.deepStrictEqual(K.validarMuxarabi(m, peca), []);
   assert.strictEqual(K.gerarKdt(peca, [m]), ler('TESTE-KDT-A-muxarabi-2000x600-centralizado.xml'));
 });
 
 test('nome da peça é escapado no XML', () => {
   assert.ok(K.gerarKdt({ L: 100, W: 100, T: 15, nome: 'A&B <1>' }, []).includes('<PanelName>A&amp;B &lt;1&gt;</PanelName>'));
+});
+
+test('muxarabi: quantidade que não cabe dá erro; 1 quadrado fica no meio', () => {
+  const peca = { L: 600, W: 400, T: 15 };
+  const m = { colunas: 10, linhas: 1, lado: 50, margem: 50, fresa: 6, angulo: 0 };
+  assert.strictEqual(K.validarMuxarabi(m, peca).length, 1);
+  const um = K.gradeMuxarabi({ ...m, colunas: 1 }, peca);
+  assert.deepStrictEqual(um.quadrados, [{ x1: 275, y1: 175 }]);
+});
+
+test('furos: um furo e uma fila de furos', () => {
+  const peca = { L: 600, W: 400, T: 18 };
+  const u = { tipo: 'furos', x: 100, y: 50, diam: 8, prof: 10, qtd: 3, espaco: 32, direcao: 'x' };
+  assert.deepStrictEqual(K.pontosFuros(u), [[100, 50], [132, 50], [164, 50]]);
+  assert.deepStrictEqual(K.validarFuros(u, peca), []);
+  const xml = K.gerarKdt(peca, [u]);
+  assert.strictEqual((xml.match(/<TypeName>Vertical Hole<\/TypeName>/g) || []).length, 3);
+  assert.ok(xml.includes('<X1>132</X1>') && xml.includes('<Diameter>8</Diameter>'));
+  assert.strictEqual(K.validarFuros({ ...u, x: 2 }, peca).length, 1); // sai da peça
+  assert.deepStrictEqual(K.pontosFuros({ ...u, direcao: 'y' }), [[100, 50], [100, 82], [100, 114]]);
 });
