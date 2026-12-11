@@ -94,3 +94,21 @@ test('muxarabi em bloco: quadrados juntos, centralizados, e deslocados ao arrast
   assert.deepStrictEqual(mov.quadrados[0], { x1: 535, y1: 235 });
   assert.strictEqual(K.validarMuxarabi({ ...m, dy: 100 }, peca).length, 1); // encostou na margem de baixo
 });
+
+test('lado oposto: furo, furo de topo, cava e muxarabi', () => {
+  const peca = { L: 200, W: 150, T: 15 };
+  const f = { tipo: 'furos', x: 170, y: 30, diam: 3, prof: 10, qtd: 1, espaco: 0, direcao: 'x' };
+  assert.deepStrictEqual(K.furosTodos({ ...f, opostoV: true }, peca), [[170, 30], [170, 120]]); // exemplo do usuário
+  assert.deepStrictEqual(K.furosTodos({ ...f, opostoH: true }, peca), [[170, 30], [30, 30]]);
+  assert.strictEqual(K.furosTodos({ ...f, opostoH: true, opostoV: true }, peca).length, 4);
+  assert.strictEqual(K.furosTodos({ ...f, x: 100, opostoH: true }, peca).length, 1); // no meio: não repete
+  const t = { tipo: 'topo', borda: 'direita', pos: 46, diam: 8, prof: 20, qtd: 1, espaco: 0, opostoH: true, opostoV: true };
+  assert.deepStrictEqual(K.topoTodos(t, peca).map(o => `${o.borda} ${o.y}`), ['direita 46', 'esquerda 46', 'direita 104', 'esquerda 104']);
+  const xml = K.gerarKdt(peca, [t]);
+  assert.strictEqual((xml.match(/<Quadrant>1</g) || []).length, 2);
+  const c = { tipo: 'cava45', borda: 'baixo', forma: 'inteira', dist: 20, prof: 10, sobra: 50, opostoV: true };
+  assert.deepStrictEqual(K.cavasTodas(c, peca), [[[-50, 130], [250, 130]], [[-50, 20], [250, 20]]]);
+  assert.strictEqual(K.cavasTodas({ ...c, opostoH: true }, peca).length, 2); // inteira espelhada no X é a mesma
+  const m = { modo: 'bloco', colunas: 1, linhas: 1, lado: 20, espaco: 5, margem: 5, fresa: 6, angulo: 0, dx: 50, dy: 0, opostoH: true };
+  assert.deepStrictEqual(K.quadradosTodos(m, peca), [{ x1: 140, y1: 65 }, { x1: 40, y1: 65 }]);
+});

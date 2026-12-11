@@ -18,6 +18,10 @@ const nomeCanto = (c, qual) => horiz(c) ? (qual === 'origem' ? 'Direita' : 'Esqu
 const deOnde = (c) => horiz(c) ? 'a partir da direita' : 'a partir de cima';
 
 function descrever(u) {
+  const op = [u.opostoH && 'oposto H', u.opostoV && 'oposto V'].filter(Boolean);
+  return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
+}
+function descrever0(u) {
   if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados de ${mm(u.lado)}${u.modo === 'bloco' ? ' juntos' : ' espalhados'}${u.angulo ? ' (losango)' : ''}`;
   if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
   if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} Ø${mm(u.diam)} em ${mm(u.x)} × ${mm(u.y)}`;
@@ -154,12 +158,19 @@ function desenharEditor() {
     }));
     if ($('eCentro')) $('eCentro').onclick = () => { if (pecaOk(peca())) { u.inicio = Math.round((compBorda(u, peca()) - u.comp) / 2 * 10) / 10; $('eInicio').value = String(u.inicio).replace('.', ','); atualizar(); } };
   }
+  // Lado oposto, como no WS_Drill: repete a mesma usinagem do outro lado da peça, com os mesmos parâmetros
+  ed.insertAdjacentHTML('beforeend', `<div class="oposto">
+      <label>Repetir do lado oposto</label>
+      <label class="check"><input type="checkbox" id="eOpH" ${u.opostoH ? 'checked' : ''}> Lado oposto horizontal <span class="dica">(X vira comprimento − X)</span></label>
+      <label class="check"><input type="checkbox" id="eOpV" ${u.opostoV ? 'checked' : ''}> Lado oposto vertical <span class="dica">(Y vira largura − Y)</span></label>
+    </div>`);
 }
 
 // Lê os campos do editor para a usinagem escolhida (sem redesenhar o editor, para não perder o foco)
 $('editor').addEventListener('input', () => {
   const u = usinagens[sel];
   if (!u) return;
+  if ($('eOpH')) { u.opostoH = $('eOpH').checked; u.opostoV = $('eOpV').checked; }
   const ler = (id, chave) => { if ($(id)) u[chave] = lerNum($(id).value); };
   if (u.tipo === 'muxarabi') {
     ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eEspaco', 'espaco'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
@@ -267,7 +278,7 @@ function desenhar(p) {
       const invalido = K.validarMuxarabi(u, p).length > 0;
       const so = u.modo === 'bloco' && [u.colunas, u.linhas].every(n => Number.isInteger(n) && n >= 1 && n <= 200) && u.lado > 0 && u.espaco >= 0;
       if (invalido && !so) return;
-      for (const q of K.gradeMuxarabi(u, p).quadrados) {
+      for (const q of K.quadradosTodos(u, p)) {
         const x = sx(q.x1 + u.lado), y = q.y1;
         el('rect', { x, y, width: u.lado, height: u.lado, rx: (u.fresa > 0 ? u.fresa : 0) / 2, fill: invalido ? '#c0392b' : ativo ? '#3d6fa3' : '#55606b', 'fill-opacity': invalido ? 0.6 : 1, stroke: 'none',
           transform: u.angulo ? `rotate(${-u.angulo} ${x + u.lado / 2} ${y + u.lado / 2})` : '' }, g);
@@ -279,11 +290,14 @@ function desenhar(p) {
     if (u.tipo === 'topo') {
       if (K.validarTopo(u, p).length) return;
       const cor = ativo ? '#c0392b' : '#6b4f3a';
-      for (const [X, Y] of K.pontosTopo(u, p)) {
+      const originais = new Set(K.pontosTopo(u, p).map(([X, Y]) => `${X}|${Y}`));
+      for (const t of K.topoTodos(u, p)) {
+        const X = t.x, Y = t.y, copia = !originais.has(`${X}|${Y}`);
         // furo visto de cima: um canal do tamanho do diâmetro entrando pela borda, com a profundidade do furo
         const r = u.diam / 2, d = u.prof;
-        const ret = { baixo: [sx(X) - r, Y - d, 2 * r, d], cima: [sx(X) - r, 0, 2 * r, d], direita: [L - d, Y - r, d, 2 * r], esquerda: [0, Y - r, d, 2 * r] }[u.borda];
-        el('rect', { x: ret[0], y: ret[1], width: ret[2], height: ret[3], fill: cor, 'fill-opacity': 0.75, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+        const ret = { baixo: [sx(X) - r, Y - d, 2 * r, d], cima: [sx(X) - r, 0, 2 * r, d], direita: [L - d, Y - r, d, 2 * r], esquerda: [0, Y - r, d, 2 * r] }[t.borda];
+        el('rect', { x: ret[0], y: ret[1], width: ret[2], height: ret[3], fill: cor, 'fill-opacity': copia ? 0.45 : 0.75, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+        if (copia) { g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); }); continue; }
         const alvo = el('rect', { x: ret[0] - fs * 0.4, y: ret[1] - fs * 0.4, width: ret[2] + fs * 0.8, height: ret[3] + fs * 0.8, fill: 'transparent' }, g);
         alvo.style.cursor = 'grab';
         alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
@@ -299,9 +313,12 @@ function desenhar(p) {
     if (u.tipo === 'furos') {
       if (K.validarFuros(u, p).length) return;
       const r = u.diam / 2, mira = Math.max(r * 1.6, tr * 8);
-      for (const [X, Y] of K.pontosFuros(u)) {
-        el('circle', { cx: sx(X), cy: Y, r, fill: ativo ? '#c0392b' : '#6b4f3a', stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
-        el('path', { d: `M${sx(X) - mira} ${Y}h${mira * 2}M${sx(X)} ${Y - mira}v${mira * 2}`, stroke: ativo ? '#c0392b' : '#6b4f3a', 'stroke-width': tr * 0.7 }, g);
+      const originais = new Set(K.pontosFuros(u).map(([X, Y]) => `${X}|${Y}`));
+      for (const [X, Y] of K.furosTodos(u, p)) {
+        const copia = !originais.has(`${X}|${Y}`);
+        el('circle', { cx: sx(X), cy: Y, r, fill: ativo ? '#c0392b' : '#6b4f3a', 'fill-opacity': copia ? 0.5 : 1, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+        el('path', { d: `M${sx(X) - mira} ${Y}h${mira * 2}M${sx(X)} ${Y - mira}v${mira * 2}`, stroke: ativo ? '#c0392b' : '#6b4f3a', 'stroke-opacity': copia ? 0.5 : 1, 'stroke-width': tr * 0.7 }, g);
+        if (copia) { g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); }); continue; }
         const alvo = el('circle', { cx: sx(X), cy: Y, r: Math.max(r, fs * 0.6), fill: 'transparent' }, g);
         alvo.style.cursor = 'grab';
         alvo.addEventListener('pointerdown', (ev) => arrastarFuro(ev, i));
@@ -311,6 +328,13 @@ function desenhar(p) {
       return;
     }
     if (K.validarCava45(u, p).length) return;
+    // cópias do lado oposto: só desenho (arrasta-se a original)
+    for (const outra of K.cavasTodas(u, p).slice(1)) {
+      const po = outra.map(([X, Y]) => `${sx(X)},${Y}`).join(' ');
+      const b2 = { points: po, fill: 'none', 'stroke-width': K.FRESA_CAVA45.diametro, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      el('polyline', { ...b2, stroke: 'rgba(80,80,80,.14)' }, g);
+      el('polyline', { ...b2, stroke: ativo ? '#7cc48a' : '#a3a9b0', 'clip-path': 'url(#clipPeca)' }, g);
+    }
     const pts = K.pontosCava45(u, p).map(([X, Y]) => `${sx(X)},${Y}`).join(' ');
     const banda = { points: pts, fill: 'none', 'stroke-width': K.FRESA_CAVA45.diametro, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
     el('polyline', { ...banda, stroke: ativo ? 'rgba(46,160,67,.25)' : 'rgba(80,80,80,.18)' }, g);

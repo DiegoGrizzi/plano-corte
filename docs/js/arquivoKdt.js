@@ -256,26 +256,57 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return e;
   }
 
+  // ---------- Lado oposto (como no WS_Drill) ----------
+  // u.opostoH: repete do outro lado no comprimento (X vira L − X); u.opostoV: do outro lado na largura (Y vira W − Y).
+  // Os dois juntos: as 4 posições. Cópias que caem no mesmo lugar (ex.: furo no meio) não se repetem.
+  function copias(u) {
+    return [[0, 0], u.opostoH && [1, 0], u.opostoV && [0, 1], u.opostoH && u.opostoV && [1, 1]].filter(Boolean);
+  }
+  const espelhar = ([x, y], [mx, my], { L, W }) => [mx ? L - x : x, my ? W - y : y];
+  const semRepetir = (lista, chave) => { const vistos = new Set(); return lista.filter(i => { const k = chave(i); if (vistos.has(k)) return false; vistos.add(k); return true; }); };
+  const k2 = (n) => Math.round(n * 100) / 100;
+
+  // Tudo que a usinagem gera, já com as cópias do lado oposto (usado no arquivo e no desenho)
+  function furosTodos(u, peca) {
+    return semRepetir(copias(u).flatMap(c => pontosFuros(u).map(p => espelhar(p, c, peca))), ([x, y]) => `${k2(x)}|${k2(y)}`);
+  }
+  // furo de topo: o lado oposto troca a borda (direita <-> esquerda, em cima <-> embaixo)
+  function topoTodos(u, peca) {
+    const { L, W } = peca;
+    const borda = ([x, y]) => x === 0 ? 'direita' : x === L ? 'esquerda' : y === 0 ? 'cima' : 'baixo';
+    return semRepetir(copias(u).flatMap(c => pontosTopo(u, peca).map(p => { const q = espelhar(p, c, peca); return { x: q[0], y: q[1], borda: borda(q) }; })),
+      (t) => `${k2(t.x)}|${k2(t.y)}`);
+  }
+  function cavasTodas(u, peca) {
+    return semRepetir(copias(u).map(c => pontosCava45(u, peca).map(p => espelhar(p, c, peca))),
+      (pts) => pts.map(([x, y]) => `${k2(x)},${k2(y)}`).sort().join(' '));
+  }
+  function quadradosTodos(u, peca) {
+    const { L, W } = peca;
+    return semRepetir(copias(u).flatMap(([mx, my]) => gradeMuxarabi(u, peca).quadrados.map(q => ({
+      x1: mx ? L - q.x1 - u.lado : q.x1, y1: my ? W - q.y1 - u.lado : q.y1 }))), (q) => `${k2(q.x1)}|${k2(q.y1)}`);
+  }
+
   // ---------- Arquivo ----------
   // peca: { L, W, T, nome }; usinagens: [{ tipo: 'cava45', ... } | { tipo: 'muxarabi', ... }]
   function gerarKdt(peca, usinagens) {
     const cads = [];
     for (const u of usinagens) {
       if (u.tipo === 'cava45') {
-        cads.push(caminho({ pontos: pontosCava45(u, peca), largura: FRESA_CAVA45.diametro, prof: u.prof, fresa: FRESA_CAVA45.nome }));
+        for (const pontos of cavasTodas(u, peca)) cads.push(caminho({ pontos, largura: FRESA_CAVA45.diametro, prof: u.prof, fresa: FRESA_CAVA45.nome }));
       } else if (u.tipo === 'topo') {
-        for (const [x, y] of pontosTopo(u, peca)) cads.push(furoTopo({ x, y, z: peca.T / 2, quadrante: QUADRANTE[u.borda], diam: u.diam, prof: u.prof }));
+        for (const t of topoTodos(u, peca)) cads.push(furoTopo({ x: t.x, y: t.y, z: peca.T / 2, quadrante: QUADRANTE[t.borda], diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'furos') {
-        for (const [x, y] of pontosFuros(u)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
+        for (const [x, y] of furosTodos(u, peca)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'muxarabi') {
-        for (const q of gradeMuxarabi(u, peca).quadrados)
+        for (const q of quadradosTodos(u, peca))
           cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.lado, larg: u.lado, prof: peca.T + 0.1, fresa: u.fresa, angulo: u.angulo || 0 }));
       }
     }
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, furoTopo, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);
