@@ -127,3 +127,32 @@ salvar('TESTE-KDT-E-cava-reta-meio-700x400.xml', arquivo({ L: 700, W: 400, T: 18
 const SOBRA_CAVA45 = 50;
 salvar('TESTE-KDT-F-cava45-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE F' },
   [linha({ x1: -SOBRA_CAVA45, y1: 0, x2: 700 + SOBRA_CAVA45, y2: 0, largura: 44.5, prof: 10, correcao: 0, fresa: 'FRESA SUPERIOR 45' })]));
+
+// Caminho (Path, TypeNo 7) — formato tirado de especificação pública do KDTPanelFormat (ainda não visto em arquivo
+// da nossa máquina): <Vertexes> com um <Point> (início, sem cortar) e vários <Line> (cortando até o ponto).
+// Correction 0 = centro da fresa na linha; Close 0 = caminho aberto.
+function caminho({ pontos, largura, prof, correcao = 0, fresa = '' }) {
+  const [p0, ...resto] = pontos;
+  const v = (tag, [x, y]) => `   <${tag}>\n    <X1>${f(x)}</X1>\n    <Y1>${f(y)}</Y1>\n   </${tag}>\n`;
+  return ` <CAD>
+  <TypeNo>7</TypeNo>
+  <TypeName>Path</TypeName>
+${fresa ? `  <ToolName>${fresa}</ToolName>\n` : ''}  <Width>${f(largura)}</Width>
+  <Depth>${f(prof)}</Depth>
+  <Correction>${correcao}</Correction>
+  <Close>0</Close>
+  <Enable>1</Enable>
+  <Vertexes>
+${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
+ </CAD>
+`;
+}
+
+// G: cópia do vídeo "Puxador Cava Por Caminho" (painel 600 x 400): entra fora da lateral (X −30), corre a 20 mm da
+// borda Y = 400 até X 200 e sai perpendicular pela borda (Y 430, fora da peça). Cava em "L" do canto até 200 mm.
+salvar('TESTE-KDT-G-cava45-caminho-L-600x400.xml', arquivo({ L: 600, W: 400, T: 18, nome: 'TESTE G' },
+  [caminho({ pontos: [[-30, 380], [200, 380], [200, 430]], largura: 44.5, prof: 10, fresa: 'FRESA SUPERIOR 45' })]));
+
+// H: mesma ideia em "U", só no meio da borda (X 200 a 400): entra de fora pela borda, corre e sai de novo por fora.
+salvar('TESTE-KDT-H-cava45-caminho-U-600x400.xml', arquivo({ L: 600, W: 400, T: 18, nome: 'TESTE H' },
+  [caminho({ pontos: [[200, 430], [200, 380], [400, 380], [400, 430]], largura: 44.5, prof: 10, fresa: 'FRESA SUPERIOR 45' })]));
