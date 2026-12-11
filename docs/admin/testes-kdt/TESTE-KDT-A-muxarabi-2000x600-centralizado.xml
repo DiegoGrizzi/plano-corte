@@ -21,10 +21,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>100</X1>
-  <Y1>100</Y1>
-  <CenterX>50</CenterX>
-  <CenterY>50</CenterY>
+  <X1>75</X1>
+  <Y1>75</Y1>
+  <CenterX>25</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -46,10 +46,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>200</X1>
-  <Y1>100</Y1>
-  <CenterX>150</CenterX>
-  <CenterY>50</CenterY>
+  <X1>175</X1>
+  <Y1>75</Y1>
+  <CenterX>125</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -71,10 +71,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>300</X1>
-  <Y1>100</Y1>
-  <CenterX>250</CenterX>
-  <CenterY>50</CenterY>
+  <X1>275</X1>
+  <Y1>75</Y1>
+  <CenterX>225</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -96,10 +96,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>400</X1>
-  <Y1>100</Y1>
-  <CenterX>350</CenterX>
-  <CenterY>50</CenterY>
+  <X1>375</X1>
+  <Y1>75</Y1>
+  <CenterX>325</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -121,10 +121,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>500</X1>
-  <Y1>100</Y1>
-  <CenterX>450</CenterX>
-  <CenterY>50</CenterY>
+  <X1>475</X1>
+  <Y1>75</Y1>
+  <CenterX>425</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -146,10 +146,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>600</X1>
-  <Y1>100</Y1>
-  <CenterX>550</CenterX>
-  <CenterY>50</CenterY>
+  <X1>575</X1>
+  <Y1>75</Y1>
+  <CenterX>525</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -171,10 +171,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>700</X1>
-  <Y1>100</Y1>
-  <CenterX>650</CenterX>
-  <CenterY>50</CenterY>
+  <X1>675</X1>
+  <Y1>75</Y1>
+  <CenterX>625</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -196,10 +196,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>800</X1>
-  <Y1>100</Y1>
-  <CenterX>750</CenterX>
-  <CenterY>50</CenterY>
+  <X1>775</X1>
+  <Y1>75</Y1>
+  <CenterX>725</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -221,10 +221,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>900</X1>
-  <Y1>100</Y1>
-  <CenterX>850</CenterX>
-  <CenterY>50</CenterY>
+  <X1>875</X1>
+  <Y1>75</Y1>
+  <CenterX>825</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -246,10 +246,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1000</X1>
-  <Y1>100</Y1>
-  <CenterX>950</CenterX>
-  <CenterY>50</CenterY>
+  <X1>975</X1>
+  <Y1>75</Y1>
+  <CenterX>925</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -271,10 +271,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1100</X1>
-  <Y1>100</Y1>
-  <CenterX>1050</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1075</X1>
+  <Y1>75</Y1>
+  <CenterX>1025</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -296,10 +296,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1200</X1>
-  <Y1>100</Y1>
-  <CenterX>1150</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1175</X1>
+  <Y1>75</Y1>
+  <CenterX>1125</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -321,10 +321,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1300</X1>
-  <Y1>100</Y1>
-  <CenterX>1250</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1275</X1>
+  <Y1>75</Y1>
+  <CenterX>1225</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -346,10 +346,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1400</X1>
-  <Y1>100</Y1>
-  <CenterX>1350</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1375</X1>
+  <Y1>75</Y1>
+  <CenterX>1325</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -371,10 +371,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1500</X1>
-  <Y1>100</Y1>
-  <CenterX>1450</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1475</X1>
+  <Y1>75</Y1>
+  <CenterX>1425</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -396,10 +396,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1600</X1>
-  <Y1>100</Y1>
-  <CenterX>1550</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1575</X1>
+  <Y1>75</Y1>
+  <CenterX>1525</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -421,10 +421,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1700</X1>
-  <Y1>100</Y1>
-  <CenterX>1650</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1675</X1>
+  <Y1>75</Y1>
+  <CenterX>1625</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -446,10 +446,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1800</X1>
-  <Y1>100</Y1>
-  <CenterX>1750</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1775</X1>
+  <Y1>75</Y1>
+  <CenterX>1725</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -471,10 +471,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1900</X1>
-  <Y1>100</Y1>
-  <CenterX>1850</CenterX>
-  <CenterY>50</CenterY>
+  <X1>1875</X1>
+  <Y1>75</Y1>
+  <CenterX>1825</CenterX>
+  <CenterY>25</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -496,10 +496,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>100</X1>
-  <Y1>200</Y1>
-  <CenterX>50</CenterX>
-  <CenterY>150</CenterY>
+  <X1>75</X1>
+  <Y1>175</Y1>
+  <CenterX>25</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -521,10 +521,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>200</X1>
-  <Y1>200</Y1>
-  <CenterX>150</CenterX>
-  <CenterY>150</CenterY>
+  <X1>175</X1>
+  <Y1>175</Y1>
+  <CenterX>125</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -546,10 +546,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>300</X1>
-  <Y1>200</Y1>
-  <CenterX>250</CenterX>
-  <CenterY>150</CenterY>
+  <X1>275</X1>
+  <Y1>175</Y1>
+  <CenterX>225</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -571,10 +571,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>400</X1>
-  <Y1>200</Y1>
-  <CenterX>350</CenterX>
-  <CenterY>150</CenterY>
+  <X1>375</X1>
+  <Y1>175</Y1>
+  <CenterX>325</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -596,10 +596,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>500</X1>
-  <Y1>200</Y1>
-  <CenterX>450</CenterX>
-  <CenterY>150</CenterY>
+  <X1>475</X1>
+  <Y1>175</Y1>
+  <CenterX>425</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -621,10 +621,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>600</X1>
-  <Y1>200</Y1>
-  <CenterX>550</CenterX>
-  <CenterY>150</CenterY>
+  <X1>575</X1>
+  <Y1>175</Y1>
+  <CenterX>525</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -646,10 +646,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>700</X1>
-  <Y1>200</Y1>
-  <CenterX>650</CenterX>
-  <CenterY>150</CenterY>
+  <X1>675</X1>
+  <Y1>175</Y1>
+  <CenterX>625</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -671,10 +671,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>800</X1>
-  <Y1>200</Y1>
-  <CenterX>750</CenterX>
-  <CenterY>150</CenterY>
+  <X1>775</X1>
+  <Y1>175</Y1>
+  <CenterX>725</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -696,10 +696,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>900</X1>
-  <Y1>200</Y1>
-  <CenterX>850</CenterX>
-  <CenterY>150</CenterY>
+  <X1>875</X1>
+  <Y1>175</Y1>
+  <CenterX>825</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -721,10 +721,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1000</X1>
-  <Y1>200</Y1>
-  <CenterX>950</CenterX>
-  <CenterY>150</CenterY>
+  <X1>975</X1>
+  <Y1>175</Y1>
+  <CenterX>925</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -746,10 +746,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1100</X1>
-  <Y1>200</Y1>
-  <CenterX>1050</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1075</X1>
+  <Y1>175</Y1>
+  <CenterX>1025</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -771,10 +771,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1200</X1>
-  <Y1>200</Y1>
-  <CenterX>1150</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1175</X1>
+  <Y1>175</Y1>
+  <CenterX>1125</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -796,10 +796,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1300</X1>
-  <Y1>200</Y1>
-  <CenterX>1250</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1275</X1>
+  <Y1>175</Y1>
+  <CenterX>1225</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -821,10 +821,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1400</X1>
-  <Y1>200</Y1>
-  <CenterX>1350</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1375</X1>
+  <Y1>175</Y1>
+  <CenterX>1325</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -846,10 +846,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1500</X1>
-  <Y1>200</Y1>
-  <CenterX>1450</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1475</X1>
+  <Y1>175</Y1>
+  <CenterX>1425</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -871,10 +871,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1600</X1>
-  <Y1>200</Y1>
-  <CenterX>1550</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1575</X1>
+  <Y1>175</Y1>
+  <CenterX>1525</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -896,10 +896,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1700</X1>
-  <Y1>200</Y1>
-  <CenterX>1650</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1675</X1>
+  <Y1>175</Y1>
+  <CenterX>1625</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -921,10 +921,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1800</X1>
-  <Y1>200</Y1>
-  <CenterX>1750</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1775</X1>
+  <Y1>175</Y1>
+  <CenterX>1725</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -946,10 +946,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1900</X1>
-  <Y1>200</Y1>
-  <CenterX>1850</CenterX>
-  <CenterY>150</CenterY>
+  <X1>1875</X1>
+  <Y1>175</Y1>
+  <CenterX>1825</CenterX>
+  <CenterY>125</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -971,10 +971,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>100</X1>
-  <Y1>300</Y1>
-  <CenterX>50</CenterX>
-  <CenterY>250</CenterY>
+  <X1>75</X1>
+  <Y1>275</Y1>
+  <CenterX>25</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -996,10 +996,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>200</X1>
-  <Y1>300</Y1>
-  <CenterX>150</CenterX>
-  <CenterY>250</CenterY>
+  <X1>175</X1>
+  <Y1>275</Y1>
+  <CenterX>125</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1021,10 +1021,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>300</X1>
-  <Y1>300</Y1>
-  <CenterX>250</CenterX>
-  <CenterY>250</CenterY>
+  <X1>275</X1>
+  <Y1>275</Y1>
+  <CenterX>225</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1046,10 +1046,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>400</X1>
-  <Y1>300</Y1>
-  <CenterX>350</CenterX>
-  <CenterY>250</CenterY>
+  <X1>375</X1>
+  <Y1>275</Y1>
+  <CenterX>325</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1071,10 +1071,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>500</X1>
-  <Y1>300</Y1>
-  <CenterX>450</CenterX>
-  <CenterY>250</CenterY>
+  <X1>475</X1>
+  <Y1>275</Y1>
+  <CenterX>425</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1096,10 +1096,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>600</X1>
-  <Y1>300</Y1>
-  <CenterX>550</CenterX>
-  <CenterY>250</CenterY>
+  <X1>575</X1>
+  <Y1>275</Y1>
+  <CenterX>525</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1121,10 +1121,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>700</X1>
-  <Y1>300</Y1>
-  <CenterX>650</CenterX>
-  <CenterY>250</CenterY>
+  <X1>675</X1>
+  <Y1>275</Y1>
+  <CenterX>625</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1146,10 +1146,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>800</X1>
-  <Y1>300</Y1>
-  <CenterX>750</CenterX>
-  <CenterY>250</CenterY>
+  <X1>775</X1>
+  <Y1>275</Y1>
+  <CenterX>725</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1171,10 +1171,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>900</X1>
-  <Y1>300</Y1>
-  <CenterX>850</CenterX>
-  <CenterY>250</CenterY>
+  <X1>875</X1>
+  <Y1>275</Y1>
+  <CenterX>825</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1196,10 +1196,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1000</X1>
-  <Y1>300</Y1>
-  <CenterX>950</CenterX>
-  <CenterY>250</CenterY>
+  <X1>975</X1>
+  <Y1>275</Y1>
+  <CenterX>925</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1221,10 +1221,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1100</X1>
-  <Y1>300</Y1>
-  <CenterX>1050</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1075</X1>
+  <Y1>275</Y1>
+  <CenterX>1025</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1246,10 +1246,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1200</X1>
-  <Y1>300</Y1>
-  <CenterX>1150</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1175</X1>
+  <Y1>275</Y1>
+  <CenterX>1125</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1271,10 +1271,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1300</X1>
-  <Y1>300</Y1>
-  <CenterX>1250</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1275</X1>
+  <Y1>275</Y1>
+  <CenterX>1225</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1296,10 +1296,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1400</X1>
-  <Y1>300</Y1>
-  <CenterX>1350</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1375</X1>
+  <Y1>275</Y1>
+  <CenterX>1325</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1321,10 +1321,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1500</X1>
-  <Y1>300</Y1>
-  <CenterX>1450</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1475</X1>
+  <Y1>275</Y1>
+  <CenterX>1425</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1346,10 +1346,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1600</X1>
-  <Y1>300</Y1>
-  <CenterX>1550</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1575</X1>
+  <Y1>275</Y1>
+  <CenterX>1525</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1371,10 +1371,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1700</X1>
-  <Y1>300</Y1>
-  <CenterX>1650</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1675</X1>
+  <Y1>275</Y1>
+  <CenterX>1625</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1396,10 +1396,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1800</X1>
-  <Y1>300</Y1>
-  <CenterX>1750</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1775</X1>
+  <Y1>275</Y1>
+  <CenterX>1725</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1421,10 +1421,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1900</X1>
-  <Y1>300</Y1>
-  <CenterX>1850</CenterX>
-  <CenterY>250</CenterY>
+  <X1>1875</X1>
+  <Y1>275</Y1>
+  <CenterX>1825</CenterX>
+  <CenterY>225</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1446,10 +1446,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>100</X1>
-  <Y1>400</Y1>
-  <CenterX>50</CenterX>
-  <CenterY>350</CenterY>
+  <X1>75</X1>
+  <Y1>375</Y1>
+  <CenterX>25</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1471,10 +1471,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>200</X1>
-  <Y1>400</Y1>
-  <CenterX>150</CenterX>
-  <CenterY>350</CenterY>
+  <X1>175</X1>
+  <Y1>375</Y1>
+  <CenterX>125</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1496,10 +1496,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>300</X1>
-  <Y1>400</Y1>
-  <CenterX>250</CenterX>
-  <CenterY>350</CenterY>
+  <X1>275</X1>
+  <Y1>375</Y1>
+  <CenterX>225</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1521,10 +1521,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>400</X1>
-  <Y1>400</Y1>
-  <CenterX>350</CenterX>
-  <CenterY>350</CenterY>
+  <X1>375</X1>
+  <Y1>375</Y1>
+  <CenterX>325</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1546,10 +1546,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>500</X1>
-  <Y1>400</Y1>
-  <CenterX>450</CenterX>
-  <CenterY>350</CenterY>
+  <X1>475</X1>
+  <Y1>375</Y1>
+  <CenterX>425</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1571,10 +1571,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>600</X1>
-  <Y1>400</Y1>
-  <CenterX>550</CenterX>
-  <CenterY>350</CenterY>
+  <X1>575</X1>
+  <Y1>375</Y1>
+  <CenterX>525</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1596,10 +1596,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>700</X1>
-  <Y1>400</Y1>
-  <CenterX>650</CenterX>
-  <CenterY>350</CenterY>
+  <X1>675</X1>
+  <Y1>375</Y1>
+  <CenterX>625</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1621,10 +1621,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>800</X1>
-  <Y1>400</Y1>
-  <CenterX>750</CenterX>
-  <CenterY>350</CenterY>
+  <X1>775</X1>
+  <Y1>375</Y1>
+  <CenterX>725</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1646,10 +1646,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>900</X1>
-  <Y1>400</Y1>
-  <CenterX>850</CenterX>
-  <CenterY>350</CenterY>
+  <X1>875</X1>
+  <Y1>375</Y1>
+  <CenterX>825</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1671,10 +1671,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1000</X1>
-  <Y1>400</Y1>
-  <CenterX>950</CenterX>
-  <CenterY>350</CenterY>
+  <X1>975</X1>
+  <Y1>375</Y1>
+  <CenterX>925</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1696,10 +1696,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1100</X1>
-  <Y1>400</Y1>
-  <CenterX>1050</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1075</X1>
+  <Y1>375</Y1>
+  <CenterX>1025</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1721,10 +1721,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1200</X1>
-  <Y1>400</Y1>
-  <CenterX>1150</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1175</X1>
+  <Y1>375</Y1>
+  <CenterX>1125</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1746,10 +1746,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1300</X1>
-  <Y1>400</Y1>
-  <CenterX>1250</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1275</X1>
+  <Y1>375</Y1>
+  <CenterX>1225</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1771,10 +1771,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1400</X1>
-  <Y1>400</Y1>
-  <CenterX>1350</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1375</X1>
+  <Y1>375</Y1>
+  <CenterX>1325</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1796,10 +1796,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1500</X1>
-  <Y1>400</Y1>
-  <CenterX>1450</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1475</X1>
+  <Y1>375</Y1>
+  <CenterX>1425</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1821,10 +1821,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1600</X1>
-  <Y1>400</Y1>
-  <CenterX>1550</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1575</X1>
+  <Y1>375</Y1>
+  <CenterX>1525</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1846,10 +1846,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1700</X1>
-  <Y1>400</Y1>
-  <CenterX>1650</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1675</X1>
+  <Y1>375</Y1>
+  <CenterX>1625</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1871,10 +1871,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1800</X1>
-  <Y1>400</Y1>
-  <CenterX>1750</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1775</X1>
+  <Y1>375</Y1>
+  <CenterX>1725</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1896,10 +1896,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1900</X1>
-  <Y1>400</Y1>
-  <CenterX>1850</CenterX>
-  <CenterY>350</CenterY>
+  <X1>1875</X1>
+  <Y1>375</Y1>
+  <CenterX>1825</CenterX>
+  <CenterY>325</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1921,10 +1921,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>100</X1>
-  <Y1>500</Y1>
-  <CenterX>50</CenterX>
-  <CenterY>450</CenterY>
+  <X1>75</X1>
+  <Y1>475</Y1>
+  <CenterX>25</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1946,10 +1946,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>200</X1>
-  <Y1>500</Y1>
-  <CenterX>150</CenterX>
-  <CenterY>450</CenterY>
+  <X1>175</X1>
+  <Y1>475</Y1>
+  <CenterX>125</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1971,10 +1971,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>300</X1>
-  <Y1>500</Y1>
-  <CenterX>250</CenterX>
-  <CenterY>450</CenterY>
+  <X1>275</X1>
+  <Y1>475</Y1>
+  <CenterX>225</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -1996,10 +1996,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>400</X1>
-  <Y1>500</Y1>
-  <CenterX>350</CenterX>
-  <CenterY>450</CenterY>
+  <X1>375</X1>
+  <Y1>475</Y1>
+  <CenterX>325</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2021,10 +2021,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>500</X1>
-  <Y1>500</Y1>
-  <CenterX>450</CenterX>
-  <CenterY>450</CenterY>
+  <X1>475</X1>
+  <Y1>475</Y1>
+  <CenterX>425</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2046,10 +2046,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>600</X1>
-  <Y1>500</Y1>
-  <CenterX>550</CenterX>
-  <CenterY>450</CenterY>
+  <X1>575</X1>
+  <Y1>475</Y1>
+  <CenterX>525</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2071,10 +2071,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>700</X1>
-  <Y1>500</Y1>
-  <CenterX>650</CenterX>
-  <CenterY>450</CenterY>
+  <X1>675</X1>
+  <Y1>475</Y1>
+  <CenterX>625</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2096,10 +2096,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>800</X1>
-  <Y1>500</Y1>
-  <CenterX>750</CenterX>
-  <CenterY>450</CenterY>
+  <X1>775</X1>
+  <Y1>475</Y1>
+  <CenterX>725</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2121,10 +2121,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>900</X1>
-  <Y1>500</Y1>
-  <CenterX>850</CenterX>
-  <CenterY>450</CenterY>
+  <X1>875</X1>
+  <Y1>475</Y1>
+  <CenterX>825</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2146,10 +2146,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1000</X1>
-  <Y1>500</Y1>
-  <CenterX>950</CenterX>
-  <CenterY>450</CenterY>
+  <X1>975</X1>
+  <Y1>475</Y1>
+  <CenterX>925</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2171,10 +2171,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1100</X1>
-  <Y1>500</Y1>
-  <CenterX>1050</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1075</X1>
+  <Y1>475</Y1>
+  <CenterX>1025</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2196,10 +2196,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1200</X1>
-  <Y1>500</Y1>
-  <CenterX>1150</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1175</X1>
+  <Y1>475</Y1>
+  <CenterX>1125</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2221,10 +2221,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1300</X1>
-  <Y1>500</Y1>
-  <CenterX>1250</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1275</X1>
+  <Y1>475</Y1>
+  <CenterX>1225</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2246,10 +2246,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1400</X1>
-  <Y1>500</Y1>
-  <CenterX>1350</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1375</X1>
+  <Y1>475</Y1>
+  <CenterX>1325</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2271,10 +2271,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1500</X1>
-  <Y1>500</Y1>
-  <CenterX>1450</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1475</X1>
+  <Y1>475</Y1>
+  <CenterX>1425</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2296,10 +2296,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1600</X1>
-  <Y1>500</Y1>
-  <CenterX>1550</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1575</X1>
+  <Y1>475</Y1>
+  <CenterX>1525</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2321,10 +2321,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1700</X1>
-  <Y1>500</Y1>
-  <CenterX>1650</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1675</X1>
+  <Y1>475</Y1>
+  <CenterX>1625</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2346,10 +2346,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1800</X1>
-  <Y1>500</Y1>
-  <CenterX>1750</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1775</X1>
+  <Y1>475</Y1>
+  <CenterX>1725</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>
@@ -2371,10 +2371,10 @@
   <TypeName>Rect</TypeName>
   <ToolName></ToolName>
   <Mode>0</Mode>
-  <X1>1900</X1>
-  <Y1>500</Y1>
-  <CenterX>1850</CenterX>
-  <CenterY>450</CenterY>
+  <X1>1875</X1>
+  <Y1>475</Y1>
+  <CenterX>1825</CenterX>
+  <CenterY>425</CenterY>
   <Z1>0.00</Z1>
   <CenterZ>0.00</CenterZ>
   <Length>50</Length>

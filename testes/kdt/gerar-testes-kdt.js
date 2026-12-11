@@ -27,7 +27,10 @@ function painel({ L, W, T, nome }) {
 `;
 }
 
-// Retângulo (TypeNo 6). No arquivo da máquina: CenterX = X1 - Length e CenterY = Y1 - Width.
+// Retângulo (TypeNo 6). Conferido na máquina (teste C, 11/12/2026): X1/Y1 é o canto mais perto da origem
+// (origem no canto de cima à direita da tela) e o retângulo cresce Length em +X e Width em +Y.
+// CenterX/CenterY não mudam a posição; mantemos o padrão do arquivo da máquina (X1 - Length, Y1 - Width).
+// Com Angle, a máquina gira o retângulo em torno do próprio centro (teste B).
 function rect({ x1, y1, cx, cy, comp, larg, prof, fresa = 6, angulo = 0, raio = 0, vazio = 1 }) {
   return ` <CAD>
   <TypeNo>6</TypeNo>
@@ -67,7 +70,7 @@ function muxarabi({ L, W, T, lado, passo, margemMin, angulo = 0 }) {
   const y0 = (W - ((ny - 1) * passo + lado)) / 2 + lado / 2;
   const cads = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
-    cads.push(rect({ x1: x0 + i * passo, y1: y0 + j * passo, comp: lado, larg: lado, prof: T + 0.1, angulo }));
+    cads.push(rect({ x1: x0 + i * passo - lado / 2, y1: y0 + j * passo - lado / 2, comp: lado, larg: lado, prof: T + 0.1, angulo }));
   return { cads, nx, ny, margemX: x0 - lado / 2, margemY: y0 - lado / 2 };
 }
 
