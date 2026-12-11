@@ -52,3 +52,5 @@ npm run vendor    # copia as bibliotecas do navegador para docs/vendor
 Para testar localmente, sirva a pasta `docs/`, por exemplo com `python -m http.server 3100 --directory docs`.
 
 A pasta `testes/` guarda os arquivos usados para validar o formato com as máquinas: `.CUT` da Nanxing e, em `testes/scm-cutplanning/`, os `.cutplanning` da SCM (`node testes/gerar-cutplanning.js` refaz os arquivos).
+
+**Publicar:** antes de cada commit rode `node scripts-versao.js`. Ele põe `?v=<data-hora>` nos `.js`/`.css` das páginas, para o navegador não ficar com a versão antiga (o GitHub Pages guarda os arquivos 10 minutos em cache).
