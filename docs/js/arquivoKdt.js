@@ -266,7 +266,9 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return alturaPorta <= 900 ? 2 : alturaPorta <= 1600 ? 3 : alturaPorta <= 2000 ? 4 : 5;
   }
   // Centro de cada dobradiça ao longo da borda: a primeira e a última a `canto` mm das pontas, as outras repartidas por igual.
+  // Se o operador mudou alguma dobradiça de lugar (u.posicoes, uma por dobradiça), valem as posições dele.
   function posicoesDobradica(u, peca) {
+    if (Array.isArray(u.posicoes) && u.posicoes.length === u.qtd) return [...u.posicoes].sort((a, b) => a - b);
     const len = bordaInfo(u.borda, peca.L, peca.W).compBorda;
     if (u.qtd === 1) return [len / 2];
     const passo = (len - 2 * u.canto) / (u.qtd - 1);
@@ -303,7 +305,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     }
     if (e.length) return e;
     const pos = posicoesDobradica(u, peca);
-    if (pos.length > 1 && pos[1] - pos[0] <= u.diam) e.push('As dobradiças ficam encostadas: diminua a quantidade ou a distância do canto.');
+    if (pos.some((t, j) => !Number.isFinite(t) || (j > 0 && t - pos[j - 1] <= u.diam))) e.push('As dobradiças ficam encostadas: diminua a quantidade ou mude a posição.');
     if (pontosDobradica(u, peca).some(h => h.x - h.diam / 2 < 0 || h.y - h.diam / 2 < 0 || h.x + h.diam / 2 > L || h.y + h.diam / 2 > W)) e.push('Alguma dobradiça fica fora da peça.');
     return e;
   }

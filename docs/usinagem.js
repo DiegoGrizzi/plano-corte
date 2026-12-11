@@ -142,9 +142,11 @@ function desenharEditor() {
       <label class="check"><input type="checkbox" id="eFix" ${u.fixacao ? 'checked' : ''}> Com 2 furos de fixação <span class="dica">(dobradiça de cavilha / pressão)</span></label>
       ${u.fixacao ? `<div class="duas">${campo('eFixDiam', 'Fixação Ø', u.fixDiam)}${campo('eFixProf', 'Profundidade', u.fixProf)}</div>
         <div class="duas">${campo('eFixEntre', 'Entre os 2 furos', u.fixEntre)}${campo('eFixRecuo', 'Recuo', u.fixRecuo, '(do caneco p/ dentro)')}</div>` : ''}
+      ${Array.isArray(u.posicoes) ? '<button type="button" class="pequeno" id="eAutoDob" style="margin:0 0 10px">Voltar à distribuição automática</button>' : ''}
       <p class="dica" style="margin:0" id="eInfoDob"></p>`;
+    if ($('eAutoDob')) $('eAutoDob').onclick = () => { u.posicoes = null; desenharEditor(); atualizar(); };
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
-      u.borda = b.dataset.v;
+      u.borda = b.dataset.v; u.posicoes = null;
       if (pecaOk(p)) u.qtd = K.qtdDobradicas(compBorda(u, p)); // nova borda: sugere de novo pela altura
       desenharEditor(); atualizar();
     }));
@@ -238,6 +240,7 @@ $('editor').addEventListener('input', (ev) => {
     }
     u.angulo = $('eLosango').checked ? 45 : 0;
   } else if (u.tipo === 'dobradica') {
+    if ((ev.target.id === 'eQtd' || ev.target.id === 'eCanto') && Array.isArray(u.posicoes)) { u.posicoes = null; if ($('eAutoDob')) $('eAutoDob').remove(); }
     ler('eQtd', 'qtd'); ler('eCanto', 'canto'); ler('eRecuo', 'recuo'); ler('eDiam', 'diam'); ler('eProf', 'prof');
     ler('eFixDiam', 'fixDiam'); ler('eFixProf', 'fixProf'); ler('eFixEntre', 'fixEntre'); ler('eFixRecuo', 'fixRecuo');
     if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
@@ -301,7 +304,8 @@ function infoDobradica(p) {
   const u = usinagens[sel];
   if (!u || u.tipo !== 'dobradica' || !$('eInfoDob')) return;
   const len = compBorda(u, p), sug = K.qtdDobradicas(len);
-  const ondeTxt = K.validarDobradica(u, p).length ? '' : `Centro das dobradiças em ${K.posicoesDobradica(u, p).map(mm).join(' · ')} mm, ${deOnde(u)}. `;
+  const proprias = Array.isArray(u.posicoes) && u.posicoes.length === u.qtd;
+  const ondeTxt = K.validarDobradica(u, p).length ? '' : `Centro das dobradiças em ${K.posicoesDobradica(u, p).map(mm).join(' · ')} mm, ${deOnde(u)}${proprias ? ' (posições escolhidas pelo operador)' : ''}. Clique 2 vezes numa dobradiça para mudar a posição dela. `;
   $('eInfoDob').textContent = `${ondeTxt}Borda de ${mm(len)} mm: o comum é ${sug} dobradiça${sug === 1 ? '' : 's'}${u.qtd !== sug ? ` (você pôs ${u.qtd})` : ''}. Confira a furação com o fabricante da dobradiça.`;
 }
 
@@ -411,6 +415,13 @@ function desenhar(p) {
       for (const h of furosF) {
         el('circle', { cx: sx(h.x), cy: h.y, r: h.diam / 2, fill: cor, 'fill-opacity': h.copia ? 0.45 : 1, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
         if (h.diam >= 20) el('circle', { cx: sx(h.x), cy: h.y, r: tr * 2, fill: '#1d1d1b' }, g); // centro do caneco
+      }
+      if (u.tipo === 'dobradica') { // área de clique de cada dobradiça (duplo clique abre a medida dela)
+        K.posicoesDobradica(u, p).forEach((t, j) => {
+          const [X, Y] = K.naBorda(u.borda, t, u.recuo, p);
+          const alvo = el('circle', { cx: sx(X), cy: Y, r: Math.max(u.diam / 2, fs * 0.6), fill: 'transparent', 'data-dob': j }, g);
+          alvo.style.cursor = 'pointer';
+        });
       }
       if (u.tipo === 'puxador') {
         for (const h of furosF.filter(h => !h.copia)) {
@@ -656,6 +667,75 @@ function arrastarFuro(ev, i) {
   const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };
   window.addEventListener('pointermove', mover);
   window.addEventListener('pointerup', soltar);
+}
+
+// ---------- Duplo clique: digitar a medida até as bordas ----------
+$('desenho').addEventListener('dblclick', (ev) => {
+  const alvo = document.elementFromPoint(ev.clientX, ev.clientY);
+  const g = alvo && alvo.closest('g[data-i]');
+  if (!g) return;
+  ev.preventDefault();
+  const dob = alvo.closest('[data-dob]');
+  editarMedidas(Number(g.dataset.i), dob ? Number(dob.dataset.dob) : null);
+});
+
+function editarMedidas(i, j) {
+  const u = usinagens[i], p = peca();
+  if (!u || !pecaOk(p)) return;
+  if (sel !== i) selecionar(i);
+  const { L, W } = p;
+  const bordasXY = (x, y, tx = L, ty = W) => [{ a: 'Da borda direita', b: 'Da borda esquerda', valor: x, total: tx }, { a: 'Da borda de cima', b: 'Da borda de baixo', valor: y, total: ty }];
+  let c = null;
+  if (u.tipo === 'dobradica') {
+    if (K.validarDobradica(u, p).length && !Array.isArray(u.posicoes)) return;
+    const pos = K.posicoesDobradica(u, p), len = compBorda(u, p);
+    const k = j == null ? 0 : j;
+    const [nA, nB] = horiz(u) ? ['direita', 'esquerda'] : ['de cima', 'de baixo'];
+    c = { titulo: `Dobradiça ${k + 1} de ${pos.length} · borda ${BORDAS[u.borda].toLowerCase()}`,
+      pares: [{ a: `Da ponta ${nA} até o centro`, b: `Da ponta ${nB} até o centro`, valor: pos[k], total: len }],
+      simples: [{ rot: 'Da borda até o centro do caneco', dica: '(vale para todas)', valor: u.recuo }],
+      extra: Array.isArray(u.posicoes) ? 'Voltar ao automático' : '', onExtra: () => { u.posicoes = null; },
+      aplicar: ([t], [recuo]) => { const nova = [...pos]; nova[k] = t; u.posicoes = nova.sort((a, b) => a - b); u.recuo = recuo; } };
+  } else if (u.tipo === 'furos') {
+    c = { titulo: u.qtd > 1 ? 'Primeiro furo da fila' : 'Furo', pares: bordasXY(u.x, u.y), aplicar: ([x, y]) => { u.x = x; u.y = y; } };
+  } else if (u.tipo === 'puxador') {
+    c = { titulo: 'Centro do puxador', pares: bordasXY(u.x, u.y), aplicar: ([x, y]) => { u.x = x; u.y = y; } };
+  } else if (u.tipo === 'topo') {
+    const [nA, nB] = horiz(u) ? ['direito', 'esquerdo'] : ['de cima', 'de baixo'];
+    c = { titulo: `Furo de topo · borda ${BORDAS[u.borda].toLowerCase()}`, pares: [{ a: `Do canto ${nA}`, b: `Do canto ${nB}`, valor: u.pos, total: compBorda(u, p) }],
+      aplicar: ([t]) => { u.pos = t; } };
+  } else if (u.tipo === 'muxarabi' && u.modo === 'bloco') {
+    const g = K.gradeMuxarabi(u, p);
+    c = { titulo: 'Bloco de muxarabi', pares: bordasXY(g.sobraX[0], g.sobraY[0], g.sobraX[0] + g.sobraX[1], g.sobraY[0] + g.sobraY[1]),
+      aplicar: ([dir, cima]) => { u.dx += dir - g.sobraX[0]; u.dy += cima - g.sobraY[0]; } };
+  }
+  if (c) abrirModal(c, () => { desenharEditor(); atualizar(); });
+}
+
+function abrirModal(c, depois) {
+  const d = $('modal');
+  const fm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+  const pares = c.pares || [], simples = c.simples || [];
+  $('modalTitulo').textContent = c.titulo;
+  $('modalCampos').innerHTML = pares.map((q, k) => `<div class="duas">${campo('mA' + k, q.a, fm(q.valor))}${campo('mB' + k, q.b, fm(q.total - q.valor))}</div>`).join('')
+    + simples.map((q, k) => campo('mS' + k, q.rot, fm(q.valor), q.dica || '')).join('');
+  pares.forEach((q, k) => { // digitou um lado: o outro lado se ajusta
+    const A = $('mA' + k), B = $('mB' + k);
+    A.oninput = () => { const v = lerNum(A.value); if (Number.isFinite(v)) B.value = fm(q.total - v); };
+    B.oninput = () => { const v = lerNum(B.value); if (Number.isFinite(v)) A.value = fm(q.total - v); };
+  });
+  $('modalExtra').innerHTML = c.extra ? `<button type="button" class="pequeno" id="modalExtraBtn">${esc(c.extra)}</button>` : '';
+  if (c.extra) $('modalExtraBtn').onclick = () => { c.onExtra(); d.close(); depois(); };
+  $('modalErro').textContent = '';
+  $('modalForm').onsubmit = (ev) => {
+    ev.preventDefault();
+    const a = pares.map((_, k) => lerNum($('mA' + k).value)), s = simples.map((_, k) => lerNum($('mS' + k).value));
+    if ([...a, ...s].some(v => !Number.isFinite(v) || v < 0)) { $('modalErro').textContent = 'Digite as medidas em mm (números a partir de 0).'; return; }
+    c.aplicar(a, s); d.close(); depois();
+  };
+  $('modalCancelar').onclick = () => d.close();
+  d.showModal();
+  const pri = $('mA0'); if (pri) { pri.focus(); pri.select(); }
 }
 
 // ---------- Baixar ----------

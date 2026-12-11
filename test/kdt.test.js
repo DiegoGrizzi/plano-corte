@@ -144,3 +144,15 @@ test('puxador: 2 furos centrados no ponto, passante e lado oposto', () => {
   assert.strictEqual(K.ferragemTodos({ ...u, opostoV: true }, peca).length, 4);
   assert.ok(K.validarPuxador({ ...u, x: 40 }, peca).length); // sai da peça
 });
+
+test('dobradiça com posição escolhida pelo operador', () => {
+  const peca = { L: 700, W: 400, T: 18 };
+  const d = { tipo: 'dobradica', borda: 'baixo', qtd: 2, canto: 100, recuo: 22.5, diam: 35, prof: 12, posicoes: [600, 150] };
+  assert.deepStrictEqual(K.posicoesDobradica(d, peca), [150, 600]);
+  assert.deepStrictEqual(K.pontosDobradica(d, peca).map(h => [h.x, h.y]), [[150, 377.5], [600, 377.5]]);
+  assert.deepStrictEqual(K.validarDobradica(d, peca), []);
+  assert.ok(K.validarDobradica({ ...d, posicoes: [150, 170] }, peca).length); // encostadas
+  assert.ok(K.validarDobradica({ ...d, posicoes: [5, 600] }, peca).length);   // fora da peça
+  // quantidade diferente da lista: volta para o automático
+  assert.deepStrictEqual(K.posicoesDobradica({ ...d, qtd: 3 }, peca), [100, 350, 600]);
+});
