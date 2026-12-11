@@ -354,6 +354,7 @@ function desenhar(p) {
   usinagens.forEach((u, i) => {
     const ativo = i === sel;
     const g = el('g', { 'data-i': i });
+    if (!ativo) g.style.cursor = 'pointer'; // clicar escolhe a usinagem (as partes que arrastam têm o cursor próprio)
     if (u.tipo === 'muxarabi') {
       // o bloco continua aparecendo (em vermelho) quando sai da margem, para o operador ver ao arrastar
       const invalido = K.validarMuxarabi(u, p).length > 0;
