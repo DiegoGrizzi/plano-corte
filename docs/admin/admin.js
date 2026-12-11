@@ -299,7 +299,7 @@ const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', 
   uTopoDiam: 'usin_topo_diam', uTopoProf: 'usin_topo_prof',
   uDobDiam: 'usin_dob_diam', uDobProf: 'usin_dob_prof', uDobRecuo: 'usin_dob_recuo', uDobCanto: 'usin_dob_canto',
   uDobFixDiam: 'usin_dob_fix_diam', uDobFixProf: 'usin_dob_fix_prof', uDobFixEntre: 'usin_dob_fix_entre', uDobFixRecuo: 'usin_dob_fix_recuo',
-  uPuxDiam: 'usin_pux_diam', uPuxEntre: 'usin_pux_entre' };
+  uPuxDiam: 'usin_pux_diam', uPuxProf: 'usin_pux_prof', uPuxEntre: 'usin_pux_entre' };
 async function carregarUsinagem() {
   $('uErro').textContent = ''; $('uOk').textContent = '';
   const c = await tentar(() => Banco.configUsinagem(), 'uErro');
@@ -312,7 +312,7 @@ $('formUsin').addEventListener('submit', async (ev) => {
   const v = {};
   for (const [id, chave] of Object.entries(CAMPOS_USIN)) {
     const n = Number($(id).value.trim().replace(',', '.'));
-    const min = ['usin_cava_dist', 'usin_mux_margem', 'usin_dob_fix_recuo', 'usin_pux_entre'].includes(chave) ? 0 : 0.01;
+    const min = ['usin_cava_dist', 'usin_mux_margem', 'usin_dob_fix_recuo', 'usin_pux_entre', 'usin_pux_prof'].includes(chave) ? 0 : 0.01;
     if (!$(id).value.trim() || !Number.isFinite(n) || n < min || n > 3000) { $('uErro').textContent = `Valor inválido em "${document.querySelector(`label[for=${id}]`).textContent}".`; $(id).focus(); return; }
     v[chave] = n;
   }

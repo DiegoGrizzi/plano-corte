@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612111919">
+  <link rel="stylesheet" href="../estilo.css?v=202612111925">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -176,7 +176,7 @@
 
       <section class="card oculto" id="aba-usinagem">
         <h2 class="secao">Usinagem · padrões da tela do operador (Flexdrill / WS_Drill)</h2>
-        <p class="dica" style="margin-top:0">Esses valores já vêm preenchidos na <a href="../usinagem.html">tela de usinagem</a>. O operador pode mudar em cada peça.</p>
+        <p class="dica" style="margin-top:0">Esses valores valem para todas as peças da <a href="../usinagem.html">tela de usinagem</a>. O operador não vê nem muda: ele só escolhe posição, quantidade, borda e formato.</p>
         <form id="formUsin" class="marcas-config" novalidate>
           <div class="form-config">
             <h3>Cava 45° <span class="dica">(FRESA SUPERIOR 45, Ø 44,5)</span></h3>
@@ -219,6 +219,7 @@
           <div class="form-config">
             <h3>Puxador</h3>
             <div class="campo"><label for="uPuxDiam">Diâmetro do furo (mm)</label><input id="uPuxDiam" inputmode="decimal"></div>
+            <div class="campo"><label for="uPuxProf">Profundidade (mm) · 0 = passante</label><input id="uPuxProf" inputmode="decimal"></div>
             <div class="campo"><label for="uPuxEntre">Distância entre os furos que já vem marcada (mm)</label><input id="uPuxEntre" inputmode="decimal"></div>
           </div>
           <div style="width:100%">
@@ -304,10 +305,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612111919"></script>
-  <script src="../js/banco.js?v=202612111919"></script>
-  <script src="../js/relatorios.js?v=202612111919"></script>
-  <script src="../desenho.js?v=202612111919"></script>
-  <script src="admin.js?v=202612111919"></script>
+  <script src="../js/util.js?v=202612111925"></script>
+  <script src="../js/banco.js?v=202612111925"></script>
+  <script src="../js/relatorios.js?v=202612111925"></script>
+  <script src="../desenho.js?v=202612111925"></script>
+  <script src="admin.js?v=202612111925"></script>
 </body>
 </html>

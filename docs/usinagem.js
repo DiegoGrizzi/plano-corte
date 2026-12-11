@@ -22,11 +22,11 @@ function descrever(u) {
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
 function descrever0(u) {
-  if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
+  if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
   if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
-  if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados de ${mm(u.lado)}${u.modo === 'bloco' ? ' juntos' : ' espalhados'}${u.angulo ? ' (losango)' : ''}`;
-  if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
-  if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} Ø${mm(u.diam)} em ${mm(u.x)} × ${mm(u.y)}`;
+  if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados${u.modo === 'bloco' ? ' juntos' : ' espalhados'}${u.angulo ? ' (losango)' : ''}`;
+  if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
+  if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} em ${mm(u.x)} × ${mm(u.y)}`;
   const b = BORDAS[u.borda].toLowerCase();
   if (u.forma === 'inteira') return `Cava 45° ${b}, ponta a ponta`;
   if (u.forma === 'canto') return `Cava 45° ${b}, ${mm(u.comp)} do canto ${nomeCanto(u, u.canto).toLowerCase()}`;
@@ -86,7 +86,7 @@ function novaDobradica() {
 }
 function novoPuxador() {
   const p = peca();
-  return { id: proxId++, tipo: 'puxador', diam: cfg.usin_pux_diam, prof: 10, passante: true, entre: cfg.usin_pux_entre, direcao: 'x',
+  return { id: proxId++, tipo: 'puxador', diam: cfg.usin_pux_diam, prof: cfg.usin_pux_prof, passante: !(cfg.usin_pux_prof > 0), entre: cfg.usin_pux_entre, direcao: 'x',
     x: pecaOk(p) ? Math.round(p.L / 2) : 100, y: pecaOk(p) ? Math.round(p.W / 2) : 100 };
 }
 $('addDob').onclick = () => { usinagens.push(novaDobradica()); selecionar(usinagens.length - 1); };
@@ -125,9 +125,7 @@ function desenharEditor() {
     ed.innerHTML = `<h2 class="secao">Muxarabi</h2>
       <div class="campo"><label>Como distribuir</label>${segmentos('modo', { bloco: 'Juntos (bloco)', espalhar: 'Espalhados na peça' }, u.modo)}</div>
       <div class="duas">${campo('eCol', 'Quadrados no comprimento', u.colunas)}${campo('eLin', 'Quadrados na largura', u.linhas)}</div>
-      <div class="${bloco ? 'duas' : 'tres'}">${campo('eLado', 'Lado do quadrado', u.lado)}${bloco ? campo('eEspaco', 'Espaço entre eles', u.espaco, '(madeira)') : ''}${bloco ? '' : campo('eMargem', 'Margem', u.margem) + campo('eFresa', 'Fresa Ø', u.fresa)}</div>
-      ${bloco ? `<div class="duas">${campo('eMargem', 'Margem mínima', u.margem)}${campo('eFresa', 'Fresa Ø', u.fresa)}</div>
-        <div class="duas">${campo('eMuxDir', 'Da borda direita', '', '(até o bloco)')}${campo('eMuxCima', 'Da borda de cima', '', '(até o bloco)')}</div>
+      ${bloco ? `<div class="duas">${campo('eMuxDir', 'Da borda direita', '', '(até o bloco)')}${campo('eMuxCima', 'Da borda de cima', '', '(até o bloco)')}</div>
         <button type="button" class="pequeno" id="eCentroMux" style="margin:-4px 0 12px">Centralizar na peça</button>` : ''}
       <label class="check"><input type="checkbox" id="eLosango" ${u.angulo ? 'checked' : ''}> Quadrados girados 45° (losango)</label>
       <p class="dica" style="margin:0" id="eInfoMux"></p>`;
@@ -137,11 +135,8 @@ function desenharEditor() {
     const p = peca();
     ed.innerHTML = `<h2 class="secao">Dobradiça de caneco <span class="dica">furo do caneco na face</span></h2>
       <div class="campo"><label>Borda das dobradiças</label>${segmentos('borda', BORDAS, u.borda)}</div>
-      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eCanto', 'Do canto', u.canto, '(até o centro)')}</div>
-      <div class="tres">${campo('eRecuo', 'Da borda', u.recuo, '(centro)')}${campo('eDiam', 'Caneco Ø', u.diam)}${campo('eProf', 'Profund.', u.prof)}</div>
+      ${campo('eQtd', 'Quantidade', u.qtd)}
       <label class="check"><input type="checkbox" id="eFix" ${u.fixacao ? 'checked' : ''}> Com 2 furos de fixação <span class="dica">(dobradiça de cavilha / pressão)</span></label>
-      ${u.fixacao ? `<div class="duas">${campo('eFixDiam', 'Fixação Ø', u.fixDiam)}${campo('eFixProf', 'Profundidade', u.fixProf)}</div>
-        <div class="duas">${campo('eFixEntre', 'Entre os 2 furos', u.fixEntre)}${campo('eFixRecuo', 'Recuo', u.fixRecuo, '(do caneco p/ dentro)')}</div>` : ''}
       ${Array.isArray(u.posicoes) ? '<button type="button" class="pequeno" id="eAutoDob" style="margin:0 0 10px">Voltar à distribuição automática</button>' : ''}
       <p class="dica" style="margin:0" id="eInfoDob"></p>`;
     if ($('eAutoDob')) $('eAutoDob').onclick = () => { u.posicoes = null; desenharEditor(); atualizar(); };
@@ -160,8 +155,6 @@ function desenharEditor() {
         <button type="button" class="pequeno" id="eCentroL">Centralizar no comprimento</button>
         <button type="button" class="pequeno" id="eCentroW">Centralizar na largura</button>
       </div>
-      <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${u.passante ? `<div class="campo"><label>Profundidade</label><input disabled value="passante${pecaOk(p) ? ` (${mm(p.T + 0.1).replace('.', ',')})` : ''}"></div>` : campo('eProf', 'Profundidade', u.prof)}</div>
-      <label class="check"><input type="checkbox" id="ePass" ${u.passante ? 'checked' : ''}> Passante <span class="dica">(atravessa a peça, para o parafuso por trás)</span></label>
       <p class="dica" style="margin:0">A posição é do centro do puxador (meio entre os 2 furos). Arraste o puxador com o mouse.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       if (g.dataset.nome === 'entre') u.entre = Number(b.dataset.v); else u[g.dataset.nome] = b.dataset.v;
@@ -173,10 +166,9 @@ function desenharEditor() {
     const p = peca();
     ed.innerHTML = `<h2 class="secao">Furo de topo <span class="dica">furo horizontal na borda</span></h2>
       <div class="campo"><label>Borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
-      <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${campo('eProf', 'Profundidade', u.prof)}</div>
       ${campo('ePos', 'Posição na borda', u.pos, deOnde(u))}
       <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Distância entre furos', u.espaco)}</div>
-      <p class="dica" style="margin:0">A posição é do centro do primeiro furo. Com mais de um furo, os outros seguem pela mesma borda; a distância é do centro de um furo ao centro do próximo (ex.: 32 mm). O furo fica sempre no meio da espessura${pecaOk(p) ? ` (${mm(p.T / 2)} mm)` : ''}. Arraste o furo com o mouse.</p>`;
+      <p class="dica" style="margin:0">A posição é do centro do primeiro furo. Com mais de um furo, os outros seguem pela mesma borda; a distância é do centro de um furo ao centro do próximo (ex.: 32 mm). O furo fica sempre no meio da espessura. Arraste o furo com o mouse.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       const antes = horiz(u); u.borda = b.dataset.v;
       if (antes !== horiz(u) && pecaOk(p)) u.pos = Math.round(compBorda(u, p) / 2);
@@ -184,11 +176,10 @@ function desenharEditor() {
     }));
   } else if (u.tipo === 'furos') {
     ed.innerHTML = `<h2 class="secao">Furos <span class="dica">furo vertical na face</span></h2>
-      <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${campo('eProf', 'Profundidade', u.prof)}</div>
       <div class="duas">${campo('eX', 'Posição X', u.x, 'da direita')}${campo('eY', 'Posição Y', u.y, 'de cima')}</div>
       <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Distância entre furos', u.espaco)}</div>
       ${u.qtd > 1 ? `<div class="campo"><label>Fila de furos</label>${segmentos('direcao', { x: 'Na horizontal', y: 'Na vertical' }, u.direcao)}</div>` : ''}
-      <p class="dica" style="margin:0">A posição é do centro do primeiro furo, medida a partir da origem (canto de cima à direita). Com mais de um furo, a distância é do centro de um furo ao centro do próximo (ex.: 32 mm). Para passante, use a espessura + 0,1. Arraste o furo com o mouse.</p>`;
+      <p class="dica" style="margin:0">A posição é do centro do primeiro furo, medida a partir da origem (canto de cima à direita). Com mais de um furo, a distância é do centro de um furo ao centro do próximo (ex.: 32 mm). Arraste o furo com o mouse.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { u[g.dataset.nome] = b.dataset.v; desenharEditor(); atualizar(); }));
   } else {
     const p = peca();
@@ -199,8 +190,7 @@ function desenharEditor() {
         ${campo('eComp', 'Comprimento da cava', u.comp, '(até o centro da fresa)')}` : ''}
       ${u.forma === 'trecho' ? `<div class="duas">${campo('eInicio', 'Início', u.inicio, deOnde(u))}${campo('eComp', 'Comprimento', u.comp)}</div>
         <button type="button" class="pequeno" id="eCentro" style="margin:-4px 0 12px">Centralizar na borda${pecaOk(p) ? ` (${mm(compBorda(u, p))} mm)` : ''}</button>` : ''}
-      <div class="tres">${campo('eDist', 'Da borda', u.dist)}${campo('eProf', 'Profund.', u.prof)}${campo('eSobra', 'Fora da peça', u.sobra)}</div>
-      <p class="dica" style="margin:0">"Da borda" é até o centro da fresa. A fresa sempre entra e sai fora da peça, senão fura a peça. Valores iniciais definidos pelo ADM.</p>`;
+      <p class="dica" style="margin:0">Profundidade e distância da borda seguem o padrão definido pelo ADM.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       const antes = { ...u };
       u[g.dataset.nome] = b.dataset.v;
@@ -228,7 +218,7 @@ $('editor').addEventListener('input', (ev) => {
   if ($('eOpH')) { u.opostoH = $('eOpH').checked; u.opostoV = $('eOpV').checked; }
   const ler = (id, chave) => { if ($(id)) u[chave] = lerNum($(id).value); };
   if (u.tipo === 'muxarabi') {
-    ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eEspaco', 'espaco'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
+    ler('eCol', 'colunas'); ler('eLin', 'linhas');
     // o operador digitou quanto quer da borda até o bloco: vira o deslocamento a partir do centro
     const p = peca();
     if (u.modo === 'bloco' && pecaOk(p) && (ev.target.id === 'eMuxDir' || ev.target.id === 'eMuxCima')) {
@@ -240,25 +230,23 @@ $('editor').addEventListener('input', (ev) => {
     }
     u.angulo = $('eLosango').checked ? 45 : 0;
   } else if (u.tipo === 'dobradica') {
-    if ((ev.target.id === 'eQtd' || ev.target.id === 'eCanto') && Array.isArray(u.posicoes)) { u.posicoes = null; if ($('eAutoDob')) $('eAutoDob').remove(); }
-    ler('eQtd', 'qtd'); ler('eCanto', 'canto'); ler('eRecuo', 'recuo'); ler('eDiam', 'diam'); ler('eProf', 'prof');
-    ler('eFixDiam', 'fixDiam'); ler('eFixProf', 'fixProf'); ler('eFixEntre', 'fixEntre'); ler('eFixRecuo', 'fixRecuo');
+    if (ev.target.id === 'eQtd' && Array.isArray(u.posicoes)) { u.posicoes = null; if ($('eAutoDob')) $('eAutoDob').remove(); }
+    ler('eQtd', 'qtd');
     if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
   } else if (u.tipo === 'puxador') {
-    ler('eEntre', 'entre'); ler('eX', 'x'); ler('eY', 'y'); ler('eDiam', 'diam'); ler('eProf', 'prof');
-    if (ev.target.id === 'ePass') { u.passante = ev.target.checked; desenharEditor(); }
-    else document.querySelectorAll('#editor [data-nome="entre"] button').forEach(b => b.classList.toggle('ativo', Number(b.dataset.v) === u.entre));
+    ler('eEntre', 'entre'); ler('eX', 'x'); ler('eY', 'y');
+    document.querySelectorAll('#editor [data-nome="entre"] button').forEach(b => b.classList.toggle('ativo', Number(b.dataset.v) === u.entre));
   } else if (u.tipo === 'topo') {
-    ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
+    ler('ePos', 'pos'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
   } else if (u.tipo === 'furos') {
     const qtdAntes = u.qtd;
-    ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('eX', 'x'); ler('eY', 'y'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
+    ler('eX', 'x'); ler('eY', 'y'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
     if ((qtdAntes > 1) !== (u.qtd > 1)) { // mostra/esconde a direção da fila, mantendo o cursor no campo
       const foco = document.activeElement && document.activeElement.id;
       desenharEditor(); if (foco && $(foco)) { const el = $(foco); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     }
   } else {
-    ler('eComp', 'comp'); ler('eInicio', 'inicio'); ler('eDist', 'dist'); ler('eProf', 'prof'); ler('eSobra', 'sobra');
+    ler('eComp', 'comp'); ler('eInicio', 'inicio');
   }
   atualizar();
 });
@@ -306,7 +294,7 @@ function infoDobradica(p) {
   const len = compBorda(u, p), sug = K.qtdDobradicas(len);
   const proprias = Array.isArray(u.posicoes) && u.posicoes.length === u.qtd;
   const ondeTxt = K.validarDobradica(u, p).length ? '' : `Centro das dobradiças em ${K.posicoesDobradica(u, p).map(mm).join(' · ')} mm, ${deOnde(u)}${proprias ? ' (posições escolhidas pelo operador)' : ''}. Clique 2 vezes numa dobradiça para mudar a posição dela. `;
-  $('eInfoDob').textContent = `${ondeTxt}Borda de ${mm(len)} mm: o comum é ${sug} dobradiça${sug === 1 ? '' : 's'}${u.qtd !== sug ? ` (você pôs ${u.qtd})` : ''}. Confira a furação com o fabricante da dobradiça.`;
+  $('eInfoDob').textContent = `${ondeTxt}Borda de ${mm(len)} mm: o comum é ${sug} dobradiça${sug === 1 ? '' : 's'}${u.qtd !== sug ? ` (você pôs ${u.qtd})` : ''}.`;
 }
 
 // Mostra ao operador o espaço que o sistema calculou entre os quadrados
@@ -546,7 +534,6 @@ function cotasCava(u, p, C) {
   cotasAoLongo(u.borda, marcas, dentro, p, C);
   // distância da borda até o centro da fresa
   const faixa = u.forma === 'trecho' ? [u.inicio, u.inicio + u.comp] : u.forma === 'canto' ? (u.canto === 'oposto' ? [len - u.comp, len] : [0, u.comp]) : [0, len];
-  cotaDaBorda(u.borda, (faixa[0] + faixa[1]) / 2, u.dist, p, C);
 }
 
 // Cotas ao longo de uma borda: entre marcas consecutivas (posições a partir do lado da origem), numa linha a `dentro` mm da borda
@@ -572,7 +559,6 @@ function cotasDobradica(u, p, C) {
   const pos = K.posicoesDobradica(u, p), len = compBorda(u, p);
   const dentro = u.recuo + u.diam / 2 + (u.fixacao ? u.fixRecuo + u.fixDiam : 0) + C.t * 1.4;
   cotasAoLongo(u.borda, [0, ...pos, len], dentro, p, C);
-  cotaDaBorda(u.borda, pos[0], u.recuo, p, C);
 }
 
 // Puxador: do centro até as 4 bordas e a distância entre os furos
@@ -722,9 +708,8 @@ function editarMedidas(i, j) {
     const [nA, nB] = horiz(u) ? ['direita', 'esquerda'] : ['de cima', 'de baixo'];
     c = { titulo: `Dobradiça ${k + 1} de ${pos.length} · borda ${BORDAS[u.borda].toLowerCase()}`,
       pares: [{ a: `Da ponta ${nA} até o centro`, b: `Da ponta ${nB} até o centro`, valor: pos[k], total: len }],
-      simples: [{ rot: 'Da borda até o centro do caneco', dica: '(vale para todas)', valor: u.recuo }],
       extra: Array.isArray(u.posicoes) ? 'Voltar ao automático' : '', onExtra: () => { u.posicoes = null; },
-      aplicar: ([t], [recuo]) => { const nova = [...pos]; nova[k] = t; u.posicoes = nova.sort((a, b) => a - b); u.recuo = recuo; } };
+      aplicar: ([t]) => { const nova = [...pos]; nova[k] = t; u.posicoes = nova.sort((a, b) => a - b); } };
   } else if (u.tipo === 'furos') {
     c = { titulo: u.qtd > 1 ? 'Primeiro furo da fila' : 'Furo', pares: bordasXY(u.x, u.y), aplicar: ([x, y]) => { u.x = x; u.y = y; } };
   } else if (u.tipo === 'puxador') {
