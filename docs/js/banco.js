@@ -56,6 +56,14 @@
         scm: { serra: c.serra_scm ?? 4.4, refilo: c.refilo_scm ?? 7.5 },
       };
     },
+    // Padrões da tela de usinagem (Flexdrill). Sem o supabase/06-usinagem.sql rodado, usa os valores de fábrica.
+    async configUsinagem() {
+      const { data, error } = await sb.from('config').select('chave,valor').like('chave', 'usin\\_%');
+      falha(error, 'Não foi possível carregar a configuração.');
+      const c = Object.fromEntries(data.map(l => [l.chave, Number(l.valor)]));
+      const p = window.Banco.PADROES_USINAGEM;
+      return Object.fromEntries(Object.keys(p).map(k => [k, c[k] ?? p[k]]));
+    },
     // Confere o código de vinculação do computador. Devolve { id, nome, marca } ou null se não existir / estiver inativa.
     async seccionadoraPorCodigo(codigo) {
       const { data, error } = await sb.rpc('seccionadora_por_codigo', { p_codigo: String(codigo).trim() });
@@ -106,6 +114,14 @@
       }
     },
 
+    async salvarConfigUsinagem(valores) {
+      for (const [chave, valor] of Object.entries(valores)) {
+        const { data, error } = await sb.from('config').update({ valor }).eq('chave', chave).select('chave');
+        falha(error, 'Não foi possível salvar.');
+        if (!data || !data.length) throw new Error('Configuração de usinagem não encontrada no banco. Rode o supabase/06-usinagem.sql.');
+      }
+    },
+
     async listarSeccionadoras() {
       const { data, error } = await sb.from('seccionadoras').select('id,nome,codigo,ativa,marca').order('nome');
       falha(error, 'Não foi possível carregar as seccionadoras.');
@@ -152,6 +168,12 @@
       falha(error, 'Plano não encontrado.');
       return linhaHist(data);
     },
+  };
+
+  // Valores de fábrica da usinagem (iguais aos do supabase/06-usinagem.sql)
+  window.Banco.PADROES_USINAGEM = {
+    usin_cava_dist: 20, usin_cava_prof: 10, usin_cava_sobra: 50,
+    usin_mux_lado: 50, usin_mux_passo: 100, usin_mux_margem: 50, usin_mux_fresa: 6,
   };
 
   // Totais e agrupamentos usados na tela e nos relatórios

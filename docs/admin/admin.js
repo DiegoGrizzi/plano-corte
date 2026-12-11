@@ -98,6 +98,7 @@ function abrirAba(aba) {
   if (aba === 'historico') { preencherEspessurasHist(); preencherSeccionadorasHist(); carregarHistorico(1); }
   if (aba === 'seccionadoras') carregarSeccionadoras();
   if (aba === 'config') carregarConfig();
+  if (aba === 'usinagem') carregarUsinagem();
 }
 
 // ---------- Medidas ----------
@@ -288,6 +289,31 @@ for (const m of MARCAS_ADM) $('formConfig-' + m).addEventListener('submit', asyn
   if (!serra || serra > 20) { $('cfErro-' + m).textContent = 'Serra inválida (entre 0 e 20 mm).'; return; }
   if (!Number.isFinite(refilo) || refilo < 0 || refilo > 50) { $('cfErro-' + m).textContent = 'Refilo inválido (entre 0 e 50 mm).'; return; }
   await tentar(async () => { await Banco.salvarConfig({ marca: m, serra, refilo }); $('cfOk-' + m).textContent = 'Salvo. Os próximos planos já usam esses valores.'; }, 'cfErro-' + m);
+});
+
+// ---------- Padrões de usinagem ----------
+const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', uCavaSobra: 'usin_cava_sobra',
+  uMuxLado: 'usin_mux_lado', uMuxPasso: 'usin_mux_passo', uMuxMargem: 'usin_mux_margem', uMuxFresa: 'usin_mux_fresa' };
+async function carregarUsinagem() {
+  $('uErro').textContent = ''; $('uOk').textContent = '';
+  const c = await tentar(() => Banco.configUsinagem(), 'uErro');
+  if (!c) return;
+  for (const [id, chave] of Object.entries(CAMPOS_USIN)) $(id).value = String(c[chave]).replace('.', ',');
+}
+$('formUsin').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('uErro').textContent = ''; $('uOk').textContent = '';
+  const v = {};
+  for (const [id, chave] of Object.entries(CAMPOS_USIN)) {
+    const n = Number($(id).value.trim().replace(',', '.'));
+    const min = chave === 'usin_cava_dist' || chave === 'usin_mux_margem' ? 0 : 0.01;
+    if (!$(id).value.trim() || !Number.isFinite(n) || n < min || n > 3000) { $('uErro').textContent = `Valor inválido em "${document.querySelector(`label[for=${id}]`).textContent}".`; $(id).focus(); return; }
+    v[chave] = n;
+  }
+  if (v.usin_cava_sobra < 22.25) { $('uErro').textContent = 'A entrada/saída fora da peça precisa ser de pelo menos 22,25 mm (metade da fresa de 44,5), senão a fresa fura a peça.'; return; }
+  if (v.usin_mux_passo <= v.usin_mux_lado) { $('uErro').textContent = 'O passo do muxarabi tem que ser maior que o lado do quadrado.'; return; }
+  if (v.usin_mux_fresa >= v.usin_mux_lado) { $('uErro').textContent = 'A fresa do muxarabi tem que ser menor que o quadrado.'; return; }
+  await tentar(async () => { await Banco.salvarConfigUsinagem(v); $('uOk').textContent = 'Salvo. A tela de usinagem já usa esses valores.'; }, 'uErro');
 });
 
 // ---------- Histórico ----------

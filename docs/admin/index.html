@@ -173,7 +173,30 @@
       </section>
 
       <section class="card oculto" id="aba-usinagem">
-        <h2 class="secao">Usinagem · arquivos de teste (Flexdrill / WS_Drill)</h2>
+        <h2 class="secao">Usinagem · padrões da tela do operador (Flexdrill / WS_Drill)</h2>
+        <p class="dica" style="margin-top:0">Esses valores já vêm preenchidos na <a href="../usinagem.html">tela de usinagem</a>. O operador pode mudar em cada peça.</p>
+        <form id="formUsin" class="marcas-config" novalidate>
+          <div class="form-config">
+            <h3>Cava 45° <span class="dica">(FRESA SUPERIOR 45, Ø 44,5)</span></h3>
+            <div class="campo"><label for="uCavaDist">Distância do centro da fresa até a borda (mm)</label><input id="uCavaDist" inputmode="decimal"></div>
+            <div class="campo"><label for="uCavaProf">Profundidade (mm)</label><input id="uCavaProf" inputmode="decimal"></div>
+            <div class="campo"><label for="uCavaSobra">Entrada e saída fora da peça (mm)</label><input id="uCavaSobra" inputmode="decimal"></div>
+          </div>
+          <div class="form-config">
+            <h3>Muxarabi</h3>
+            <div class="campo"><label for="uMuxLado">Lado do quadrado (mm)</label><input id="uMuxLado" inputmode="decimal"></div>
+            <div class="campo"><label for="uMuxPasso">Passo, de centro a centro (mm)</label><input id="uMuxPasso" inputmode="decimal"></div>
+            <div class="campo"><label for="uMuxMargem">Margem mínima até a borda (mm)</label><input id="uMuxMargem" inputmode="decimal"></div>
+            <div class="campo"><label for="uMuxFresa">Diâmetro da fresa (mm)</label><input id="uMuxFresa" inputmode="decimal"></div>
+          </div>
+          <div style="width:100%">
+            <button class="primario">Salvar padrões de usinagem</button>
+            <div class="erro" id="uErro"></div>
+            <div class="ok" id="uOk"></div>
+          </div>
+        </form>
+
+        <h2 class="secao" style="margin-top:28px">Arquivos de teste</h2>
         <p class="dica" style="margin-bottom:14px">Baixe no computador da furadeira e abra no WS_Drill <b>sem usinar</b>. Tire uma foto da tela de cada um.</p>
         <table>
           <thead><tr><th>Teste</th><th>O que conferir</th><th style="width:130px"></th></tr></thead>

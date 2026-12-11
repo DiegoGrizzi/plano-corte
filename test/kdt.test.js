@@ -1,0 +1,50 @@
+// Usinagem Flexdrill (WS_Drill): o gerador do site tem que repetir os testes conferidos na máquina em 11/12/2026.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const K = require('../docs/js/arquivoKdt');
+
+const pasta = path.join(__dirname, '../docs/admin/testes-kdt');
+const ler = (nome) => fs.readFileSync(path.join(pasta, nome), 'utf8').replace(/\r/g, '');
+const cava = (o) => ({ tipo: 'cava45', borda: 'baixo', dist: 20, prof: 10, sobra: 30, ...o });
+
+test('cava 45° em L gera o mesmo arquivo do teste G (validado na máquina)', () => {
+  const peca = { L: 600, W: 400, T: 18, nome: 'TESTE G' };
+  const c = cava({ forma: 'canto', canto: 'origem', comp: 200 });
+  assert.deepStrictEqual(K.pontosCava45(c, peca), [[-30, 380], [200, 380], [200, 430]]);
+  assert.deepStrictEqual(K.validarCava45(c, peca), []);
+  assert.strictEqual(K.gerarKdt(peca, [c]), ler('TESTE-KDT-G-cava45-caminho-L-600x400.xml'));
+});
+
+test('cava 45° em U gera o mesmo arquivo do teste H (validado na máquina)', () => {
+  const peca = { L: 600, W: 400, T: 18, nome: 'TESTE H' };
+  const c = cava({ forma: 'trecho', inicio: 200, comp: 200 });
+  assert.strictEqual(K.gerarKdt(peca, [c]), ler('TESTE-KDT-H-cava45-caminho-U-600x400.xml'));
+});
+
+test('cava inteira e nas outras bordas entram e saem fora da peça', () => {
+  const peca = { L: 700, W: 400, T: 18 };
+  const c = (o) => cava({ forma: 'inteira', sobra: 50, ...o });
+  assert.deepStrictEqual(K.pontosCava45(c({}), peca), [[-50, 380], [750, 380]]);
+  assert.deepStrictEqual(K.pontosCava45(c({ borda: 'cima' }), peca), [[-50, 20], [750, 20]]);
+  assert.deepStrictEqual(K.pontosCava45(c({ borda: 'direita' }), peca), [[20, -50], [20, 450]]);
+  assert.deepStrictEqual(K.pontosCava45(c({ borda: 'esquerda' }), peca), [[680, -50], [680, 450]]);
+  assert.deepStrictEqual(K.pontosCava45(c({ forma: 'canto', canto: 'oposto', comp: 200 }), peca), [[750, 380], [500, 380], [500, 450]]);
+  assert.strictEqual(K.validarCava45(c({ forma: 'trecho', inicio: 600, comp: 200 }), peca).length, 1);
+  assert.strictEqual(K.validarCava45(c({ prof: 20 }), peca).length, 1);
+});
+
+test('muxarabi gera o mesmo arquivo do teste A (centralizado, margens iguais)', () => {
+  const peca = { L: 2000, W: 600, T: 15, nome: 'TESTE A' };
+  const m = { tipo: 'muxarabi', lado: 50, passo: 100, margem: 50, fresa: 6, angulo: 0 };
+  const g = K.gradeMuxarabi(m, peca);
+  assert.strictEqual(g.quadrados.length, 95);
+  assert.strictEqual(g.margemX, 75); assert.strictEqual(g.margemY, 75);
+  assert.deepStrictEqual(K.validarMuxarabi(m, peca), []);
+  assert.strictEqual(K.gerarKdt(peca, [m]), ler('TESTE-KDT-A-muxarabi-2000x600-centralizado.xml'));
+});
+
+test('nome da peça é escapado no XML', () => {
+  assert.ok(K.gerarKdt({ L: 100, W: 100, T: 15, nome: 'A&B <1>' }, []).includes('<PanelName>A&amp;B &lt;1&gt;</PanelName>'));
+});

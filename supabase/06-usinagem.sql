@@ -1,0 +1,12 @@
+-- Atualização 6 (11/12/2026): padrões da tela de usinagem (furadeira Giben Flexdrill / WS_Drill).
+-- O ADM muda esses valores em ADM → Usinagem; o operador recebe já preenchido e pode mudar na peça.
+-- Cole no SQL Editor do Supabase e clique em "Run". Pode rodar de novo sem problema.
+insert into public.config (chave, valor) values
+  ('usin_cava_dist', 20),    -- cava 45°: distância do centro da fresa até a borda da peça (mm)
+  ('usin_cava_prof', 10),    -- cava 45°: profundidade (mm)
+  ('usin_cava_sobra', 50),   -- cava 45°: quanto a fresa entra/sai fora da peça (mm)
+  ('usin_mux_lado', 50),     -- muxarabi: lado do quadrado (mm)
+  ('usin_mux_passo', 100),   -- muxarabi: distância de um quadrado ao próximo, centro a centro (mm)
+  ('usin_mux_margem', 50),   -- muxarabi: margem mínima até a borda da peça (mm)
+  ('usin_mux_fresa', 6)      -- muxarabi: diâmetro da fresa que recorta os quadrados (mm)
+on conflict (chave) do nothing;
