@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usinagem · Flexdrill</title>
-  <link rel="stylesheet" href="estilo.css?v=202612111749">
+  <link rel="stylesheet" href="estilo.css?v=202612111827">
   <style>
     .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
     .lado-esq { display: flex; flex-direction: column; gap: 16px; }
@@ -31,6 +31,11 @@
     .acoes { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
     .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto); margin: 4px 0 10px; font-weight: 400; }
     .check input { width: 18px; height: 18px; }
+    .entrada { max-width: 420px; margin: 60px auto; }
+    .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+    #vCodigo { font-size: 24px; letter-spacing: 6px; text-align: center; }
+    .maquina { font-size: 14px; color: var(--texto2); display: flex; gap: 6px; align-items: center; }
+    .maquina strong { color: var(--texto); }
     .oposto { border-top: 1px solid var(--borda); margin-top: 14px; padding-top: 12px; }
     .oposto .check { margin: 2px 0 4px; }
     @media (max-width: 900px) {
@@ -47,12 +52,26 @@
       Usinagem · Flexdrill (WS_Drill)
     </h1>
     <div style="display:flex; gap:18px; align-items:center">
-      <a href="./">Plano de corte</a>
+      <span class="maquina oculto" id="maquina">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <strong id="maquinaNome"></strong> · <a href="#" id="trocarMaquina">trocar</a>
+      </span>
       <a href="admin/">Área do ADM</a>
     </div>
   </header>
   <main>
-    <div class="layout">
+    <!-- Só um computador vinculado a uma furadeira (ADM → Máquinas) usa esta tela -->
+    <form id="vinculo" class="card entrada oculto" autocomplete="off" novalidate>
+      <h2>Vincular este computador</h2>
+      <p class="dica" style="margin-top:0">A tela de usinagem é só para o computador da furadeira. Digite o código de 6 números que o ADM passou. Só é preciso fazer isso uma vez.</p>
+      <div class="campo"><label for="vCodigo">Código da máquina</label><input id="vCodigo" inputmode="numeric" maxlength="6" placeholder="000000"></div>
+      <button class="primario" style="width:100%">Vincular</button>
+      <div class="erro" id="vErro"></div>
+      <p style="text-align:center; margin:14px 0 0" class="oculto" id="vCancelarBox"><a href="#" id="vCancelar" style="color:var(--primaria); font-size:14px">Cancelar</a></p>
+    </form>
+    <div class="vazio" id="conferindo">Conferindo este computador…</div>
+
+    <div class="layout oculto" id="layout">
       <div class="lado-esq">
         <form class="card" id="formPeca" autocomplete="off" novalidate>
           <h2 class="secao">Peça</h2>
@@ -97,9 +116,9 @@
     </div>
   </main>
   <script src="vendor/supabase.js"></script>
-  <script src="js/util.js?v=202612111749"></script>
-  <script src="js/banco.js?v=202612111749"></script>
-  <script src="js/arquivoKdt.js?v=202612111749"></script>
-  <script src="usinagem.js?v=202612111749"></script>
+  <script src="js/util.js?v=202612111827"></script>
+  <script src="js/banco.js?v=202612111827"></script>
+  <script src="js/arquivoKdt.js?v=202612111827"></script>
+  <script src="usinagem.js?v=202612111827"></script>
 </body>
 </html>

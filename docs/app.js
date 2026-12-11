@@ -13,6 +13,8 @@ let maquina = null;
 try { maquina = JSON.parse(localStorage.getItem(CHAVE_MAQUINA) || 'null'); } catch { maquina = null; }
 
 function mostrarApp() {
+  // computador da furadeira: abre direto a tela de usinagem
+  if (maquina && maquina.marca === 'flexdrill') { location.replace('usinagem.html'); return; }
   $('vinculo').classList.add('oculto');
   $('layout').classList.remove('oculto');
   $('maquina').classList.remove('oculto');

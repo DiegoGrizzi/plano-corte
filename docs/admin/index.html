@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612111749">
+  <link rel="stylesheet" href="../estilo.css?v=202612111827">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -73,7 +73,7 @@
       <nav class="menu">
         <button data-aba="medidas" class="ativo">Medidas</button>
         <button data-aba="historico">Histórico</button>
-        <button data-aba="seccionadoras">Seccionadoras</button>
+        <button data-aba="seccionadoras">Máquinas</button>
         <button data-aba="config">Serra e refilo</button>
         <button data-aba="usinagem">Usinagem</button>
         <button data-aba="conta">Conta</button>
@@ -132,20 +132,21 @@
       </section>
 
       <section class="card oculto" id="aba-seccionadoras">
-        <h2 class="secao">Seccionadoras</h2>
+        <h2 class="secao">Máquinas</h2>
         <form id="formSec" class="linha-form" novalidate>
           <div class="campo" style="width:260px"><label for="sNome">Nome</label><input id="sNome" maxlength="60" placeholder="Seccionadora 1"></div>
-          <div class="campo" style="width:200px"><label for="sMarca">Marca</label><select id="sMarca"><option value="nanxing">Nanxing (.CUT)</option><option value="scm">SCM (.cutplanning)</option></select></div>
+          <div class="campo" style="width:260px"><label for="sMarca">Máquina</label><select id="sMarca"><option value="nanxing">Seccionadora Nanxing (.CUT)</option><option value="scm">Seccionadora SCM (.cutplanning)</option><option value="flexdrill">Furadeira Giben Flexdrill (usinagem)</option></select></div>
           <button class="primario">Adicionar</button>
         </form>
         <div class="erro" id="secErro" style="margin:-8px 0 14px"></div>
         <table>
-          <thead><tr><th>Nome</th><th style="width:200px">Marca</th><th>Código</th><th style="width:80px">Ativa</th><th style="width:270px"></th></tr></thead>
+          <thead><tr><th>Nome</th><th style="width:240px">Máquina</th><th>Código</th><th style="width:80px">Ativa</th><th style="width:270px"></th></tr></thead>
           <tbody id="secLista"></tbody>
         </table>
-        <p class="dica">Em cada computador, abra a tela do operador e digite o código da seccionadora uma vez. Os planos baixados naquele computador entram no histórico com o nome dela.
-        "Novo código" desliga todos os computadores ligados àquela seccionadora: eles pedem o código de novo. Desativar faz o mesmo até ela ser ativada de novo.
-        A <b>marca</b> define o arquivo que o computador baixa (Nanxing: .CUT; SCM: .cutplanning) e qual serra e refilo o plano usa.</p>
+        <p class="dica">Em cada computador, abra o site e digite o código da máquina uma vez. Os planos baixados num computador de seccionadora entram no histórico com o nome dela.
+        "Novo código" desliga todos os computadores ligados àquela máquina: eles pedem o código de novo. Desativar faz o mesmo até ela ser ativada de novo.
+        O <b>tipo de máquina</b> define a tela que o computador abre: seccionadora Nanxing (plano de corte, arquivo .CUT), seccionadora SCM (plano de corte, .cutplanning)
+        ou <b>furadeira Flexdrill</b> (tela de usinagem, arquivo .xml do WS_Drill). Só um computador vinculado a uma furadeira ativa abre a tela de usinagem.</p>
       </section>
 
       <section class="card oculto" id="aba-config">
@@ -283,10 +284,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612111749"></script>
-  <script src="../js/banco.js?v=202612111749"></script>
-  <script src="../js/relatorios.js?v=202612111749"></script>
-  <script src="../desenho.js?v=202612111749"></script>
-  <script src="admin.js?v=202612111749"></script>
+  <script src="../js/util.js?v=202612111827"></script>
+  <script src="../js/banco.js?v=202612111827"></script>
+  <script src="../js/relatorios.js?v=202612111827"></script>
+  <script src="../desenho.js?v=202612111827"></script>
+  <script src="admin.js?v=202612111827"></script>
 </body>
 </html>

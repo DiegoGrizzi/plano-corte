@@ -198,7 +198,8 @@ $('formMedida').addEventListener('submit', async (ev) => {
   }, 'mErro');
 });
 
-// ---------- Seccionadoras ----------
+// ---------- Máquinas (seccionadoras e furadeira) ----------
+const NOMES_MAQUINA = { nanxing: 'Seccionadora Nanxing (.CUT)', scm: 'Seccionadora SCM (.cutplanning)', flexdrill: 'Furadeira Flexdrill (usinagem)' };
 let seccionadoras = [];
 let editandoSec = null;
 
@@ -213,7 +214,7 @@ async function carregarSeccionadoras() {
     </tr>` : `
     <tr data-id="${s.id}" class="${s.ativa ? '' : 'inativa'}">
       <td>${esc(s.nome)}</td>
-      <td><select class="marca-sel" data-acao="marca" aria-label="Marca da seccionadora">${['nanxing', 'scm'].map(m => `<option value="${m}" ${(s.marca || 'nanxing') === m ? 'selected' : ''}>${m === 'scm' ? 'SCM (.cutplanning)' : 'Nanxing (.CUT)'}</option>`).join('')}</select></td>
+      <td><select class="marca-sel" data-acao="marca" aria-label="Tipo de máquina">${Object.entries(NOMES_MAQUINA).map(([m, n]) => `<option value="${m}" ${(s.marca || 'nanxing') === m ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
       <td><strong style="font-size:17px; letter-spacing:3px; font-variant-numeric:tabular-nums">${esc(s.codigo)}</strong></td>
       <td><button class="chave ${s.ativa ? 'on' : ''}" data-acao="ativa" aria-label="${s.ativa ? 'Desativar' : 'Ativar'} seccionadora"></button></td>
       <td><div class="acoes"><button class="pequeno" data-acao="editar">Renomear</button><button class="pequeno" data-acao="codigo">Novo código</button><button class="pequeno perigo" data-acao="excluir">Excluir</button></div></td>
@@ -234,8 +235,8 @@ $('secLista').addEventListener('change', async (ev) => {
   const id = Number(sel.closest('tr').dataset.id);
   const s = seccionadoras.find(x => x.id === id);
   $('secErro').textContent = '';
-  const nomeMarca = sel.value === 'scm' ? 'SCM (.cutplanning)' : 'Nanxing (.CUT)';
-  if (!confirm(`Trocar a marca de "${s.nome}" para ${nomeMarca}? Os computadores ligados a ela passam a baixar esse arquivo.`)) { sel.value = s.marca || 'nanxing'; return; }
+  const nomeMarca = NOMES_MAQUINA[sel.value];
+  if (!confirm(`Trocar "${s.nome}" para ${nomeMarca}? Os computadores ligados a ela passam a abrir a tela dessa máquina.`)) { sel.value = s.marca || 'nanxing'; return; }
   await tentar(() => Banco.atualizarSeccionadora(id, { marca: sel.value }), 'secErro');
   carregarSeccionadoras();
 });
@@ -330,7 +331,7 @@ async function preencherEspessurasHist() {
 async function preencherSeccionadorasHist() {
   const lista = (await tentar(() => Banco.listarSeccionadoras(), 'hErro')) || [];
   const sel = $('hSec'), atual = sel.value;
-  sel.innerHTML = '<option value="">Todas</option>' + lista.map(s => `<option value="${s.id}">${esc(s.nome)}</option>`).join('');
+  sel.innerHTML = '<option value="">Todas</option>' + lista.filter(s => s.marca !== 'flexdrill').map(s => `<option value="${s.id}">${esc(s.nome)}</option>`).join('');
   if (lista.some(s => String(s.id) === atual)) sel.value = atual;
 }
 

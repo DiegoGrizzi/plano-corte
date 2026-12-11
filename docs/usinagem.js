@@ -543,3 +543,58 @@ $('btnBaixar').onclick = () => {
 };
 
 atualizar();
+
+// ---------- Computador da furadeira (mesmo vínculo por código da seccionadora, ADM → Máquinas) ----------
+const CHAVE_MAQUINA = 'plano-corte:seccionadora';
+let maquina = null;
+try { maquina = JSON.parse(localStorage.getItem(CHAVE_MAQUINA) || 'null'); } catch { maquina = null; }
+
+function mostrarUsinagem() {
+  $('conferindo').classList.add('oculto');
+  $('vinculo').classList.add('oculto');
+  $('layout').classList.remove('oculto');
+  $('maquina').classList.remove('oculto');
+  $('maquinaNome').textContent = maquina.nome;
+}
+function mostrarVinculoUsin(msg = '') {
+  $('conferindo').classList.add('oculto');
+  $('layout').classList.add('oculto');
+  $('maquina').classList.add('oculto');
+  $('vinculo').classList.remove('oculto');
+  $('vCancelarBox').classList.toggle('oculto', !(maquina && maquina.marca === 'flexdrill'));
+  $('vErro').textContent = msg; $('vCodigo').value = ''; $('vCodigo').focus();
+}
+// computador de seccionadora não usa esta tela: volta para o plano de corte
+const irParaPlano = () => location.replace('./');
+
+(async function conferirMaquina() {
+  if (!maquina || !maquina.codigo) return mostrarVinculoUsin();
+  try {
+    const s = await Banco.seccionadoraPorCodigo(maquina.codigo);
+    if (!s) { localStorage.removeItem(CHAVE_MAQUINA); maquina = null; return mostrarVinculoUsin('O código deste computador não vale mais (o ADM trocou o código ou desativou a máquina). Digite o código atual.'); }
+    maquina = { codigo: maquina.codigo, nome: s.nome, marca: s.marca };
+    localStorage.setItem(CHAVE_MAQUINA, JSON.stringify(maquina));
+  } catch { /* sem internet: segue com o que está guardado */ }
+  if (maquina.marca !== 'flexdrill') return irParaPlano();
+  mostrarUsinagem();
+})();
+
+$('vinculo').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('vErro').textContent = '';
+  const codigo = $('vCodigo').value.replace(/\D/g, '');
+  if (codigo.length !== 6) { $('vErro').textContent = 'O código tem 6 números.'; return; }
+  const btn = ev.target.querySelector('button'); btn.disabled = true;
+  try {
+    const s = await Banco.seccionadoraPorCodigo(codigo);
+    if (!s) { $('vErro').textContent = 'Código não encontrado ou máquina desativada. Confira com o ADM.'; return; }
+    maquina = { codigo, nome: s.nome, marca: s.marca };
+    localStorage.setItem(CHAVE_MAQUINA, JSON.stringify(maquina));
+    if (s.marca !== 'flexdrill') return irParaPlano();
+    mostrarUsinagem();
+  } catch (e) { $('vErro').textContent = e.message; }
+  finally { btn.disabled = false; }
+});
+$('trocarMaquina').addEventListener('click', (ev) => { ev.preventDefault(); mostrarVinculoUsin(); });
+$('vCancelar').addEventListener('click', (ev) => { ev.preventDefault(); if (maquina && maquina.marca === 'flexdrill') mostrarUsinagem(); });
+
