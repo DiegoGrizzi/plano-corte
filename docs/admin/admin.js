@@ -300,7 +300,32 @@ const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', 
   uDobDiam: 'usin_dob_diam', uDobProf: 'usin_dob_prof', uDobRecuo: 'usin_dob_recuo', uDobCanto: 'usin_dob_canto',
   uDobFixDiam: 'usin_dob_fix_diam', uDobFixProf: 'usin_dob_fix_prof', uDobFixEntre: 'usin_dob_fix_entre', uDobFixRecuo: 'usin_dob_fix_recuo',
   uPuxDiam: 'usin_pux_diam', uPuxProf: 'usin_pux_prof', uPuxEntre: 'usin_pux_entre' };
+// Espessuras que a furadeira usina (o operador escolhe num botão)
+const fmtEsp = (n) => String(n).replace('.', ',');
+async function carregarEspUsin() {
+  $('espUsinErro').textContent = '';
+  const lista = await tentar(() => Banco.espessurasUsinagem(), 'espUsinErro');
+  if (!lista) return;
+  $('espUsinLista').innerHTML = lista.length
+    ? lista.map(e => `<span class="chip" data-id="${e.id}">${fmtEsp(e.espessura)} mm<button type="button" title="Remover ${fmtEsp(e.espessura)} mm" aria-label="Remover ${fmtEsp(e.espessura)} mm">×</button></span>`).join('')
+    : '<span class="dica">Nenhuma espessura cadastrada: o operador não consegue usinar.</span>';
+}
+$('formEspUsin').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('espUsinErro').textContent = '';
+  const n = Number($('espUsinNova').value.trim().replace(',', '.'));
+  if (!(n >= 15 && n <= 100)) { $('espUsinErro').textContent = 'A espessura tem que ser de 15 a 100 mm (a máquina não usina abaixo de 15).'; return; }
+  await tentar(async () => { await Banco.criarEspessuraUsinagem(n); $('espUsinNova').value = ''; await carregarEspUsin(); }, 'espUsinErro');
+});
+$('espUsinLista').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('.chip button'); if (!b) return;
+  const chip = b.closest('.chip');
+  if (!confirm(`Remover a espessura ${chip.firstChild.textContent.trim()}? O operador deixa de ver essa opção.`)) return;
+  await tentar(async () => { await Banco.excluirEspessuraUsinagem(Number(chip.dataset.id)); await carregarEspUsin(); }, 'espUsinErro');
+});
+
 async function carregarUsinagem() {
+  carregarEspUsin();
   $('uErro').textContent = ''; $('uOk').textContent = '';
   const c = await tentar(() => Banco.configUsinagem(), 'uErro');
   if (!c) return;

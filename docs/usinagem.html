@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usinagem · Flexdrill</title>
-  <link rel="stylesheet" href="estilo.css?v=202612111953">
+  <link rel="stylesheet" href="estilo.css?v=202612112002">
   <style>
     .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
     .lado-esq { display: flex; flex-direction: column; gap: 16px; }
@@ -84,11 +84,12 @@
       <div class="lado-esq">
         <form class="card" id="formPeca" autocomplete="off" novalidate>
           <h2 class="secao">Peça</h2>
-          <div class="tres">
+          <div class="duas">
             <div class="campo"><label for="pL">Comprimento</label><input id="pL" inputmode="decimal" placeholder="700"></div>
             <div class="campo"><label for="pW">Largura</label><input id="pW" inputmode="decimal" placeholder="400"></div>
-            <div class="campo"><label for="pT">Espessura</label><input id="pT" inputmode="decimal" placeholder="18"></div>
           </div>
+          <!-- espessura: só as que o ADM cadastrou (ADM → Usinagem), num botão -->
+          <div class="campo"><label>Espessura</label><div id="pEsp" class="dica">Carregando espessuras…</div><input type="hidden" id="pT"></div>
           <div class="erro oculto" id="pErro" role="alert" style="margin:-6px 0 12px"></div>
           <div class="campo" style="margin-bottom:0"><label for="pNome">Nome da peça <span class="dica">(opcional)</span></label><input id="pNome" maxlength="60" placeholder="Ex.: PORTA COZINHA"></div>
         </form>
@@ -111,7 +112,7 @@
       </div>
 
       <section class="card lado-dir">
-        <div class="vazio" id="vazio">Informe a medida da peça para começar.</div>
+        <div class="vazio" id="vazio">Informe comprimento e largura da peça e escolha a espessura para começar.</div>
         <div id="area" class="oculto">
           <div class="desenho-wrap" id="desenho"></div>
           <p class="dica" style="margin:8px 0 0">Como no WS_Drill: origem no canto de cima à direita. Arraste com o mouse para mudar o lugar, ou <b>clique 2 vezes</b> num furo, dobradiça ou bloco para digitar a medida.</p>
@@ -143,9 +144,9 @@
     </form>
   </dialog>
   <script src="vendor/supabase.js"></script>
-  <script src="js/util.js?v=202612111953"></script>
-  <script src="js/banco.js?v=202612111953"></script>
-  <script src="js/arquivoKdt.js?v=202612111953"></script>
-  <script src="usinagem.js?v=202612111953"></script>
+  <script src="js/util.js?v=202612112002"></script>
+  <script src="js/banco.js?v=202612112002"></script>
+  <script src="js/arquivoKdt.js?v=202612112002"></script>
+  <script src="usinagem.js?v=202612112002"></script>
 </body>
 </html>

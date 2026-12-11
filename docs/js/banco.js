@@ -114,6 +114,22 @@
       }
     },
 
+    // Espessuras que a furadeira usina (ADM cadastra; o operador escolhe num botão)
+    async espessurasUsinagem() {
+      const { data, error } = await sb.from('espessuras_usinagem').select('id,espessura').order('espessura');
+      falha(error, 'Não foi possível carregar as espessuras.');
+      return data.map(e => ({ id: e.id, espessura: Number(e.espessura) }));
+    },
+    async criarEspessuraUsinagem(espessura) {
+      const { error } = await sb.from('espessuras_usinagem').insert({ espessura });
+      if (error && error.code === '23505') throw new Error(`A espessura ${espessura} mm já está cadastrada.`);
+      falha(error, 'Não foi possível cadastrar a espessura.');
+    },
+    async excluirEspessuraUsinagem(id) {
+      const { error } = await sb.from('espessuras_usinagem').delete().eq('id', id);
+      falha(error, 'Não foi possível excluir a espessura.');
+    },
+
     async salvarConfigUsinagem(valores) {
       for (const [chave, valor] of Object.entries(valores)) {
         const { data, error } = await sb.from('config').update({ valor }).eq('chave', chave).select('chave');

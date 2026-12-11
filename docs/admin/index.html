@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612111953">
+  <link rel="stylesheet" href="../estilo.css?v=202612112002">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -14,6 +14,9 @@
     nav.menu button.ativo { background: var(--card); color: var(--texto); border: 1px solid var(--borda); }
     .linha-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
     .linha-form .campo { margin: 0; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border: 1px solid var(--borda-forte); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; }
+    .chip button { height: 24px; width: 24px; padding: 0; border-radius: 50%; border: none; background: var(--perigo-claro); color: var(--perigo); font-size: 15px; line-height: 1; }
     h2.secao { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
     .acoes { display: flex; gap: 6px; justify-content: flex-end; }
     .chave { position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--borda-forte); border: none; padding: 0; cursor: pointer; }
@@ -177,6 +180,15 @@
       <section class="card oculto" id="aba-usinagem">
         <h2 class="secao">Usinagem · padrões da tela do operador (Flexdrill / WS_Drill)</h2>
         <p class="dica" style="margin-top:0">Esses valores valem para todas as peças da <a href="../usinagem.html">tela de usinagem</a>. O operador não vê nem muda: ele só escolhe posição, quantidade, borda e formato.</p>
+        <h3 style="margin:18px 0 6px; font-size:15px">Espessuras que a furadeira usina</h3>
+        <p class="dica" style="margin:0 0 10px">O operador escolhe uma destas num botão (não digita). A máquina não usina abaixo de 15 mm.</p>
+        <div class="chips" id="espUsinLista"></div>
+        <form id="formEspUsin" class="linha-form" novalidate>
+          <div class="campo" style="width:160px"><label for="espUsinNova">Nova espessura (mm)</label><input id="espUsinNova" inputmode="decimal" placeholder="18"></div>
+          <button class="primario">Adicionar</button>
+        </form>
+        <div class="erro" id="espUsinErro" style="margin:-8px 0 18px"></div>
+
         <form id="formUsin" class="marcas-config" novalidate>
           <div class="form-config">
             <h3>Cava 45° <span class="dica">(FRESA SUPERIOR 45, Ø 44,5)</span></h3>
@@ -305,10 +317,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612111953"></script>
-  <script src="../js/banco.js?v=202612111953"></script>
-  <script src="../js/relatorios.js?v=202612111953"></script>
-  <script src="../desenho.js?v=202612111953"></script>
-  <script src="admin.js?v=202612111953"></script>
+  <script src="../js/util.js?v=202612112002"></script>
+  <script src="../js/banco.js?v=202612112002"></script>
+  <script src="../js/relatorios.js?v=202612112002"></script>
+  <script src="../desenho.js?v=202612112002"></script>
+  <script src="admin.js?v=202612112002"></script>
 </body>
 </html>

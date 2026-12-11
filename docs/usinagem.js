@@ -252,6 +252,26 @@ $('editor').addEventListener('input', (ev) => {
 });
 $('editor').addEventListener('submit', (ev) => ev.preventDefault());
 $('formPeca').addEventListener('input', () => { desenharEditor(); atualizar(); });
+
+// Espessura: o operador escolhe entre as que o ADM cadastrou (não digita)
+async function carregarEspessuras() {
+  let lista = [];
+  try { lista = (await Banco.espessurasUsinagem()).map(e => e.espessura).filter(n => n >= K.ESPESSURA_MIN); }
+  catch { $('pEsp').innerHTML = '<span class="erro" style="display:block;margin:0">Não foi possível carregar as espessuras. Confira a internet e recarregue a página.</span>'; return; }
+  if (!lista.length) { $('pEsp').innerHTML = '<span class="erro" style="display:block;margin:0">O ADM ainda não cadastrou as espessuras da furadeira (ADM → Usinagem).</span>'; return; }
+  const desenharBotoes = () => {
+    $('pEsp').className = '';
+    $('pEsp').innerHTML = segmentos('esp', Object.fromEntries(lista.map(n => [n, `${String(n).replace('.', ',')} mm`])), $('pT').value);
+    $('pEsp').querySelectorAll('button').forEach(b => b.onclick = () => {
+      $('pT').value = b.dataset.v; desenharBotoes();
+      $('formPeca').dispatchEvent(new Event('input'));
+    });
+  };
+  if (lista.length === 1) $('pT').value = String(lista[0]);
+  desenharBotoes();
+  if (lista.length === 1) $('formPeca').dispatchEvent(new Event('input'));
+}
+carregarEspessuras();
 $('formPeca').addEventListener('submit', (ev) => ev.preventDefault());
 
 // ---------- Desenho (igual ao WS_Drill: origem em cima à direita, X para a esquerda, Y para baixo) ----------
@@ -260,7 +280,7 @@ let svgAtual = null;
 
 function problemas(p) {
   const e = [];
-  if (!pecaOk(p)) return ['Informe comprimento, largura e espessura da peça (em mm).'];
+  if (!pecaOk(p)) return ['Informe comprimento e largura da peça (em mm) e escolha a espessura.'];
   if (p.T < K.ESPESSURA_MIN) return ['espessura']; // o aviso aparece no card da peça, junto do campo
   usinagens.forEach((u, i) => {
     const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
