@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usinagem · Flexdrill</title>
-  <link rel="stylesheet" href="estilo.css?v=202612111741">
+  <link rel="stylesheet" href="estilo.css?v=202612111749">
   <style>
     .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
     .lado-esq { display: flex; flex-direction: column; gap: 16px; }
@@ -24,13 +24,20 @@
     .segmentos button:last-child { border-radius: 0 var(--raio) var(--raio) 0; }
     .segmentos button.ativo { background: var(--primaria); color: #fff; border-color: var(--primaria); position: relative; }
     .desenho-wrap { background: var(--bg); border-radius: var(--raio); padding: 12px; }
-    #desenho svg { width: 100%; height: auto; max-height: 68vh; display: block; touch-action: none; user-select: none; }
+    #desenho svg { width: 100%; height: auto; max-height: calc(100vh - 210px); display: block; touch-action: none; user-select: none; }
+    /* o desenho fica parado na tela enquanto o operador rola e edita os campos */
+    .lado-dir { position: sticky; top: 12px; }
+    .lado-dir .desenho-wrap { padding: 8px; }
     .acoes { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
     .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto); margin: 4px 0 10px; font-weight: 400; }
     .check input { width: 18px; height: 18px; }
     .oposto { border-top: 1px solid var(--borda); margin-top: 14px; padding-top: 12px; }
     .oposto .check { margin: 2px 0 4px; }
-    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .lado-dir { order: -1; top: 0; z-index: 5; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+      #desenho svg { max-height: 38vh; }
+    }
   </style>
 </head>
 <body>
@@ -72,7 +79,7 @@
         <form class="card oculto" id="editor" autocomplete="off" novalidate></form>
       </div>
 
-      <section class="card">
+      <section class="card lado-dir">
         <div class="vazio" id="vazio">Informe a medida da peça para começar.</div>
         <div id="area" class="oculto">
           <div class="desenho-wrap" id="desenho"></div>
@@ -90,9 +97,9 @@
     </div>
   </main>
   <script src="vendor/supabase.js"></script>
-  <script src="js/util.js?v=202612111741"></script>
-  <script src="js/banco.js?v=202612111741"></script>
-  <script src="js/arquivoKdt.js?v=202612111741"></script>
-  <script src="usinagem.js?v=202612111741"></script>
+  <script src="js/util.js?v=202612111749"></script>
+  <script src="js/banco.js?v=202612111749"></script>
+  <script src="js/arquivoKdt.js?v=202612111749"></script>
+  <script src="usinagem.js?v=202612111749"></script>
 </body>
 </html>

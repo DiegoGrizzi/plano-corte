@@ -286,6 +286,8 @@ function desenhar(p) {
   el('text', { x: L - a - fs * 0.2, y: -fs * 0.2, 'font-size': fs * 0.7, 'text-anchor': 'end', fill: '#c0392b' }, svg, 'X+');
   el('text', { x: L + fs * 0.2, y: a + fs * 0.7, 'font-size': fs * 0.7, fill: '#2a4fbf' }, svg, 'Y+');
 
+  let depois = null;
+  const C = fazCotas(el, fs, tr, L, W);
   usinagens.forEach((u, i) => {
     const ativo = i === sel;
     const g = el('g', { 'data-i': i });
@@ -301,8 +303,8 @@ function desenhar(p) {
       }
       if (u.modo === 'bloco') {
         g.style.cursor = 'grab'; g.addEventListener('pointerdown', (ev) => arrastarBloco(ev, i));
-        if (ativo) cotasBloco(K.gradeMuxarabi(u, p), p, el, fs, tr);
       }
+      if (ativo) depois = () => cotasBloco(K.gradeMuxarabi(u, p), p, C);
       else g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
       return;
     }
@@ -321,12 +323,7 @@ function desenhar(p) {
         alvo.style.cursor = 'grab';
         alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
       }
-      if (ativo) {
-        const [X, Y] = K.pontosTopo(u, p)[0];
-        const fora = fs * 0.9;
-        const [tx, ty] = { baixo: [sx(X), W + fora + fs * 0.3], cima: [sx(X), -fora * 0.5], direita: [L + fora, Y + fs * 0.3], esquerda: [-fora, Y + fs * 0.3] }[u.borda];
-        el('text', { x: tx, y: ty, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': u.borda === 'direita' ? 'start' : u.borda === 'esquerda' ? 'end' : 'middle', fill: '#8e2a1f' }, g, mm(u.pos));
-      }
+      if (ativo) depois = () => cotasTopo(u, p, C);
       return;
     }
     if (u.tipo === 'furos') {
@@ -342,8 +339,7 @@ function desenhar(p) {
         alvo.style.cursor = 'grab';
         alvo.addEventListener('pointerdown', (ev) => arrastarFuro(ev, i));
       }
-      if (ativo) el('text', { x: sx(u.x), y: u.y - Math.max(r, fs * 0.6) - fs * 0.3, 'font-size': fs * 0.8, 'font-weight': 600, 'text-anchor': 'middle', fill: '#8e2a1f',
-        'paint-order': 'stroke', stroke: 'var(--chapa)', 'stroke-width': tr * 4 }, g, `${mm(u.x)} × ${mm(u.y)}`);
+      if (ativo) depois = () => cotasFuro(u, p, C);
       return;
     }
     if (K.validarCava45(u, p).length) return;
@@ -359,56 +355,100 @@ function desenhar(p) {
     el('polyline', { ...banda, stroke: ativo ? 'rgba(46,160,67,.25)' : 'rgba(80,80,80,.18)' }, g);
     el('polyline', { ...banda, stroke: ativo ? '#2ea043' : '#7d8590', 'clip-path': 'url(#clipPeca)' }, g);
     el('polyline', { points: pts, fill: 'none', stroke: '#1d1d1b', 'stroke-width': tr, 'stroke-dasharray': `${tr * 5} ${tr * 3}` }, g);
-    if (ativo && u.forma !== 'inteira') cotaCava(u, p, el, fs, tr, sx);
+    if (ativo) depois = () => cotasCava(u, p, C);
     const alvo = el('polyline', { ...banda, stroke: 'transparent', 'pointer-events': 'stroke' }, g);
     alvo.style.cursor = u.forma === 'inteira' ? 'pointer' : 'grab';
     alvo.addEventListener('pointerdown', (ev) => iniciarArraste(ev, i));
   });
+  if (depois) depois(); // cotas da usinagem escolhida, por cima de tudo
   $('desenho').innerHTML = '';
   $('desenho').appendChild(svg);
   svgAtual = svg;
 }
 
-// Cotas do bloco de muxarabi: distância até as 4 bordas e o tamanho do bloco
-function cotasBloco(g, p, el, fs, tr) {
+// ---------- Cotas (medidas no desenho) ----------
+// Tudo em coordenadas da tela (x = L − X). h = cota horizontal, v = cota vertical; o texto é a medida em mm.
+function fazCotas(el, fs, tr, L, W) {
+  const cor = '#1f4e79', t = fs * 0.72, k = fs * 0.22;
+  const ln = (x1, y1, x2, y2) => el('line', { x1, y1, x2, y2, stroke: cor, 'stroke-width': tr * 0.8, 'pointer-events': 'none' });
+  const txt = (x, y, s, rot) => el('text', { x, y, 'font-size': t, 'font-weight': 600, 'text-anchor': 'middle', fill: cor, 'paint-order': 'stroke', stroke: 'var(--chapa)',
+    'stroke-width': tr * 4, 'pointer-events': 'none', transform: rot ? `rotate(-90 ${x} ${y})` : '' }, undefined, s);
+  return {
+    L, W, t,
+    h(xa, xb, y, valor, embaixo = false) {
+      if (Math.abs(xb - xa) < 0.5) return;
+      ln(xa, y, xb, y); ln(xa, y - k, xa, y + k); ln(xb, y - k, xb, y + k);
+      txt((xa + xb) / 2, embaixo ? y + t * 1.05 : y - t * 0.35, mm(valor));
+    },
+    v(ya, yb, x, valor, direita = false) {
+      if (Math.abs(yb - ya) < 0.5) return;
+      ln(x, ya, x, yb); ln(x - k, ya, x + k, ya); ln(x - k, yb, x + k, yb);
+      txt(direita ? x + t * 1.05 : x - t * 0.35, (ya + yb) / 2, mm(valor), true);
+    },
+    texto: txt,
+  };
+}
+
+// Muxarabi: distância do bloco (ou da grade) até as 4 bordas e o tamanho
+function cotasBloco(g, p, C) {
   const { L, W } = p;
   const esq = g.sobraX[1], dir = L - g.sobraX[0], cima = g.sobraY[0], baixo = W - g.sobraY[1]; // bloco na tela
   const meioX = (esq + dir) / 2, meioY = (cima + baixo) / 2;
-  const cor = '#1f4e79', t = fs * 0.75;
-  const linha = (x1, y1, x2, y2) => {
-    el('line', { x1, y1, x2, y2, stroke: cor, 'stroke-width': tr * 0.8, 'pointer-events': 'none' });
-    const h = y1 === y2, k = fs * 0.25; // tracinhos nas pontas
-    for (const [x, y] of [[x1, y1], [x2, y2]]) el('line', { ...(h ? { x1: x, y1: y - k, x2: x, y2: y + k } : { x1: x - k, y1: y, x2: x + k, y2: y }), stroke: cor, 'stroke-width': tr * 0.8, 'pointer-events': 'none' });
-  };
-  const texto = (x, y, s, rot) => el('text', { x, y, 'font-size': t, 'font-weight': 600, 'text-anchor': 'middle', fill: cor, 'paint-order': 'stroke', stroke: 'var(--chapa)', 'stroke-width': tr * 4,
-    'pointer-events': 'none', transform: rot ? `rotate(-90 ${x} ${y})` : '' }, undefined, s);
-  const n = (v) => mm(v);
-  if (g.sobraX[0] > 0.5) { linha(dir, meioY, L, meioY); texto((dir + L) / 2, meioY - t * 0.35, n(g.sobraX[0])); }
-  if (g.sobraX[1] > 0.5) { linha(0, meioY, esq, meioY); texto(esq / 2, meioY - t * 0.35, n(g.sobraX[1])); }
-  if (g.sobraY[0] > 0.5) { linha(meioX, 0, meioX, cima); texto(meioX - t * 0.35, cima / 2, n(g.sobraY[0]), true); }
-  if (g.sobraY[1] > 0.5) { linha(meioX, baixo, meioX, W); texto(meioX - t * 0.35, (baixo + W) / 2, n(g.sobraY[1]), true); }
-  // tamanho do bloco: embaixo da cota do lado com mais espaço (não cobre as cotas de cima/baixo)
+  C.h(dir, L, meioY, g.sobraX[0]); C.h(0, esq, meioY, g.sobraX[1]);
+  C.v(0, cima, meioX, g.sobraY[0]); C.v(baixo, W, meioX, g.sobraY[1]);
   const xTam = g.sobraX[1] >= g.sobraX[0] ? esq / 2 : (dir + L) / 2;
-  texto(xTam, meioY + t * 1.25, `bloco ${n(g.larguraX)} × ${n(g.larguraY)}`);
+  C.texto(xTam, meioY + C.t * 1.25, `bloco ${mm(g.larguraX)} × ${mm(g.larguraY)}`);
 }
 
-// Cota da cava escolhida: posição de início/fim ao longo da borda, medida a partir da origem
-function cotaCava(u, p, el, fs, tr, sx) {
+// Furo na face: do centro do primeiro furo até as 4 bordas, e a distância entre os furos
+function cotasFuro(u, p, C) {
+  const { L, W } = p;
+  const x = L - u.x, y = u.y, r = u.diam / 2;
+  C.h(x + r, L, y, u.x); C.h(0, x - r, y, L - u.x);
+  C.v(0, y - r, x, u.y); C.v(y + r, W, x, W - u.y);
+  if (u.qtd > 1) {
+    if (u.direcao === 'y') C.v(y, y + u.espaco, x, u.espaco, true);
+    else C.h(x - u.espaco, x, y, u.espaco, true);
+  }
+}
+
+// Furo de topo: posição ao longo da borda (dos dois cantos), por fora da peça
+function cotasTopo(u, p, C) {
+  const { L, W } = p;
+  const fora = C.t * 1.6, t = u.pos, d = u.espaco;
+  if (u.borda === 'direita' || u.borda === 'esquerda') {
+    const x = u.borda === 'direita' ? L + fora : -fora;
+    C.v(0, t, x, t, u.borda === 'direita'); C.v(t, W, x, W - t, u.borda === 'direita');
+  } else {
+    const y = u.borda === 'cima' ? -fora : W + fora;
+    C.h(L - t, L, y, t, u.borda === 'baixo'); C.h(0, L - t, y, L - t, u.borda === 'baixo');
+  }
+  if (u.qtd > 1) C.texto(...(u.borda === 'direita' || u.borda === 'esquerda' ? [u.borda === 'direita' ? L - u.prof - C.t : u.prof + C.t, t + d / 2] : [L - t - d / 2, u.borda === 'cima' ? u.prof + C.t : W - u.prof - C.t * 0.5]), `a cada ${mm(d)}`);
+}
+
+// Cava 45°: onde começa e termina ao longo da borda, e a distância da borda até o centro da fresa
+function cotasCava(u, p, C) {
+  const { L, W } = p;
   const len = compBorda(u, p);
-  let a, b;
-  if (u.forma === 'trecho') { a = u.inicio; b = u.inicio + u.comp; }
-  else if (u.canto === 'oposto') { a = len - u.comp; b = len; }
-  else { a = 0; b = u.comp; }
-  const txt = `${mm(a)} → ${mm(b)}`;
-  const off = u.dist + K.FRESA_CAVA45.diametro / 2 + fs * 1.1;
-  const meio = (a + b) / 2;
-  let x, y, rot = 0;
-  if (u.borda === 'baixo') { x = sx(meio); y = p.W - off; }
-  else if (u.borda === 'cima') { x = sx(meio); y = off + fs * 0.4; }
-  else if (u.borda === 'direita') { x = sx(off); y = meio; rot = -90; }
-  else { x = sx(p.L - off); y = meio; rot = -90; }
-  el('text', { x, y, 'font-size': fs * 0.9, 'font-weight': 600, 'text-anchor': 'middle', fill: '#1a5e2a', 'paint-order': 'stroke', stroke: 'var(--chapa)', 'stroke-width': tr * 4,
-    transform: rot ? `rotate(${rot} ${x} ${y})` : '' }, undefined, txt);
+  let marcas;
+  if (u.forma === 'trecho') marcas = [0, u.inicio, u.inicio + u.comp, len];
+  else if (u.forma === 'canto') marcas = u.canto === 'oposto' ? [0, len - u.comp, len] : [0, u.comp, len];
+  else marcas = [];
+  const dentro = u.dist + K.FRESA_CAVA45.diametro / 2 + C.t * 1.4; // linha das cotas: logo depois da cava, dentro da peça
+  for (let j = 0; j + 1 < marcas.length; j++) {
+    const a = marcas[j], b = marcas[j + 1];
+    if (u.borda === 'baixo') C.h(L - b, L - a, W - dentro, b - a);
+    else if (u.borda === 'cima') C.h(L - b, L - a, dentro, b - a, true);
+    else if (u.borda === 'direita') C.v(a, b, L - dentro, b - a);
+    else C.v(a, b, dentro, b - a, true);
+  }
+  // distância da borda até o centro da fresa
+  const faixa = u.forma === 'trecho' ? [u.inicio, u.inicio + u.comp] : u.forma === 'canto' ? (u.canto === 'oposto' ? [len - u.comp, len] : [0, u.comp]) : [0, len];
+  const ao = (faixa[0] + faixa[1]) / 2;
+  if (u.borda === 'baixo') C.v(W - u.dist, W, L - ao, u.dist, true);
+  else if (u.borda === 'cima') C.v(0, u.dist, L - ao, u.dist, true);
+  else if (u.borda === 'direita') C.h(L - u.dist, L, ao, u.dist, true);
+  else C.h(0, u.dist, ao, u.dist, true);
 }
 
 // ---------- Arrastar a cava com o mouse ----------
