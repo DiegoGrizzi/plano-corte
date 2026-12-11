@@ -173,7 +173,7 @@
   // Valores de fábrica da usinagem (iguais aos do supabase/06-usinagem.sql)
   window.Banco.PADROES_USINAGEM = {
     usin_cava_dist: 20, usin_cava_prof: 10, usin_cava_sobra: 50,
-    usin_mux_lado: 50, usin_mux_margem: 50, usin_mux_fresa: 6,
+    usin_mux_lado: 50, usin_mux_espaco: 20, usin_mux_margem: 50, usin_mux_fresa: 6,
     usin_furo_diam: 8, usin_furo_prof: 10, usin_topo_diam: 8, usin_topo_prof: 20,
   };
 

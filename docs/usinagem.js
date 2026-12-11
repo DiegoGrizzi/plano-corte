@@ -18,7 +18,7 @@ const nomeCanto = (c, qual) => horiz(c) ? (qual === 'origem' ? 'Direita' : 'Esqu
 const deOnde = (c) => horiz(c) ? 'a partir da direita' : 'a partir de cima';
 
 function descrever(u) {
-  if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados de ${mm(u.lado)}${u.angulo ? ' (losango)' : ''}`;
+  if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados de ${mm(u.lado)}${u.modo === 'bloco' ? ' juntos' : ' espalhados'}${u.angulo ? ' (losango)' : ''}`;
   if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo Ø${mm(u.diam)} ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
   if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} Ø${mm(u.diam)} em ${mm(u.x)} × ${mm(u.y)}`;
   const b = BORDAS[u.borda].toLowerCase();
@@ -44,13 +44,14 @@ function novaCava() {
   c.inicio = Math.round((len - c.comp) / 2);
   return c;
 }
-// Muxarabi: começa com uma sugestão de quantidade (quadrado + 1 quadrado de espaço); o operador digita quantos quer.
+// Muxarabi: começa como bloco junto e centralizado (5 × 5, ou menos se a peça for pequena); o operador digita quantos quer.
 function novoMux() {
   const p = peca();
-  const m = { id: proxId++, tipo: 'muxarabi', lado: cfg.usin_mux_lado, margem: cfg.usin_mux_margem, fresa: cfg.usin_mux_fresa, angulo: 0 };
-  const sugere = (tam) => Math.max(1, Math.floor((tam - 2 * m.margem + m.lado) / (2 * m.lado)));
-  m.colunas = pecaOk(p) ? sugere(p.L) : 5;
-  m.linhas = pecaOk(p) ? sugere(p.W) : 3;
+  const m = { id: proxId++, tipo: 'muxarabi', modo: 'bloco', lado: cfg.usin_mux_lado, espaco: cfg.usin_mux_espaco,
+    margem: cfg.usin_mux_margem, fresa: cfg.usin_mux_fresa, angulo: 0, dx: 0, dy: 0 };
+  const cabe = (tam) => Math.max(1, Math.min(5, Math.floor((tam - 2 * m.margem + m.espaco) / (m.lado + m.espaco))));
+  m.colunas = pecaOk(p) ? cabe(p.L) : 5;
+  m.linhas = pecaOk(p) ? cabe(p.W) : 5;
   return m;
 }
 function novoFuro() {
@@ -98,11 +99,17 @@ function desenharEditor() {
   ed.classList.toggle('oculto', !u);
   if (!u) return;
   if (u.tipo === 'muxarabi') {
+    const bloco = u.modo === 'bloco';
     ed.innerHTML = `<h2 class="secao">Muxarabi</h2>
+      <div class="campo"><label>Como distribuir</label>${segmentos('modo', { bloco: 'Juntos (bloco)', espalhar: 'Espalhados na peça' }, u.modo)}</div>
       <div class="duas">${campo('eCol', 'Quadrados no comprimento', u.colunas)}${campo('eLin', 'Quadrados na largura', u.linhas)}</div>
-      <div class="tres">${campo('eLado', 'Lado', u.lado)}${campo('eMargem', 'Margem', u.margem)}${campo('eFresa', 'Fresa Ø', u.fresa)}</div>
+      <div class="${bloco ? 'duas' : 'tres'}">${campo('eLado', 'Lado do quadrado', u.lado)}${bloco ? campo('eEspaco', 'Espaço entre eles', u.espaco, '(madeira)') : ''}${bloco ? '' : campo('eMargem', 'Margem', u.margem) + campo('eFresa', 'Fresa Ø', u.fresa)}</div>
+      ${bloco ? `<div class="duas">${campo('eMargem', 'Margem mínima', u.margem)}${campo('eFresa', 'Fresa Ø', u.fresa)}</div>
+        <button type="button" class="pequeno" id="eCentroMux" style="margin:-4px 0 12px">Centralizar na peça</button>` : ''}
       <label class="check"><input type="checkbox" id="eLosango" ${u.angulo ? 'checked' : ''}> Quadrados girados 45° (losango)</label>
       <p class="dica" style="margin:0" id="eInfoMux"></p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { u[g.dataset.nome] = b.dataset.v; desenharEditor(); atualizar(); }));
+    if ($('eCentroMux')) $('eCentroMux').onclick = () => { u.dx = 0; u.dy = 0; atualizar(); };
   } else if (u.tipo === 'topo') {
     const p = peca();
     ed.innerHTML = `<h2 class="secao">Furo de topo <span class="dica">furo horizontal na borda</span></h2>
@@ -155,7 +162,7 @@ $('editor').addEventListener('input', () => {
   if (!u) return;
   const ler = (id, chave) => { if ($(id)) u[chave] = lerNum($(id).value); };
   if (u.tipo === 'muxarabi') {
-    ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
+    ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eEspaco', 'espaco'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
     u.angulo = $('eLosango').checked ? 45 : 0;
   } else if (u.tipo === 'topo') {
     ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
@@ -210,6 +217,14 @@ function atualizar() {
 function infoMuxarabi(p) {
   const u = usinagens[sel];
   if (!u || u.tipo !== 'muxarabi' || !$('eInfoMux')) return;
+  if (u.modo === 'bloco') {
+    if (K.validarMuxarabi(u, p).length) { $('eInfoMux').textContent = 'Os quadrados ficam juntos, num bloco centralizado. Arraste o bloco com o mouse para mudar o lugar.'; return; }
+    const g = K.gradeMuxarabi(u, p);
+    const centro = !u.dx && !u.dy;
+    $('eInfoMux').textContent = `${u.colunas * u.linhas} quadrados num bloco de ${mm(g.larguraX)} × ${mm(g.larguraY)} mm, ${centro ? 'centralizado' : 'fora do centro'}. `
+      + `Sobra até as bordas: ${mm(g.sobraX[0])} à direita, ${mm(g.sobraX[1])} à esquerda, ${mm(g.sobraY[0])} em cima, ${mm(g.sobraY[1])} embaixo. Arraste o bloco com o mouse para mudar o lugar.`;
+    return;
+  }
   if (K.validarMuxarabi(u, p).length) { $('eInfoMux').textContent = 'A grade fica centralizada na peça, com os quadrados espalhados por igual.'; return; }
   const g = K.gradeMuxarabi(u, p);
   const partes = [];
@@ -248,13 +263,17 @@ function desenhar(p) {
     const ativo = i === sel;
     const g = el('g', { 'data-i': i });
     if (u.tipo === 'muxarabi') {
-      if (K.validarMuxarabi(u, p).length) return;
+      // o bloco continua aparecendo (em vermelho) quando sai da margem, para o operador ver ao arrastar
+      const invalido = K.validarMuxarabi(u, p).length > 0;
+      const so = u.modo === 'bloco' && [u.colunas, u.linhas].every(n => Number.isInteger(n) && n >= 1 && n <= 200) && u.lado > 0 && u.espaco >= 0;
+      if (invalido && !so) return;
       for (const q of K.gradeMuxarabi(u, p).quadrados) {
         const x = sx(q.x1 + u.lado), y = q.y1;
-        el('rect', { x, y, width: u.lado, height: u.lado, rx: u.fresa / 2, fill: ativo ? '#3d6fa3' : '#55606b', stroke: 'none',
+        el('rect', { x, y, width: u.lado, height: u.lado, rx: (u.fresa > 0 ? u.fresa : 0) / 2, fill: invalido ? '#c0392b' : ativo ? '#3d6fa3' : '#55606b', 'fill-opacity': invalido ? 0.6 : 1, stroke: 'none',
           transform: u.angulo ? `rotate(${-u.angulo} ${x + u.lado / 2} ${y + u.lado / 2})` : '' }, g);
       }
-      g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
+      if (u.modo === 'bloco') { g.style.cursor = 'grab'; g.addEventListener('pointerdown', (ev) => arrastarBloco(ev, i)); }
+      else g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
       return;
     }
     if (u.tipo === 'topo') {
@@ -351,6 +370,22 @@ function iniciarArraste(ev, i) {
     else u.comp = Math.min(Math.max(10, orig.comp + (u.canto === 'oposto' ? -dt : dt)), len - 10);
     if ($('eInicio')) $('eInicio').value = String(u.inicio).replace('.', ',');
     if ($('eComp')) $('eComp').value = String(u.comp).replace('.', ',');
+    atualizar();
+  };
+  const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };
+  window.addEventListener('pointermove', mover);
+  window.addEventListener('pointerup', soltar);
+}
+
+// Arrastar o bloco de muxarabi
+function arrastarBloco(ev, i) {
+  ev.preventDefault();
+  if (sel !== i) selecionar(i);
+  const u = usinagens[i];
+  const p0 = pontoMm(ev), orig = { dx: u.dx || 0, dy: u.dy || 0 };
+  const mover = (e) => {
+    const pm = pontoMm(e);
+    u.dx = Math.round(orig.dx + pm.X - p0.X); u.dy = Math.round(orig.dy + pm.Y - p0.Y);
     atualizar();
   };
   const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };

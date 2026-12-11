@@ -81,3 +81,16 @@ test('furo de topo: borda vira Quadrant e Z no meio da espessura', () => {
   assert.strictEqual(K.validarTopo({ ...u, diam: 20 }, peca).length, 1); // maior que a espessura
   assert.strictEqual(K.validarTopo({ ...u, pos: 390 }, peca).length, 1); // sai da borda
 });
+
+test('muxarabi em bloco: quadrados juntos, centralizados, e deslocados ao arrastar', () => {
+  const peca = { L: 2000, W: 600, T: 15 };
+  const m = { modo: 'bloco', colunas: 5, linhas: 5, lado: 50, espaco: 20, margem: 50, fresa: 6, angulo: 0 };
+  const g = K.gradeMuxarabi(m, peca);
+  assert.strictEqual(g.larguraX, 330); assert.strictEqual(g.larguraY, 330); // 5 × 50 + 4 × 20
+  assert.deepStrictEqual(g.sobraX, [835, 835]); assert.deepStrictEqual(g.sobraY, [135, 135]);
+  assert.deepStrictEqual(g.quadrados[0], { x1: 835, y1: 135 });
+  assert.deepStrictEqual(K.validarMuxarabi(m, peca), []);
+  const mov = K.gradeMuxarabi({ ...m, dx: -300, dy: 100 }, peca);
+  assert.deepStrictEqual(mov.quadrados[0], { x1: 535, y1: 235 });
+  assert.strictEqual(K.validarMuxarabi({ ...m, dy: 100 }, peca).length, 1); // encostou na margem de baixo
+});

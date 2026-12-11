@@ -6,6 +6,7 @@ insert into public.config (chave, valor) values
   ('usin_cava_prof', 10),    -- cava 45°: profundidade (mm)
   ('usin_cava_sobra', 50),   -- cava 45°: quanto a fresa entra/sai fora da peça (mm)
   ('usin_mux_lado', 50),     -- muxarabi: lado do quadrado (mm)
+  ('usin_mux_espaco', 20),   -- muxarabi em bloco: espaço de madeira entre os quadrados (mm)
   ('usin_mux_margem', 50),   -- muxarabi: margem mínima até a borda da peça (mm)
   ('usin_mux_fresa', 6),     -- muxarabi: diâmetro da fresa que recorta os quadrados (mm)
   ('usin_furo_diam', 8),     -- furos: diâmetro da broca (mm)

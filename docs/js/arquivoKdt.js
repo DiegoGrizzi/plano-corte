@@ -120,14 +120,23 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   }
 
   // ---------- Muxarabi ----------
-  // O operador escolhe quantos quadrados quer (colunas × linhas); o sistema espalha a grade por igual dentro da margem,
-  // centralizada na peça. Quadrados vazados (profundidade = espessura + 0,1).
+  // O operador escolhe quantos quadrados quer (colunas × linhas). Dois jeitos (m.modo):
+  //  * 'bloco'  : quadrados juntos, com `espaco` mm de madeira entre eles; o bloco fica centralizado na peça,
+  //               deslocado por dx/dy (mm, no sentido da máquina) quando o operador arrasta;
+  //  * 'espalhar' (padrão antigo): a grade ocupa a peça toda, espalhada por igual dentro da margem.
+  // Quadrados vazados (profundidade = espessura + 0,1).
   function gradeMuxarabi(m, { L, W }) {
     const ocupa = m.angulo ? m.lado * Math.SQRT2 : m.lado; // losango ocupa a diagonal do quadrado
-    // centros: do primeiro ao último ficam a (margem + metade do quadrado) das bordas; 1 só = no meio
-    const centros = (n, tam) => n === 1 ? [tam / 2]
-      : Array.from({ length: n }, (_, i) => m.margem + ocupa / 2 + i * (tam - 2 * m.margem - ocupa) / (n - 1));
-    const cx = centros(m.colunas, L), cy = centros(m.linhas, W);
+    let centros;
+    if (m.modo === 'bloco') {
+      const passo = ocupa + m.espaco;
+      centros = (n, tam, desloc) => Array.from({ length: n }, (_, i) => tam / 2 + (desloc || 0) - ((n - 1) * passo) / 2 + i * passo);
+    } else {
+      // do primeiro ao último ficam a (margem + metade do quadrado) das bordas; 1 só = no meio
+      centros = (n, tam) => n === 1 ? [tam / 2]
+        : Array.from({ length: n }, (_, i) => m.margem + ocupa / 2 + i * (tam - 2 * m.margem - ocupa) / (n - 1));
+    }
+    const cx = centros(m.colunas, L, m.dx), cy = centros(m.linhas, W, m.dy);
     const passoX = cx.length > 1 ? cx[1] - cx[0] : 0, passoY = cy.length > 1 ? cy[1] - cy[0] : 0;
     const quadrados = [];
     for (const y of cy) for (const x of cx) quadrados.push({ x1: x - m.lado / 2, y1: y - m.lado / 2 });
@@ -135,6 +144,9 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
       quadrados, passoX, passoY,
       espacoX: m.colunas > 1 ? passoX - ocupa : null, espacoY: m.linhas > 1 ? passoY - ocupa : null,
       margemX: cx[0] - ocupa / 2, margemY: cy[0] - ocupa / 2,
+      // tamanho do bloco e sobra até as bordas (lado da origem / lado oposto)
+      larguraX: cx[cx.length - 1] - cx[0] + ocupa, larguraY: cy[cy.length - 1] - cy[0] + ocupa,
+      sobraX: [cx[0] - ocupa / 2, L - cx[cx.length - 1] - ocupa / 2], sobraY: [cy[0] - ocupa / 2, W - cy[cy.length - 1] - ocupa / 2],
     };
   }
 
@@ -148,6 +160,12 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     if (!ok(m.fresa) || (ok(m.lado) && m.fresa >= m.lado)) e.push('Fresa do muxarabi inválida.');
     if (e.length) return e;
     const ocupa = m.angulo ? m.lado * Math.SQRT2 : m.lado;
+    if (m.modo === 'bloco') {
+      if (!Number.isFinite(m.espaco) || m.espaco < 3) return ['O espaço entre os quadrados tem que ser de pelo menos 3 mm.'];
+      const g = gradeMuxarabi(m, { L, W });
+      if (Math.min(...g.sobraX, ...g.sobraY) < m.margem - 0.01) e.push(`O bloco de quadrados (${f(g.larguraX)} × ${f(g.larguraY)} mm) não cabe na peça com ${f(m.margem)} mm de margem.`);
+      return e;
+    }
     const cabe = (n, tam) => tam - 2 * m.margem >= n * ocupa + (n - 1) * 3; // pelo menos 3 mm de parede entre quadrados
     if (!cabe(m.colunas, L)) e.push(`Não cabem ${m.colunas} quadrados no comprimento com essa margem.`);
     if (!cabe(m.linhas, W)) e.push(`Não cabem ${m.linhas} quadrados na largura com essa margem.`);
