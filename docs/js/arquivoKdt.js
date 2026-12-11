@@ -213,7 +213,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
 `;
   }
 
-  // u: { borda, pos (ao longo da borda, a partir do lado da origem), z, diam, prof, qtd, espaco }
+  // u: { borda, pos (ao longo da borda, a partir do lado da origem), diam, prof, qtd, espaco }
+  // A altura (Z1) é sempre o meio da espessura (regra do usuário, 11/12/2026).
   function pontosTopo(u, { L, W }) {
     const n = u.qtd > 0 ? u.qtd : 1;
     return Array.from({ length: n }, (_, i) => {
@@ -228,7 +229,6 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const { horiz, compBorda } = bordaInfo(u.borda, L, W);
     if (!ok(u.diam) || u.diam <= 0 || u.diam >= T) e.push(`Diâmetro do furo de topo tem que ser menor que a espessura (${f(T)} mm).`);
     if (!ok(u.prof) || u.prof <= 0 || u.prof > (horiz ? W : L)) e.push('Profundidade do furo de topo inválida.');
-    if (!ok(u.z) || u.z - (u.diam || 0) / 2 < 0 || u.z + (u.diam || 0) / 2 > T) e.push('A altura do furo de topo tem que deixar o furo dentro da espessura.');
     if (!Number.isInteger(u.qtd) || u.qtd < 1 || u.qtd > 200) e.push('Quantidade de furos inválida (número inteiro, de 1 a 200).');
     else if (u.qtd > 1 && (!ok(u.espaco) || u.espaco <= (u.diam || 0))) e.push('O espaço entre os furos tem que ser maior que o diâmetro.');
     if (!ok(u.pos)) e.push('Posição do furo de topo inválida.');
@@ -246,7 +246,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
       if (u.tipo === 'cava45') {
         cads.push(caminho({ pontos: pontosCava45(u, peca), largura: FRESA_CAVA45.diametro, prof: u.prof, fresa: FRESA_CAVA45.nome }));
       } else if (u.tipo === 'topo') {
-        for (const [x, y] of pontosTopo(u, peca)) cads.push(furoTopo({ x, y, z: u.z, quadrante: QUADRANTE[u.borda], diam: u.diam, prof: u.prof }));
+        for (const [x, y] of pontosTopo(u, peca)) cads.push(furoTopo({ x, y, z: peca.T / 2, quadrante: QUADRANTE[u.borda], diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'furos') {
         for (const [x, y] of pontosFuros(u)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'muxarabi') {

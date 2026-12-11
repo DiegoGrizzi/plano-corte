@@ -72,12 +72,12 @@ test('furos: um furo e uma fila de furos', () => {
 
 test('furo de topo: borda vira Quadrant e Z no meio da espessura', () => {
   const peca = { L: 600, W: 400, T: 18 };
-  const u = { tipo: 'topo', borda: 'direita', pos: 37, z: 9, diam: 8, prof: 20, qtd: 2, espaco: 32 };
+  const u = { tipo: 'topo', borda: 'direita', pos: 37, diam: 8, prof: 20, qtd: 2, espaco: 32 };
   assert.deepStrictEqual(K.pontosTopo(u, peca), [[0, 37], [0, 69]]);
   assert.deepStrictEqual(K.validarTopo(u, peca), []);
   const xml = K.gerarKdt(peca, [u, { ...u, borda: 'baixo', qtd: 1 }]);
   assert.strictEqual((xml.match(/<Quadrant>2<\/Quadrant>/g) || []).length, 2);
   assert.ok(xml.includes('<X1>37</X1>\n  <Y1>400</Y1>\n  <Z1>9</Z1>\n  <Quadrant>3</Quadrant>'));
-  assert.strictEqual(K.validarTopo({ ...u, diam: 20 }, peca).length, 2); // maior que a espessura e Z não cabe
+  assert.strictEqual(K.validarTopo({ ...u, diam: 20 }, peca).length, 1); // maior que a espessura
   assert.strictEqual(K.validarTopo({ ...u, pos: 390 }, peca).length, 1); // sai da borda
 });

@@ -63,7 +63,6 @@ $('addCava').onclick = () => { usinagens.push(novaCava()); selecionar(usinagens.
 function novoTopo() {
   const p = peca();
   const u = { id: proxId++, tipo: 'topo', borda: 'direita', diam: cfg.usin_topo_diam, prof: cfg.usin_topo_prof, qtd: 1, espaco: 32 };
-  u.z = pecaOk(p) ? p.T / 2 : 9;
   u.pos = pecaOk(p) ? Math.round(p.W / 2) : 50;
   return u;
 }
@@ -109,9 +108,9 @@ function desenharEditor() {
     ed.innerHTML = `<h2 class="secao">Furo de topo <span class="dica">furo horizontal na borda</span></h2>
       <div class="campo"><label>Borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
       <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${campo('eProf', 'Profundidade', u.prof)}</div>
-      <div class="duas">${campo('ePos', 'Posição na borda', u.pos, deOnde(u))}${campo('eZ', 'Altura na espessura', u.z)}</div>
-      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Espaço entre furos', u.espaco, '(centro a centro)')}</div>
-      <p class="dica" style="margin:0">Posição do centro do (primeiro) furo; os outros seguem pela mesma borda. Altura: ${pecaOk(p) ? `meio da espessura = ${mm(p.T / 2)} mm` : 'normalmente o meio da espessura'}. Arraste o furo com o mouse.</p>`;
+      ${campo('ePos', 'Posição na borda', u.pos, deOnde(u))}
+      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Distância entre furos', u.espaco)}</div>
+      <p class="dica" style="margin:0">A posição é do centro do primeiro furo. Com mais de um furo, os outros seguem pela mesma borda; a distância é do centro de um furo ao centro do próximo (ex.: 32 mm). O furo fica sempre no meio da espessura${pecaOk(p) ? ` (${mm(p.T / 2)} mm)` : ''}. Arraste o furo com o mouse.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       const antes = horiz(u); u.borda = b.dataset.v;
       if (antes !== horiz(u) && pecaOk(p)) u.pos = Math.round(compBorda(u, p) / 2);
@@ -121,9 +120,9 @@ function desenharEditor() {
     ed.innerHTML = `<h2 class="secao">Furos <span class="dica">furo vertical na face</span></h2>
       <div class="duas">${campo('eDiam', 'Diâmetro (broca)', u.diam)}${campo('eProf', 'Profundidade', u.prof)}</div>
       <div class="duas">${campo('eX', 'Posição X', u.x, 'da direita')}${campo('eY', 'Posição Y', u.y, 'de cima')}</div>
-      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Espaço entre furos', u.espaco, '(centro a centro)')}</div>
+      <div class="duas">${campo('eQtd', 'Quantidade', u.qtd)}${campo('eEspaco', 'Distância entre furos', u.espaco)}</div>
       ${u.qtd > 1 ? `<div class="campo"><label>Fila de furos</label>${segmentos('direcao', { x: 'Na horizontal', y: 'Na vertical' }, u.direcao)}</div>` : ''}
-      <p class="dica" style="margin:0">A posição é do centro do (primeiro) furo, medida a partir da origem (canto de cima à direita). Para passante, use a espessura + 0,1. Arraste o furo com o mouse.</p>`;
+      <p class="dica" style="margin:0">A posição é do centro do primeiro furo, medida a partir da origem (canto de cima à direita). Com mais de um furo, a distância é do centro de um furo ao centro do próximo (ex.: 32 mm). Para passante, use a espessura + 0,1. Arraste o furo com o mouse.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { u[g.dataset.nome] = b.dataset.v; desenharEditor(); atualizar(); }));
   } else {
     const p = peca();
@@ -159,7 +158,7 @@ $('editor').addEventListener('input', () => {
     ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
     u.angulo = $('eLosango').checked ? 45 : 0;
   } else if (u.tipo === 'topo') {
-    ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eZ', 'z'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
+    ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
   } else if (u.tipo === 'furos') {
     const qtdAntes = u.qtd;
     ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('eX', 'x'); ler('eY', 'y'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
