@@ -109,6 +109,7 @@ function desenharEditor() {
       <div class="duas">${campo('eCol', 'Quadrados no comprimento', u.colunas)}${campo('eLin', 'Quadrados na largura', u.linhas)}</div>
       <div class="${bloco ? 'duas' : 'tres'}">${campo('eLado', 'Lado do quadrado', u.lado)}${bloco ? campo('eEspaco', 'Espaço entre eles', u.espaco, '(madeira)') : ''}${bloco ? '' : campo('eMargem', 'Margem', u.margem) + campo('eFresa', 'Fresa Ø', u.fresa)}</div>
       ${bloco ? `<div class="duas">${campo('eMargem', 'Margem mínima', u.margem)}${campo('eFresa', 'Fresa Ø', u.fresa)}</div>
+        <div class="duas">${campo('eMuxDir', 'Da borda direita', '', '(até o bloco)')}${campo('eMuxCima', 'Da borda de cima', '', '(até o bloco)')}</div>
         <button type="button" class="pequeno" id="eCentroMux" style="margin:-4px 0 12px">Centralizar na peça</button>` : ''}
       <label class="check"><input type="checkbox" id="eLosango" ${u.angulo ? 'checked' : ''}> Quadrados girados 45° (losango)</label>
       <p class="dica" style="margin:0" id="eInfoMux"></p>`;
@@ -167,13 +168,22 @@ function desenharEditor() {
 }
 
 // Lê os campos do editor para a usinagem escolhida (sem redesenhar o editor, para não perder o foco)
-$('editor').addEventListener('input', () => {
+$('editor').addEventListener('input', (ev) => {
   const u = usinagens[sel];
   if (!u) return;
   if ($('eOpH')) { u.opostoH = $('eOpH').checked; u.opostoV = $('eOpV').checked; }
   const ler = (id, chave) => { if ($(id)) u[chave] = lerNum($(id).value); };
   if (u.tipo === 'muxarabi') {
     ler('eCol', 'colunas'); ler('eLin', 'linhas'); ler('eLado', 'lado'); ler('eEspaco', 'espaco'); ler('eMargem', 'margem'); ler('eFresa', 'fresa');
+    // o operador digitou quanto quer da borda até o bloco: vira o deslocamento a partir do centro
+    const p = peca();
+    if (u.modo === 'bloco' && pecaOk(p) && (ev.target.id === 'eMuxDir' || ev.target.id === 'eMuxCima')) {
+      const g0 = K.gradeMuxarabi({ ...u, dx: 0, dy: 0 }, p);
+      const v = lerNum(ev.target.value);
+      if (Number.isFinite(v)) {
+        if (ev.target.id === 'eMuxDir') u.dx = v - g0.sobraX[0]; else u.dy = v - g0.sobraY[0];
+      }
+    }
     u.angulo = $('eLosango').checked ? 45 : 0;
   } else if (u.tipo === 'topo') {
     ler('eDiam', 'diam'); ler('eProf', 'prof'); ler('ePos', 'pos'); ler('eQtd', 'qtd'); ler('eEspaco', 'espaco');
@@ -228,6 +238,12 @@ function atualizar() {
 function infoMuxarabi(p) {
   const u = usinagens[sel];
   if (!u || u.tipo !== 'muxarabi' || !$('eInfoMux')) return;
+  // mostra a distância atual da borda até o bloco (sem mexer no campo que o operador está digitando)
+  if (u.modo === 'bloco' && $('eMuxDir') && [u.colunas, u.linhas].every(n => Number.isInteger(n) && n >= 1) && u.lado > 0 && u.espaco >= 0) {
+    const g = K.gradeMuxarabi(u, p);
+    if (document.activeElement !== $('eMuxDir')) $('eMuxDir').value = mm(g.sobraX[0]).replace(/\./g, '');
+    if (document.activeElement !== $('eMuxCima')) $('eMuxCima').value = mm(g.sobraY[0]).replace(/\./g, '');
+  }
   if (u.modo === 'bloco') {
     if (K.validarMuxarabi(u, p).length) { $('eInfoMux').textContent = 'Os quadrados ficam juntos, num bloco centralizado. Arraste o bloco com o mouse para mudar o lugar.'; return; }
     const g = K.gradeMuxarabi(u, p);
@@ -283,7 +299,10 @@ function desenhar(p) {
         el('rect', { x, y, width: u.lado, height: u.lado, rx: (u.fresa > 0 ? u.fresa : 0) / 2, fill: invalido ? '#c0392b' : ativo ? '#3d6fa3' : '#55606b', 'fill-opacity': invalido ? 0.6 : 1, stroke: 'none',
           transform: u.angulo ? `rotate(${-u.angulo} ${x + u.lado / 2} ${y + u.lado / 2})` : '' }, g);
       }
-      if (u.modo === 'bloco') { g.style.cursor = 'grab'; g.addEventListener('pointerdown', (ev) => arrastarBloco(ev, i)); }
+      if (u.modo === 'bloco') {
+        g.style.cursor = 'grab'; g.addEventListener('pointerdown', (ev) => arrastarBloco(ev, i));
+        if (ativo) cotasBloco(K.gradeMuxarabi(u, p), p, el, fs, tr);
+      }
       else g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
       return;
     }
@@ -348,6 +367,29 @@ function desenhar(p) {
   $('desenho').innerHTML = '';
   $('desenho').appendChild(svg);
   svgAtual = svg;
+}
+
+// Cotas do bloco de muxarabi: distância até as 4 bordas e o tamanho do bloco
+function cotasBloco(g, p, el, fs, tr) {
+  const { L, W } = p;
+  const esq = g.sobraX[1], dir = L - g.sobraX[0], cima = g.sobraY[0], baixo = W - g.sobraY[1]; // bloco na tela
+  const meioX = (esq + dir) / 2, meioY = (cima + baixo) / 2;
+  const cor = '#1f4e79', t = fs * 0.75;
+  const linha = (x1, y1, x2, y2) => {
+    el('line', { x1, y1, x2, y2, stroke: cor, 'stroke-width': tr * 0.8, 'pointer-events': 'none' });
+    const h = y1 === y2, k = fs * 0.25; // tracinhos nas pontas
+    for (const [x, y] of [[x1, y1], [x2, y2]]) el('line', { ...(h ? { x1: x, y1: y - k, x2: x, y2: y + k } : { x1: x - k, y1: y, x2: x + k, y2: y }), stroke: cor, 'stroke-width': tr * 0.8, 'pointer-events': 'none' });
+  };
+  const texto = (x, y, s, rot) => el('text', { x, y, 'font-size': t, 'font-weight': 600, 'text-anchor': 'middle', fill: cor, 'paint-order': 'stroke', stroke: 'var(--chapa)', 'stroke-width': tr * 4,
+    'pointer-events': 'none', transform: rot ? `rotate(-90 ${x} ${y})` : '' }, undefined, s);
+  const n = (v) => mm(v);
+  if (g.sobraX[0] > 0.5) { linha(dir, meioY, L, meioY); texto((dir + L) / 2, meioY - t * 0.35, n(g.sobraX[0])); }
+  if (g.sobraX[1] > 0.5) { linha(0, meioY, esq, meioY); texto(esq / 2, meioY - t * 0.35, n(g.sobraX[1])); }
+  if (g.sobraY[0] > 0.5) { linha(meioX, 0, meioX, cima); texto(meioX - t * 0.35, cima / 2, n(g.sobraY[0]), true); }
+  if (g.sobraY[1] > 0.5) { linha(meioX, baixo, meioX, W); texto(meioX - t * 0.35, (baixo + W) / 2, n(g.sobraY[1]), true); }
+  // tamanho do bloco: embaixo da cota do lado com mais espaço (não cobre as cotas de cima/baixo)
+  const xTam = g.sobraX[1] >= g.sobraX[0] ? esq / 2 : (dir + L) / 2;
+  texto(xTam, meioY + t * 1.25, `bloco ${n(g.larguraX)} × ${n(g.larguraY)}`);
 }
 
 // Cota da cava escolhida: posição de início/fim ao longo da borda, medida a partir da origem
