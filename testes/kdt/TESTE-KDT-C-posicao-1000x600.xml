@@ -1,0 +1,44 @@
+<KDTPanelFormat>
+ <PANEL>
+  <CoordinateSystem>3</CoordinateSystem>
+  <PanelLength>1000</PanelLength>
+  <PanelWidth>600</PanelWidth>
+  <PanelThickness>15</PanelThickness>
+  <PanelName>TESTE C</PanelName>
+  <PanelOrderName></PanelOrderName>
+  <PanelMaterial></PanelMaterial>
+  <PanelTexture>0</PanelTexture>
+  <PanelQuantity>1</PanelQuantity>
+  <Inch>0</Inch>
+  <Params>
+   <Param Value="1000.00" Comment="Comprimento da placa" Key="L"/>
+   <Param Value="600.00" Comment="Largura da placa" Key="W"/>
+   <Param Value="15.00" Comment="Espessura da placa" Key="T"/>
+  </Params>
+ </PANEL>
+ <CAD>
+  <TypeNo>6</TypeNo>
+  <TypeName>Rect</TypeName>
+  <ToolName></ToolName>
+  <Mode>0</Mode>
+  <X1>500</X1>
+  <Y1>300</Y1>
+  <CenterX>150</CenterX>
+  <CenterY>150</CenterY>
+  <Z1>0.00</Z1>
+  <CenterZ>0.00</CenterZ>
+  <Length>200</Length>
+  <Width>100</Width>
+  <LineWidth>6</LineWidth>
+  <Correction>4</Correction>
+  <CorrectionExtra>0</CorrectionExtra>
+  <Radius>0</Radius>
+  <Depth>5</Depth>
+  <EntryZ>0</EntryZ>
+  <EntryL>0</EntryL>
+  <Angle>0</Angle>
+  <Enable>1</Enable>
+  <Empty>0</Empty>
+  <CoordinateName></CoordinateName>
+ </CAD>
+</KDTPanelFormat>
