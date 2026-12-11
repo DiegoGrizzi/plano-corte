@@ -156,3 +156,9 @@ test('dobradiça com posição escolhida pelo operador', () => {
   // quantidade diferente da lista: volta para o automático
   assert.deepStrictEqual(K.posicoesDobradica({ ...d, qtd: 3 }, peca), [100, 350, 600]);
 });
+
+test('peça com menos de 15 mm de espessura não gera arquivo (limite da máquina)', () => {
+  const furo = { tipo: 'furos', x: 50, y: 50, diam: 8, prof: 5, qtd: 1, espaco: 32, direcao: 'x' };
+  assert.throws(() => K.gerarKdt({ L: 300, W: 200, T: 12, nome: 'P' }, [furo]), /15 mm/);
+  assert.ok(K.gerarKdt({ L: 300, W: 200, T: 15, nome: 'P' }, [furo]).includes('Vertical Hole'));
+});

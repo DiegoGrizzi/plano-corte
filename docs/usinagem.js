@@ -261,6 +261,7 @@ let svgAtual = null;
 function problemas(p) {
   const e = [];
   if (!pecaOk(p)) return ['Informe comprimento, largura e espessura da peça (em mm).'];
+  if (p.T < K.ESPESSURA_MIN) return [`A Flexdrill não usina peça com menos de ${K.ESPESSURA_MIN} mm de espessura. Esta peça tem ${mm(p.T)} mm.`];
   usinagens.forEach((u, i) => {
     const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
       : u.tipo === 'dobradica' ? K.validarDobradica(u, p) : u.tipo === 'puxador' ? K.validarPuxador(u, p)
@@ -278,7 +279,7 @@ function atualizar() {
   $('vazio').classList.toggle('oculto', ok);
   $('area').classList.toggle('oculto', !ok);
   const erros = problemas(p);
-  $('erros').innerHTML = ok && usinagens.length ? erros.map(esc).join('<br>') : '';
+  $('erros').innerHTML = ok && (usinagens.length || p.T < K.ESPESSURA_MIN) ? erros.map(esc).join('<br>') : '';
   $('btnBaixar').disabled = erros.length > 0;
   if (!ok) return;
   $('resumo').textContent = `Peça ${mm(p.L)} × ${mm(p.W)} × ${mm(p.T)} mm · ${usinagens.length} usinage${usinagens.length === 1 ? 'm' : 'ns'}`;

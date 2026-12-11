@@ -6,6 +6,8 @@
 // Regra da cava 45° (usuário): a fresa sempre entra e sai FORA da peça, senão fura a peça na entrada/saída.
 (function (raiz) {
   const FRESA_CAVA45 = { nome: 'FRESA SUPERIOR 45', diametro: 44.5 };
+  // A Flexdrill não usina peça com menos de 15 mm de espessura (informado pelo usuário, 11/12/2026)
+  const ESPESSURA_MIN = 15;
 
   const f = (n) => String(Math.round(n * 100) / 100);
   const xml = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -371,6 +373,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   // ---------- Arquivo ----------
   // peca: { L, W, T, nome }; usinagens: [{ tipo: 'cava45', ... } | { tipo: 'muxarabi', ... }]
   function gerarKdt(peca, usinagens) {
+    if (!(peca.T >= ESPESSURA_MIN)) throw new Error(`A máquina não usina peça com menos de ${ESPESSURA_MIN} mm de espessura.`);
     const cads = [];
     for (const u of usinagens) {
       if (u.tipo === 'cava45') {
@@ -389,7 +392,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

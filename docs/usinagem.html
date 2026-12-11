@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usinagem · Flexdrill</title>
-  <link rel="stylesheet" href="estilo.css?v=202612111933">
+  <link rel="stylesheet" href="estilo.css?v=202612111938">
   <style>
     .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
     .lado-esq { display: flex; flex-direction: column; gap: 16px; }
@@ -85,7 +85,7 @@
           <div class="tres">
             <div class="campo"><label for="pL">Comprimento</label><input id="pL" inputmode="decimal" placeholder="700"></div>
             <div class="campo"><label for="pW">Largura</label><input id="pW" inputmode="decimal" placeholder="400"></div>
-            <div class="campo"><label for="pT">Espessura</label><input id="pT" inputmode="decimal" placeholder="18"></div>
+            <div class="campo"><label for="pT">Espessura <span class="dica">(mín. 15)</span></label><input id="pT" inputmode="decimal" placeholder="18"></div>
           </div>
           <div class="campo" style="margin-bottom:0"><label for="pNome">Nome da peça <span class="dica">(opcional)</span></label><input id="pNome" maxlength="60" placeholder="Ex.: PORTA COZINHA"></div>
         </form>
@@ -140,9 +140,9 @@
     </form>
   </dialog>
   <script src="vendor/supabase.js"></script>
-  <script src="js/util.js?v=202612111933"></script>
-  <script src="js/banco.js?v=202612111933"></script>
-  <script src="js/arquivoKdt.js?v=202612111933"></script>
-  <script src="usinagem.js?v=202612111933"></script>
+  <script src="js/util.js?v=202612111938"></script>
+  <script src="js/banco.js?v=202612111938"></script>
+  <script src="js/arquivoKdt.js?v=202612111938"></script>
+  <script src="usinagem.js?v=202612111938"></script>
 </body>
 </html>
