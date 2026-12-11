@@ -120,8 +120,10 @@ salvar('TESTE-KDT-D-cava-reta-inteira-700x400.xml', arquivo({ L: 700, W: 400, T:
 salvar('TESTE-KDT-E-cava-reta-meio-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE E' },
   [linha({ x1: 250, y1: 10, x2: 450, y2: 10, largura: 35, prof: 10 })]));
 
-// F: cava 45° de ponta a ponta, com a fresa da máquina "FRESA SUPERIOR 45" (Ø44,5) escolhida pelo nome.
-// Linha em cima da borda Y = 0, sem correção (fresa centrada na linha), 10 mm de fundo.
-// Objetivo: ver se a máquina aceita o nome da fresa (ToolName) na linha e em qual borda a linha cai.
+// F: cava 45° de ponta a ponta, com a fresa da máquina "FRESA SUPERIOR 45" (Ø44,5) escolhida pelo nome
+// (conferido em 11/12: a máquina pega a fresa certa).
+// REGRA (usuário, 11/12): a fresa 45 tem que entrar e sair FORA da peça, senão fura a peça na entrada/saída.
+// Por isso a linha começa 50 mm antes (X = -50) e termina 50 mm depois (X = L + 50).
+const SOBRA_CAVA45 = 50;
 salvar('TESTE-KDT-F-cava45-700x400.xml', arquivo({ L: 700, W: 400, T: 18, nome: 'TESTE F' },
-  [linha({ x1: 0, y1: 0, x2: 700, y2: 0, largura: 44.5, prof: 10, correcao: 0, fresa: 'FRESA SUPERIOR 45' })]));
+  [linha({ x1: -SOBRA_CAVA45, y1: 0, x2: 700 + SOBRA_CAVA45, y2: 0, largura: 44.5, prof: 10, correcao: 0, fresa: 'FRESA SUPERIOR 45' })]));

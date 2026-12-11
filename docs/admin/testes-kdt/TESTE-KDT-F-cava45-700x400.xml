@@ -20,9 +20,9 @@
   <TypeNo>3</TypeNo>
   <TypeName>Line</TypeName>
   <ToolName>FRESA SUPERIOR 45</ToolName>
-  <BeginX>0</BeginX>
+  <BeginX>-50</BeginX>
   <BeginY>0</BeginY>
-  <EndX>700</EndX>
+  <EndX>750</EndX>
   <EndY>0</EndY>
   <Width>44.5</Width>
   <Correction>0</Correction>
