@@ -226,11 +226,42 @@ function desenharEditor() {
     if ($('eCentro')) $('eCentro').onclick = () => { if (pecaOk(peca())) { u.inicio = Math.round((compBorda(u, peca()) - u.comp) / 2 * 10) / 10; $('eInicio').value = String(u.inicio).replace('.', ','); atualizar(); } };
   }
   // Lado oposto, como no WS_Drill: repete a mesma usinagem do outro lado da peça, com os mesmos parâmetros
-  ed.insertAdjacentHTML('beforeend', `<div class="oposto">
+  // Só aparece quando a cópia cai num lugar diferente (ver atualizarOposto)
+  ed.insertAdjacentHTML('beforeend', `<div class="oposto" id="eOposto">
       <label>Repetir do lado oposto</label>
-      <label class="check"><input type="checkbox" id="eOpH" ${u.opostoH ? 'checked' : ''}> Lado oposto horizontal <span class="dica">(X vira comprimento − X)</span></label>
-      <label class="check"><input type="checkbox" id="eOpV" ${u.opostoV ? 'checked' : ''}> Lado oposto vertical <span class="dica">(Y vira largura − Y)</span></label>
+      <label class="check" id="eOpHBox"><input type="checkbox" id="eOpH" ${u.opostoH ? 'checked' : ''}> Lado oposto horizontal <span class="dica">(X vira comprimento − X)</span></label>
+      <label class="check" id="eOpVBox"><input type="checkbox" id="eOpV" ${u.opostoV ? 'checked' : ''}> Lado oposto vertical <span class="dica">(Y vira largura − Y)</span></label>
     </div>`);
+}
+
+// "Lado oposto" só serve quando a cópia vai para outro lugar da peça. Não serve quando:
+// - a cópia cai exatamente em cima da original (usinagem centralizada naquele eixo);
+// - é um recorte que passa pelo meio da peça (a cópia ficaria encavalada na original).
+function servePosicaoOposta(u, p, eixo) {
+  const chave = eixo === 'H' ? 'opostoH' : 'opostoV';
+  const qtd = (v) => {
+    try { return (K.gerarKdt(p, [{ ...u, opostoH: false, opostoV: false, [chave]: v }]).match(/<CAD>/g) || []).length; }
+    catch { return null; }
+  };
+  const sem = qtd(false), com = qtd(true);
+  if (sem === null || com === null) return true;   // usinagem ainda com erro: não esconde nada
+  if (com === sem) return false;
+  if (u.tipo === 'recorte') {
+    const { x1, y1 } = K.retRecorte(u);
+    if (eixo === 'H' && x1 < p.L / 2 && x1 + u.comp > p.L / 2) return false;
+    if (eixo === 'V' && y1 < p.W / 2 && y1 + u.larg > p.W / 2) return false;
+  }
+  return true;
+}
+function atualizarOposto(p) {
+  const u = usinagens[sel];
+  if (!u || !$('eOposto') || !pecaOk(p)) return;
+  const h = servePosicaoOposta(u, p, 'H'), v = servePosicaoOposta(u, p, 'V');
+  if (!h && u.opostoH) { u.opostoH = false; $('eOpH').checked = false; }
+  if (!v && u.opostoV) { u.opostoV = false; $('eOpV').checked = false; }
+  $('eOpHBox').classList.toggle('oculto', !h);
+  $('eOpVBox').classList.toggle('oculto', !v);
+  $('eOposto').classList.toggle('oculto', !h && !v);
 }
 
 // Lê os campos do editor para a usinagem escolhida (sem redesenhar o editor, para não perder o foco)
@@ -318,9 +349,10 @@ function problemas(p) {
 }
 
 function atualizar() {
-  desenharLista();
   const p = peca();
   const ok = pecaOk(p);
+  if (ok) atualizarOposto(p);
+  desenharLista();
   $('vazio').classList.toggle('oculto', ok);
   $('area').classList.toggle('oculto', !ok);
   const erros = problemas(p);
