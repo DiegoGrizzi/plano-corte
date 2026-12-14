@@ -84,6 +84,10 @@ select.marca-sel { padding: 4px 6px; font-size: 13px; min-width: 225px; }
 .marcas-config { display: flex; flex-wrap: wrap; gap: 20px; }
 .form-config { width: 300px; border: 1px solid var(--borda-forte); border-radius: var(--raio); padding: 14px 16px; }
 .form-config h3 { margin: 0 0 10px; font-size: 16px; }
+/* padrões de usinagem: quantas colunas couberem, ocupando a largura toda */
+#formUsin { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); align-items: start; }
+#formUsin .form-config { width: auto; }
+#formUsin > div:last-child { grid-column: 1 / -1; }
 select.prio-sel.p1, select.prio-sel.p2 { color: #b45309; font-weight: 600; border-color: #f59e0b; }
 
 /* alerta: retalho sem nenhuma peça */
