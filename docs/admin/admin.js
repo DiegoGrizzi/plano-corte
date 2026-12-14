@@ -26,7 +26,7 @@ async function tentar(fn, saida) {
   try { return await fn(); }
   catch (e) {
     if (/Sessão expirada/.test(e.message) && !(await Banco.sessao())) { iniciar(); return; }
-    if (saida) $(saida).textContent = e.message; else alert(e.message);
+    if (saida) $(saida).textContent = e.message; else avisar(e.message, 'Não deu certo');
   }
 }
 
@@ -180,7 +180,7 @@ $('mLista').addEventListener('click', async (ev) => {
     editando = null;
   }
   if (acao === 'excluir') {
-    if (!confirm(`Excluir a medida ${numInt(m.comprimento)} × ${numInt(m.largura)} (${numInt(m.espessura)} mm)?`)) return;
+    if (!(await confirmar(`A medida ${numInt(m.comprimento)} × ${numInt(m.largura)} (${numInt(m.espessura)} mm) sai da lista.`, { titulo: 'Excluir medida?', ok: 'Excluir', perigo: true }))) return;
     await tentar(() => Banco.excluirMedida(id), 'mErro');
   }
   carregarMedidas();
@@ -237,7 +237,7 @@ $('secLista').addEventListener('change', async (ev) => {
   const s = seccionadoras.find(x => x.id === id);
   $('secErro').textContent = '';
   const nomeMarca = NOMES_MAQUINA[sel.value];
-  if (!confirm(`Trocar "${s.nome}" para ${nomeMarca}? Os computadores ligados a ela passam a abrir a tela dessa máquina.`)) { sel.value = s.marca || 'nanxing'; return; }
+  if (!(await confirmar(`"${s.nome}" passa a ser ${nomeMarca}. Os computadores ligados a ela passam a abrir a tela dessa máquina.`, { titulo: 'Trocar o tipo de máquina?', ok: 'Trocar' }))) { sel.value = s.marca || 'nanxing'; return; }
   await tentar(() => Banco.atualizarSeccionadora(id, { marca: sel.value }), 'secErro');
   carregarSeccionadoras();
 });
@@ -258,15 +258,15 @@ $('secLista').addEventListener('click', async (ev) => {
     editandoSec = null;
   }
   if (acao === 'ativa') {
-    if (s.ativa && !confirm(`Desativar "${s.nome}"? Os computadores ligados a ela não registram planos até ela ser ativada de novo.`)) return;
+    if (s.ativa && !(await confirmar(`Os computadores ligados a "${s.nome}" ficam sem acesso até ela ser ativada de novo.`, { titulo: 'Desativar máquina?', ok: 'Desativar', perigo: true }))) return;
     await tentar(() => Banco.atualizarSeccionadora(id, { ativa: !s.ativa }), 'secErro');
   }
   if (acao === 'codigo') {
-    if (!confirm(`Gerar um novo código para "${s.nome}"? Os computadores ligados a ela vão pedir o código novo.`)) return;
+    if (!(await confirmar(`Os computadores ligados a "${s.nome}" vão pedir o código novo.`, { titulo: 'Gerar novo código?', ok: 'Gerar código' }))) return;
     await tentar(() => Banco.trocarCodigoSeccionadora(id), 'secErro');
   }
   if (acao === 'excluir') {
-    if (!confirm(`Excluir "${s.nome}"? Os planos já gerados continuam no histórico com esse nome.`)) return;
+    if (!(await confirmar(`"${s.nome}" sai do cadastro. Os planos já gerados continuam no histórico com esse nome.`, { titulo: 'Excluir máquina?', ok: 'Excluir', perigo: true }))) return;
     await tentar(() => Banco.excluirSeccionadora(id), 'secErro');
   }
   carregarSeccionadoras();
@@ -320,7 +320,7 @@ $('formEspUsin').addEventListener('submit', async (ev) => {
 $('espUsinLista').addEventListener('click', async (ev) => {
   const b = ev.target.closest('.chip button'); if (!b) return;
   const chip = b.closest('.chip');
-  if (!confirm(`Remover a espessura ${chip.firstChild.textContent.trim()}? O operador deixa de ver essa opção.`)) return;
+  if (!(await confirmar(`O operador deixa de ver a espessura ${chip.firstChild.textContent.trim()} na tela de usinagem.`, { titulo: 'Remover espessura?', ok: 'Remover', perigo: true }))) return;
   await tentar(async () => { await Banco.excluirEspessuraUsinagem(Number(chip.dataset.id)); await carregarEspUsin(); }, 'espUsinErro');
 });
 
