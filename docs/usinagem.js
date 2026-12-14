@@ -33,6 +33,7 @@ function descrever0(u) {
     return u.modo === 'rebaixo' ? `Fundo de gaveta: rebaixo ${mm(u.larg)} mm na borda ${b}`
       : `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${b}`;
   }
+  if (u.tipo === 'led') return `Rasgo de LED ${mm(u.larg)} × ${mm(u.prof)}, a ${mm(u.dist)} mm da borda ${{ baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda]}${u.furo ? ', com furo do fio' : ''}`;
   if (u.tipo === 'recorte') return `Recorte ${mm(u.comp)} × ${mm(u.larg)} ${u.vazado ? 'vazado' : 'rebaixo'}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
   if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
@@ -137,6 +138,16 @@ function trocarModoFundo(u, modo) {
   else { u.dist = 10; u.prof = cfg.usin_fundo_prof; if (!LARG_FUNDO.some(([v]) => v === String(u.larg))) u.larg = 7; }
 }
 $('addFundo').onclick = () => { usinagens.push(novoFundo()); selecionar(usinagens.length - 1); };
+// Rasgo para LED: perfis (largura × profundidade) cadastrados no ADM; o operador escolhe o perfil, a borda e a distância.
+function perfisLed() {
+  return [1, 2, 3].map(n => ({ larg: cfg[`usin_led${n}_larg`], prof: cfg[`usin_led${n}_prof`] })).filter(q => q.larg > 0 && q.prof > 0);
+}
+function novoLed() {
+  const pf = perfisLed()[0] || { larg: 11.2, prof: 11 };
+  return { id: proxId++, tipo: 'led', borda: 'baixo', dist: 30, larg: pf.larg, prof: pf.prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento,
+    furo: true, furoDiam: cfg.usin_led_furo_diam, furoDist: cfg.usin_led_furo_dist };
+}
+$('addLed').onclick = () => { usinagens.push(novoLed()); selecionar(usinagens.length - 1); };
 $('addMfx').onclick = () => { usinagens.push(novoMinifix()); selecionar(usinagens.length - 1); };
 $('addRec').onclick = () => { usinagens.push(novoRecorte()); selecionar(usinagens.length - 1); };
 
@@ -221,6 +232,20 @@ function desenharEditor() {
       desenharEditor(); atualizar();
     }));
     return; // o minifix tem o próprio "nas duas pontas"
+  } else if (u.tipo === 'led') {
+    const pfs = perfisLed();
+    const nomeB = { baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda];
+    ed.innerHTML = `<h2 class="secao">Rasgo para LED</h2>
+      <div class="campo"><label>Perfil (largura × profundidade)</label>${segmentos('perfil', pfs.map((q, k) => [String(k), `${mm(q.larg)} × ${mm(q.prof)}`]), String(pfs.findIndex(q => q.larg === u.larg && q.prof === u.prof)))}</div>
+      <div class="campo"><label>Medir a partir da borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
+      ${campo('eDistLed', `Da borda ${nomeB} até o rasgo (mm)`, u.dist, '(até a beira do rasgo)')}
+      <label class="check"><input type="checkbox" id="eFuroLed" ${u.furo ? 'checked' : ''}> Furo de ${mm(u.furoDiam)} nas 2 pontas, para o fio (passante)</label>
+      <p class="dica" style="margin:0">O rasgo corre junto da borda escolhida e começa e termina antes das pontas, como o de gaveta. Os furos do fio ficam a ${mm(u.furoDist)} mm das pontas, depois da espessura da lateral. Arraste o rasgo com o mouse ou clique 2 vezes nele para digitar a distância.</p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (g.dataset.nome === 'perfil') { const q = pfs[Number(b.dataset.v)]; u.larg = q.larg; u.prof = q.prof; }
+      else u.borda = b.dataset.v;
+      desenharEditor(); atualizar();
+    }));
   } else if (u.tipo === 'fundo') {
     const reb = u.modo === 'rebaixo';
     ed.innerHTML = `<h2 class="secao">Fundo de gaveta</h2>
@@ -370,6 +395,9 @@ $('editor').addEventListener('input', (ev) => {
     if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
   } else if (u.tipo === 'minifix') {
     if ($('eDuas')) duasPontas(u, $('eDuas').checked);
+  } else if (u.tipo === 'led') {
+    ler('eDistLed', 'dist');
+    if (ev.target.id === 'eFuroLed') u.furo = ev.target.checked;
   } else if (u.tipo === 'fundo') {
     ler('eLargReb', 'larg');
   } else if (u.tipo === 'recorte') {
@@ -428,6 +456,7 @@ function problemas(p) {
       : u.tipo === 'recorte' ? K.validarRecorte(u, p)
       : u.tipo === 'fundo' ? K.validarFundo(u, p)
       : u.tipo === 'minifix' ? K.validarMinifix(u, p)
+      : u.tipo === 'led' ? K.validarLed(u, p)
       : u.tipo === 'dobradica' ? K.validarDobradica(u, p) : u.tipo === 'puxador' ? K.validarPuxador(u, p)
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
@@ -594,6 +623,17 @@ function desenhar(p) {
       for (const h of m.face) el('circle', { cx: sx(h.x), cy: h.y, r: h.diam / 2, fill: cor, 'fill-opacity': h.copia ? 0.45 : 1, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
       if (ativo) depois = () => cotasMinifix(u, p, C);
       else g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
+      return;
+    }
+    if (u.tipo === 'led') {
+      if (K.validarLed(u, p).length) return;
+      for (const l of K.fundosTodos(u, p)) {
+        const ln = el('line', { x1: sx(l.a[0]), y1: l.a[1], x2: sx(l.b[0]), y2: l.b[1], 'stroke-width': l.largura, 'stroke-linecap': 'round',
+          stroke: ativo ? '#b7791f' : '#8a7a5c', 'stroke-opacity': l.copia ? 0.45 : 0.9 }, g);
+        if (!l.copia) { ln.style.cursor = horiz(u) ? 'ns-resize' : 'ew-resize'; ln.addEventListener('pointerdown', (ev) => arrastarLed(ev, i)); }
+      }
+      for (const h of K.ledFurosTodos(u, p)) el('circle', { cx: sx(h.x), cy: h.y, r: h.diam / 2, fill: '#1d1d1b', 'fill-opacity': h.copia ? 0.4 : 0.75, stroke: '#fff', 'stroke-width': tr * 0.6, 'pointer-events': 'none' }, g);
+      if (ativo) depois = () => cotasFundo(u, p, C);
       return;
     }
     if (u.tipo === 'fundo') {
@@ -873,6 +913,23 @@ function iniciarArraste(ev, i) {
   window.addEventListener('pointerup', soltar);
 }
 
+// Arrastar o rasgo de LED: só para dentro/fora (a distância da borda), ele continua de ponta a ponta
+function arrastarLed(ev, i) {
+  ev.preventDefault();
+  if (sel !== i) selecionar(i);
+  const u = usinagens[i];
+  const eixo = horiz(u) ? 'Y' : 'X', sinal = u.borda === 'cima' || u.borda === 'direita' ? 1 : -1;
+  const p0 = pontoMm(ev), orig = u.dist;
+  const mover = (e) => {
+    u.dist = Math.max(0, Math.round(orig + sinal * (pontoMm(e)[eixo] - p0[eixo])));
+    if ($('eDistLed')) $('eDistLed').value = String(u.dist);
+    atualizar();
+  };
+  const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };
+  window.addEventListener('pointermove', mover);
+  window.addEventListener('pointerup', soltar);
+}
+
 // Arrastar o bloco de muxarabi
 function arrastarBloco(ev, i) {
   ev.preventDefault();
@@ -979,6 +1036,12 @@ function infoUsinagem(u, p) {
     return [['Tipo', u.modo === 'rebaixo' ? 'rebaixo (encostado na borda)' : 'rasgo'], ['Largura', v(u.larg)], ...(u.modo === 'rebaixo' ? [] : [['Da borda até o rasgo', v(u.dist)]]),
       ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)], ...repete];
   }
+  if (u.tipo === 'led') {
+    const n = K.passadasFundo(u, p).length;
+    return [['Perfil', `${mm(u.larg)} de largura × ${mm(u.prof)} de fundo`], ['Profundidade', n > 1 ? passadas(u.prof) : v(u.prof)],
+      ['Fresa', `${K.fresaFundo(u.larg)} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)],
+      ['Furo do fio', u.furo ? `Ø ${v(u.furoDiam)} passante, a ${v(u.furoDist)} das 2 pontas` : 'sem furo'], ...repete];
+  }
   if (u.tipo === 'minifix') {
     const pos = K.validarMinifix(u, p).length ? [] : [['Centro dos minifix', `${K.posicoesMinifix(u, p).map(mm).join(' e ')} mm, ${deOnde(u)}`]];
     return u.lado === 'parafuso'
@@ -1024,6 +1087,11 @@ function editarMedidas(i, j) {
     const g = K.gradeMuxarabi(u, p);
     c = { titulo: 'Bloco de muxarabi', pares: bordasXY(g.sobraX[0], g.sobraY[0], g.sobraX[0] + g.sobraX[1], g.sobraY[0] + g.sobraY[1]),
       aplicar: ([dir, cima]) => { u.dx += dir - g.sobraX[0]; u.dy += cima - g.sobraY[0]; } };
+  } else if (u.tipo === 'led') {
+    const nomes = { baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' };
+    c = { titulo: 'Rasgo de LED · da borda da peça até a beira do rasgo',
+      pares: [{ a: `Da borda ${nomes[u.borda]}`, b: `Da borda ${nomes[OPOSTA[u.borda]]}`, valor: u.dist, total: (horiz(u) ? W : L) - u.larg }],
+      aplicar: ([d]) => { u.dist = d; } };
   } else if (u.tipo === 'cava45' && u.forma === 'trecho') {
     const len = compBorda(u, p), [nA, nB] = horiz(u) ? ['direito', 'esquerdo'] : ['de cima', 'de baixo'];
     c = { titulo: `Cava 45° · borda ${BORDAS[u.borda].toLowerCase()}`, pares: [{ a: `Do canto ${nA} até a cava`, b: `Do canto ${nB} até a cava`, valor: u.inicio, total: len - u.comp }],

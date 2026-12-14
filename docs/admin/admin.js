@@ -303,7 +303,9 @@ const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', 
   uRecFresa: 'usin_rec_fresa', uRecProf: 'usin_rec_prof',
   uFundoProf: 'usin_fundo_prof', uFundoFolga: 'usin_fundo_folga', uRebProf: 'usin_rebaixo_prof', uAcab: 'usin_acabamento',
   uMfxCanto: 'usin_mfx_canto', uMfxTamDiam: 'usin_mfx_tam_diam', uMfxTamProf: 'usin_mfx_tam_prof', uMfxTamRecuo: 'usin_mfx_tam_recuo',
-  uMfxPinoDiam: 'usin_mfx_pino_diam', uMfxPinoProf: 'usin_mfx_pino_prof', uMfxParDiam: 'usin_mfx_par_diam', uMfxParProf: 'usin_mfx_par_prof' };
+  uMfxPinoDiam: 'usin_mfx_pino_diam', uMfxPinoProf: 'usin_mfx_pino_prof', uMfxParDiam: 'usin_mfx_par_diam', uMfxParProf: 'usin_mfx_par_prof',
+  uLed1Larg: 'usin_led1_larg', uLed1Prof: 'usin_led1_prof', uLed2Larg: 'usin_led2_larg', uLed2Prof: 'usin_led2_prof', uLed3Larg: 'usin_led3_larg', uLed3Prof: 'usin_led3_prof',
+  uLedFuroDiam: 'usin_led_furo_diam', uLedFuroDist: 'usin_led_furo_dist' };
 // Espessuras que a furadeira usina (o operador escolhe num botão)
 const fmtEsp = (n) => String(n).replace('.', ',');
 async function carregarEspUsin() {
@@ -341,12 +343,14 @@ $('formUsin').addEventListener('submit', async (ev) => {
   const v = {};
   for (const [id, chave] of Object.entries(CAMPOS_USIN)) {
     const n = Number($(id).value.trim().replace(',', '.'));
-    const min = ['usin_cava_dist', 'usin_mux_margem', 'usin_dob_fix_recuo', 'usin_pux_entre', 'usin_pux_prof', 'usin_acabamento'].includes(chave) ? 0 : 0.01;
+    const min = ['usin_cava_dist', 'usin_mux_margem', 'usin_dob_fix_recuo', 'usin_pux_entre', 'usin_pux_prof', 'usin_acabamento', 'usin_led2_larg', 'usin_led2_prof', 'usin_led3_larg', 'usin_led3_prof'].includes(chave) ? 0 : 0.01;
     if (!$(id).value.trim() || !Number.isFinite(n) || n < min || n > 3000) { $('uErro').textContent = `Valor inválido em "${document.querySelector(`label[for=${id}]`).textContent}".`; $(id).focus(); return; }
     v[chave] = n;
   }
   if (v.usin_cava_sobra < 22.25) { $('uErro').textContent = 'A entrada/saída fora da peça precisa ser de pelo menos 22,25 mm (metade da fresa de 44,5), senão a fresa fura a peça.'; return; }
   if (v.usin_acabamento >= Math.min(v.usin_cava_prof, v.usin_rebaixo_prof)) { $('uErro').textContent = 'A passada de acabamento tem que ser menor que a profundidade da cava e do rebaixo (ou 0 para desligar).'; return; }
+  if ([1, 2, 3].some(n => (v[`usin_led${n}_larg`] > 0) !== (v[`usin_led${n}_prof`] > 0))) { $('uErro').textContent = 'Perfil de LED: preencha largura e profundidade juntas (ou 0 nas duas para não usar).'; return; }
+  if ([1, 2, 3].some(n => v[`usin_led${n}_larg`] > 0 && v[`usin_led${n}_larg`] < 6)) { $('uErro').textContent = 'A largura do perfil de LED tem que ser de 6 mm para cima (a menor fresa é a de 6).'; return; }
   if (v.usin_mfx_pino_prof <= v.usin_mfx_tam_recuo - v.usin_mfx_tam_diam / 2) { $('uErro').textContent = 'O furo de topo do minifix tem que chegar até o tambor (profundidade maior que a distância da ponta até a beira do tambor).'; return; }
   if (v.usin_mux_fresa >= v.usin_mux_lado) { $('uErro').textContent = 'A fresa do muxarabi tem que ser menor que o quadrado.'; return; }
   await tentar(async () => { await Banco.salvarConfigUsinagem(v); $('uOk').textContent = 'Salvo. A tela de usinagem já usa esses valores.'; }, 'uErro');

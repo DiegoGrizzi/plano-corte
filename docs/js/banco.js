@@ -202,6 +202,9 @@
     // minifix
     usin_mfx_canto: 37, usin_mfx_tam_diam: 15, usin_mfx_tam_prof: 12, usin_mfx_tam_recuo: 25,
     usin_mfx_pino_diam: 8, usin_mfx_pino_prof: 24, usin_mfx_par_diam: 5, usin_mfx_par_prof: 11,
+    // rasgo para LED: até 3 perfis (largura 0 = não usa); furo do fio nas 2 pontas
+    usin_led1_larg: 11.2, usin_led1_prof: 11, usin_led2_larg: 19.2, usin_led2_prof: 10, usin_led3_larg: 0, usin_led3_prof: 0,
+    usin_led_furo_diam: 10, usin_led_furo_dist: 25,
   };
 
   // Totais e agrupamentos usados na tela e nos relatórios

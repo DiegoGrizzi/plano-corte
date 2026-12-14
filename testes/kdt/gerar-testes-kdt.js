@@ -220,3 +220,11 @@ salvar('TESTE-KDT-Q-minifix-parafuso-400x150.xml', KDT.gerarKdt({ L: 400, W: 150
 salvar('TESTE-KDT-R-cava45-acabamento-400x200.xml', KDT.gerarKdt({ L: 400, W: 200, T: 15, nome: 'TESTE R' }, [
   { tipo: 'cava45', borda: 'baixo', forma: 'inteira', canto: 'origem', dist: 20, prof: 10, sobra: 50, acab: 1 },
 ]));
+
+// S (14/12/2026): rasgo para LED + rasgo na vertical, já com a linha na BORDA do rasgo (Correction 1, como no Cortecloud).
+// Peça 400 × 200 × 15. LED 11,2 × 11 (fresa 7, 2 passadas) com a beira a 30 da borda de baixo (de Y 158,8 a 170), de X 10 a 390,
+// furo Ø10 passante a 25 das 2 pontas. Rasgo de gaveta 7 × 8 com a beira a 10 da borda direita (de X 10 a 17), na vertical.
+salvar('TESTE-KDT-S-led-rasgo-vertical-400x200.xml', KDT.gerarKdt({ L: 400, W: 200, T: 15, nome: 'TESTE S' }, [
+  { tipo: 'led', borda: 'baixo', dist: 30, larg: 11.2, prof: 11, folga: 10, furo: true, furoDist: 25, furoDiam: 10 },
+  { tipo: 'fundo', modo: 'rasgo', borda: 'direita', dist: 10, larg: 7, prof: 8, folga: 10 },
+]));

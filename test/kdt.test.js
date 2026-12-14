@@ -218,7 +218,8 @@ test('rasgo de fundo de gaveta: 7 (1 passada) e 6,7 (2 passadas com fresa 6), pa
   assert.strictEqual(ps.length, 1);
   assert.deepStrictEqual([ps[0].a, ps[0].b, ps[0].largura], [[13.5, 92], [496.5, 92], 7]); // rasgo de 88,5 a 95,5: 10 da borda
   const xml = K.gerarKdt(peca, [u]);
-  assert.match(xml, /<TypeNo>3<\/TypeNo>\s*<TypeName>Line<\/TypeName>\s*<BeginX>13.5<\/BeginX>\s*<BeginY>92<\/BeginY>\s*<EndX>496.5<\/EndX>\s*<EndY>92<\/EndY>\s*<Width>7<\/Width>\s*<Correction>0<\/Correction>\s*<Depth>8<\/Depth>/);
+  // no arquivo: linha na borda do rasgo (88,5 = 10 da borda de baixo), Correction 1, como nos arquivos do Cortecloud
+  assert.match(xml, /<TypeNo>3<\/TypeNo>\s*<TypeName>Line<\/TypeName>\s*<BeginX>13.5<\/BeginX>\s*<BeginY>88.5<\/BeginY>\s*<EndX>496.5<\/EndX>\s*<EndY>88.5<\/EndY>\s*<Width>7<\/Width>\s*<Correction>1<\/Correction>\s*<Depth>8<\/Depth>/);
   ps = K.passadasFundo({ ...u, larg: 6.7, dist: 15 }, peca);
   assert.deepStrictEqual(ps.map(l => [l.a[1], l.largura]), [[87.5, 6], [86.8, 6]]);       // de 83,8 a 90,5: 15 da borda, 6,7 de largura
   ps = K.passadasFundo({ ...u, borda: 'direita' }, { L: 400, W: 300, T: 15 });
@@ -273,4 +274,18 @@ test('passada de acabamento: cava e rasgo largo em 2 profundidades, rasgo estrei
   assert.deepStrictEqual(K.gerarKdt(peca, [{ ...largo, larg: 7 }]).match(/<Depth>[^<]+/g), ['<Depth>8']);
   const reb = { tipo: 'fundo', modo: 'rebaixo', borda: 'baixo', dist: 0, larg: 7, prof: 11, folga: 10, acab: 1 };
   assert.deepStrictEqual(K.gerarKdt(peca, [reb]).match(/<Depth>[^<]+/g), ['<Depth>10', '<Depth>11']);
+});
+
+test('linha do rasgo pela borda (Correction 1) e rasgo para LED com furos do fio', () => {
+  assert.deepStrictEqual(K.linhaBorda({ a: [13.5, 18.5], b: [186.5, 18.5], largura: 7 }), { a: [13.5, 15], b: [186.5, 15], largura: 7, correcao: 1 });
+  assert.deepStrictEqual(K.linhaBorda({ a: [13.5, 136.5], b: [13.5, 13.5], largura: 7 }), { a: [17, 13.5], b: [17, 136.5], largura: 7, correcao: 1 });
+  const peca = { L: 800, W: 300, T: 18 };
+  const led = { tipo: 'led', borda: 'baixo', dist: 30, larg: 11.2, prof: 11, folga: 10, furo: true, furoDist: 25, furoDiam: 10 };
+  assert.deepStrictEqual(K.validarLed(led, peca), []);
+  const xml = K.gerarKdt(peca, [led]);
+  assert.deepStrictEqual(xml.match(/<BeginY>[^<]+/g), ['<BeginY>263', '<BeginY>258.8']); // rasgo de 258,8 a 270: 30 da borda de baixo
+  assert.deepStrictEqual(K.ledFurosTodos(led, peca).map(h => [h.x, h.y, h.prof]), [[25, 264.4, 18.1], [775, 264.4, 18.1]]);
+  assert.ok(K.validarLed({ ...led, furoDist: 400 }, peca).length);
+  assert.ok(K.validarLed({ ...led, dist: 290 }, peca).length);
+  assert.deepStrictEqual(K.colisoes([led, { ...led, dist: 35 }], peca), [[0, 1]]);
 });

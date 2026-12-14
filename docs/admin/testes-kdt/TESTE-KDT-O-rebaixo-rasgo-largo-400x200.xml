@@ -20,11 +20,11 @@
   <TypeNo>3</TypeNo>
   <TypeName>Line</TypeName>
   <BeginX>13.5</BeginX>
-  <BeginY>196.5</BeginY>
+  <BeginY>193</BeginY>
   <EndX>386.5</EndX>
-  <EndY>196.5</EndY>
+  <EndY>193</EndY>
   <Width>7</Width>
-  <Correction>0</Correction>
+  <Correction>1</Correction>
   <Depth>11</Depth>
   <Enable>1</Enable>
  </CAD>
@@ -32,11 +32,11 @@
   <TypeNo>3</TypeNo>
   <TypeName>Line</TypeName>
   <BeginX>13.5</BeginX>
-  <BeginY>18.5</BeginY>
+  <BeginY>15</BeginY>
   <EndX>386.5</EndX>
-  <EndY>18.5</EndY>
+  <EndY>15</EndY>
   <Width>7</Width>
-  <Correction>0</Correction>
+  <Correction>1</Correction>
   <Depth>8</Depth>
   <Enable>1</Enable>
  </CAD>
@@ -44,11 +44,11 @@
   <TypeNo>3</TypeNo>
   <TypeName>Line</TypeName>
   <BeginX>13.5</BeginX>
-  <BeginY>22.85</BeginY>
+  <BeginY>19.35</BeginY>
   <EndX>386.5</EndX>
-  <EndY>22.85</EndY>
+  <EndY>19.35</EndY>
   <Width>7</Width>
-  <Correction>0</Correction>
+  <Correction>1</Correction>
   <Depth>8</Depth>
   <Enable>1</Enable>
  </CAD>
@@ -56,11 +56,11 @@
   <TypeNo>3</TypeNo>
   <TypeName>Line</TypeName>
   <BeginX>13.5</BeginX>
-  <BeginY>27.2</BeginY>
+  <BeginY>23.7</BeginY>
   <EndX>386.5</EndX>
-  <EndY>27.2</EndY>
+  <EndY>23.7</EndY>
   <Width>7</Width>
-  <Correction>0</Correction>
+  <Correction>1</Correction>
   <Depth>8</Depth>
   <Enable>1</Enable>
  </CAD>
