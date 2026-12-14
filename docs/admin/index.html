@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612141442">
+  <link rel="stylesheet" href="../estilo.css?v=202612141614">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -237,6 +237,27 @@
               Rebaixo: encostado na borda, o operador digita a largura.</p>
           </div>
           <div class="form-config">
+            <h3>Passada de acabamento <span class="dica">(cava 45°, rasgo largo e rebaixo)</span></h3>
+            <div class="campo"><label for="uAcab">A última passada tira só (mm)</label><input id="uAcab" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">A máquina desbasta até a profundidade menos esse valor e depois passa de novo na profundidade final, só raspando, para o fundo e a rampa ficarem lisos. 0 = uma passada só.</p>
+          </div>
+          <div class="form-config">
+            <h3>Minifix · peça do tambor</h3>
+            <div class="campo"><label for="uMfxCanto">Da quina até o minifix (mm)</label><input id="uMfxCanto" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxTamDiam">Diâmetro do tambor (mm)</label><input id="uMfxTamDiam" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxTamProf">Profundidade do tambor (mm)</label><input id="uMfxTamProf" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxTamRecuo">Da ponta até o centro do tambor (mm)</label><input id="uMfxTamRecuo" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxPinoDiam">Furo de topo: diâmetro (mm)</label><input id="uMfxPinoDiam" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxPinoProf">Furo de topo: profundidade (mm)</label><input id="uMfxPinoProf" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">2 em cada ponta, a essa distância das quinas (ponta curta: 1 só, no meio). Se houver rasgo/rebaixo de fundo na borda, o minifix daquele lado se afasta dele.</p>
+          </div>
+          <div class="form-config">
+            <h3>Minifix · peça do parafuso</h3>
+            <div class="campo"><label for="uMfxParDiam">Diâmetro do furo do parafuso (mm)</label><input id="uMfxParDiam" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxParProf">Profundidade (mm)</label><input id="uMfxParProf" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">Fica a metade da espessura da peça do tambor a partir da ponta (o operador escolhe a espessura), nas mesmas posições da peça do tambor.</p>
+          </div>
+          <div class="form-config">
             <h3>Recorte retangular <span class="dica">(embutir, cooktop, tomada)</span></h3>
             <div class="campo"><label for="uRecFresa">Diâmetro da fresa (mm)</label><input id="uRecFresa" inputmode="decimal"></div>
             <div class="campo"><label for="uRecProf">Profundidade do rebaixo (mm)</label><input id="uRecProf" inputmode="decimal"></div>
@@ -321,6 +342,19 @@
                 <b>Em cima:</b> rasgo de <b>15,7</b> (MDF 15) a <b>15 mm</b> da borda (de Y 15 a 30,7), 8 de fundo, 3 passadas da fresa 7.
                 Os dois de X 10 a 390. Confira: o rebaixo ficou com 7 e encostado? O rasgo largo ficou com 15,7 e o fundo limpo (sem degrau entre as passadas)?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-O-rebaixo-rasgo-largo-400x200.xml" download>Baixar O</a></td></tr>
+            <tr><td><b>P</b> · Minifix: lateral (tambor)<br><span class="dica">400 × 150 × 15 · pode usinar</span></td>
+              <td>Nas 2 pontas (direita e esquerda): <b>tambor Ø 15 × 12</b> a <b>25</b> da ponta e <b>furo de topo Ø 8 × 24</b> no meio da espessura,
+                a <b>37</b> das quinas (Y 37 e 113). Junto, o rasgo do fundo (7 a 10 da borda de baixo).
+                Confira: o furo de topo encontrou o tambor? Ficou no meio da espessura?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-P-minifix-tambor-400x150.xml" download>Baixar P</a></td></tr>
+            <tr><td><b>Q</b> · Minifix: frente (parafuso)<br><span class="dica">400 × 150 × 15 · pode usinar</span></td>
+              <td>Nas 2 pontas: <b>furo Ø 5 × 11</b> a <b>7,5</b> da ponta (metade da lateral de 15), nas mesmas alturas do P (Y 37 e 113), e o mesmo rasgo do fundo.
+                Confira: montando P com Q, o minifix fecha e as peças ficam alinhadas?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-Q-minifix-parafuso-400x150.xml" download>Baixar Q</a></td></tr>
+            <tr><td><b>R</b> · Cava 45° em 2 passadas<br><span class="dica">400 × 200 × 15 · pode usinar</span></td>
+              <td>Cava 45° de ponta a ponta na borda de baixo (centro da fresa a 20 da borda): primeiro <b>desbaste a 9</b>, depois <b>acabamento a 10</b>.
+                Confira: a rampa ficou lisa, sem as marcas do teste anterior?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-R-cava45-acabamento-400x200.xml" download>Baixar R</a></td></tr>
           </tbody>
         </table>
         <p class="dica" style="margin-top:12px"><b>Se G ou H não abrirem:</b> faça o caminho do vídeo no WS_Drill, clique em Salvar e mande o arquivo.
@@ -356,10 +390,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612141442"></script>
-  <script src="../js/banco.js?v=202612141442"></script>
-  <script src="../js/relatorios.js?v=202612141442"></script>
-  <script src="../desenho.js?v=202612141442"></script>
-  <script src="admin.js?v=202612141442"></script>
+  <script src="../js/util.js?v=202612141614"></script>
+  <script src="../js/banco.js?v=202612141614"></script>
+  <script src="../js/relatorios.js?v=202612141614"></script>
+  <script src="../desenho.js?v=202612141614"></script>
+  <script src="admin.js?v=202612141614"></script>
 </body>
 </html>

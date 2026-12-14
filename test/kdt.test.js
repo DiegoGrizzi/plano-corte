@@ -241,3 +241,36 @@ test('fundo de gaveta: rasgo largo (MDF 12/15/18) e rebaixo encostado na borda',
   assert.strictEqual(K.passadasFundo({ ...reb, larg: 18 }, peca).length, 3);
   assert.ok(K.validarFundo({ ...reb, larg: 5 }, peca).length);
 });
+
+test('minifix: tambor + furo de topo nas 2 pontas, parafuso a metade da outra peça, afasta do fundo', () => {
+  const peca = { L: 400, W: 150, T: 15, nome: 'G' };
+  const t = { tipo: 'minifix', lado: 'tambor', borda: 'direita', opostoH: true, canto: 37, tamDiam: 15, tamProf: 12, tamRecuo: 25, pinoDiam: 8, pinoProf: 24 };
+  assert.deepStrictEqual(K.validarMinifix(t, peca), []);
+  const m = K.minifixTodos(t, peca);
+  assert.deepStrictEqual(m.face.map(h => [h.x, h.y]), [[25, 37], [25, 113], [375, 37], [375, 113]]);
+  assert.deepStrictEqual(m.topo.map(h => [h.x, h.y, h.borda]), [[0, 37, 'direita'], [0, 113, 'direita'], [400, 37, 'esquerda'], [400, 113, 'esquerda']]);
+  const xml = K.gerarKdt(peca, [t]);
+  assert.match(xml, /<Quadrant>2<\/Quadrant>\s*<Depth>24<\/Depth>\s*<Diameter>8<\/Diameter>/);
+  assert.match(xml, /<Quadrant>1<\/Quadrant>/);
+  const p = { tipo: 'minifix', lado: 'parafuso', borda: 'direita', opostoH: true, canto: 37, parDiam: 5, parProf: 11, espOutra: 15 };
+  assert.deepStrictEqual(K.minifixTodos(p, peca).face.map(h => [h.x, h.y, h.diam]), [[7.5, 37, 5], [7.5, 113, 5], [392.5, 37, 5], [392.5, 113, 5]]);
+  // ponta curta: 1 só, no meio
+  assert.deepStrictEqual(K.posicoesMinifix(t, { L: 400, W: 90, T: 15 }), [45]);
+  // rasgo largo no fundo: o de baixo se afasta (15 + 18,7 + 7,5 + 3 = 44,2 -> 45)
+  const fundo = { tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 15, larg: 18.7, prof: 8, folga: 10 };
+  assert.deepStrictEqual(K.posicoesMinifix({ ...t, _fundos: [fundo] }, peca), [37, 105]);
+  assert.deepStrictEqual(K.colisoes([t, fundo], peca), []);
+  assert.ok(K.validarMinifix({ ...p, parProf: 15 }, peca).length);
+});
+
+test('passada de acabamento: cava e rasgo largo em 2 profundidades, rasgo estreito numa só', () => {
+  const peca = { L: 400, W: 200, T: 15, nome: 'A' };
+  const cava = { tipo: 'cava45', borda: 'baixo', forma: 'inteira', dist: 20, prof: 10, sobra: 50, acab: 1 };
+  assert.deepStrictEqual(K.gerarKdt(peca, [cava]).match(/<Depth>[^<]+/g), ['<Depth>9', '<Depth>10']);
+  assert.deepStrictEqual(K.gerarKdt(peca, [{ ...cava, acab: 0 }]).match(/<Depth>[^<]+/g), ['<Depth>10']);
+  const largo = { tipo: 'fundo', modo: 'rasgo', borda: 'cima', dist: 15, larg: 12.7, prof: 8, folga: 10, acab: 1 };
+  assert.deepStrictEqual(K.gerarKdt(peca, [largo]).match(/<Depth>[^<]+/g), ['<Depth>7', '<Depth>7', '<Depth>8', '<Depth>8']);
+  assert.deepStrictEqual(K.gerarKdt(peca, [{ ...largo, larg: 7 }]).match(/<Depth>[^<]+/g), ['<Depth>8']);
+  const reb = { tipo: 'fundo', modo: 'rebaixo', borda: 'baixo', dist: 0, larg: 7, prof: 11, folga: 10, acab: 1 };
+  assert.deepStrictEqual(K.gerarKdt(peca, [reb]).match(/<Depth>[^<]+/g), ['<Depth>10', '<Depth>11']);
+});

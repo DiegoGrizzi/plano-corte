@@ -13,15 +13,21 @@ const pecaOk = (p) => p.L > 0 && p.W > 0 && p.T > 0 && p.L <= 6000 && p.W <= 600
 
 const BORDAS = { baixo: 'Embaixo', cima: 'Em cima', esquerda: 'Esquerda', direita: 'Direita' };
 const FORMAS = { inteira: 'De ponta a ponta', canto: 'Do canto (L)', trecho: 'Só um trecho (U)' };
+const OPOSTA = { baixo: 'cima', cima: 'baixo', direita: 'esquerda', esquerda: 'direita' };
 const horiz = (c) => c.borda === 'baixo' || c.borda === 'cima';
 const nomeCanto = (c, qual) => horiz(c) ? (qual === 'origem' ? 'Direita' : 'Esquerda') : (qual === 'origem' ? 'Em cima' : 'Embaixo');
 const deOnde = (c) => horiz(c) ? 'a partir da direita' : 'a partir de cima';
 
 function descrever(u) {
+  if (u.tipo === 'minifix') return descrever0(u);
   const op = [u.opostoH && 'oposto H', u.opostoV && 'oposto V'].filter(Boolean);
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
 function descrever0(u) {
+  if (u.tipo === 'minifix') {
+    const pontas = u.opostoH || u.opostoV ? `pontas ${BORDAS[u.borda].toLowerCase()} e ${BORDAS[OPOSTA[u.borda]].toLowerCase()}` : `ponta ${BORDAS[u.borda].toLowerCase()}`;
+    return u.lado === 'parafuso' ? `Minifix (peça do parafuso, outra peça de ${mm(u.espOutra)}), ${pontas}` : `Minifix (peça do tambor), ${pontas}`;
+  }
   if (u.tipo === 'fundo') {
     const b = { baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda];
     return u.modo === 'rebaixo' ? `Fundo de gaveta: rebaixo ${mm(u.larg)} mm na borda ${b}`
@@ -50,7 +56,7 @@ function compBorda(c, p) { return horiz(c) ? p.L : p.W; }
 function novaCava() {
   const p = peca();
   const c = { id: proxId++, tipo: 'cava45', borda: 'baixo', forma: 'inteira', canto: 'origem',
-    dist: cfg.usin_cava_dist, prof: cfg.usin_cava_prof, sobra: cfg.usin_cava_sobra };
+    dist: cfg.usin_cava_dist, prof: cfg.usin_cava_prof, sobra: cfg.usin_cava_sobra, acab: cfg.usin_acabamento };
   const len = pecaOk(p) ? compBorda(c, p) : 600;
   c.comp = Math.round(Math.min(200, len / 2));
   c.inicio = Math.round((len - c.comp) / 2);
@@ -111,8 +117,18 @@ const DIST_FUNDO = { 10: '10 mm', 15: '15 mm' };
 // (lista de pares para manter a ordem: em objeto, o JS poria o "7" antes do "6.7")
 const LARG_FUNDO = [['6.7', '6,7'], ['7', '7'], ['12.7', '12,7'], ['15.7', '15,7'], ['18.7', '18,7']];
 function novoFundo() {
-  return { id: proxId++, tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga };
+  return { id: proxId++, tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento };
 }
+// Minifix: 2 em cada ponta da peça (nas duas pontas). Na peça do tambor: tambor na face + furo de topo; na outra: o furo do parafuso.
+let espLista = [];
+function novoMinifix() {
+  const u = { id: proxId++, tipo: 'minifix', lado: 'tambor', borda: 'direita', opostoH: true, opostoV: false, canto: cfg.usin_mfx_canto,
+    tamDiam: cfg.usin_mfx_tam_diam, tamProf: cfg.usin_mfx_tam_prof, tamRecuo: cfg.usin_mfx_tam_recuo, pinoDiam: cfg.usin_mfx_pino_diam, pinoProf: cfg.usin_mfx_pino_prof,
+    parDiam: cfg.usin_mfx_par_diam, parProf: cfg.usin_mfx_par_prof, espOutra: espLista.includes(15) ? 15 : (espLista[0] || 15) };
+  return u;
+}
+// "nas duas pontas" = lado oposto no eixo da ponta escolhida
+function duasPontas(u, sim) { const h = !horiz(u); u.opostoH = h && sim; u.opostoV = !h && sim; }
 // rasgo <-> rebaixo: o rebaixo encosta na borda e tem a profundidade própria (ADM)
 function trocarModoFundo(u, modo) {
   if (u.modo === modo) return;
@@ -121,6 +137,7 @@ function trocarModoFundo(u, modo) {
   else { u.dist = 10; u.prof = cfg.usin_fundo_prof; if (!LARG_FUNDO.some(([v]) => v === String(u.larg))) u.larg = 7; }
 }
 $('addFundo').onclick = () => { usinagens.push(novoFundo()); selecionar(usinagens.length - 1); };
+$('addMfx').onclick = () => { usinagens.push(novoMinifix()); selecionar(usinagens.length - 1); };
 $('addRec').onclick = () => { usinagens.push(novoRecorte()); selecionar(usinagens.length - 1); };
 
 // usinagens que ficam uma em cima da outra: índice -> lista de índices
@@ -188,6 +205,22 @@ function desenharEditor() {
       if (pecaOk(p)) u.qtd = K.qtdDobradicas(compBorda(u, p)); // nova borda: sugere de novo pela altura
       desenharEditor(); atualizar();
     }));
+  } else if (u.tipo === 'minifix') {
+    const par = u.lado === 'parafuso', duas = !!(u.opostoH || u.opostoV);
+    ed.innerHTML = `<h2 class="secao">Minifix</h2>
+      <div class="campo"><label>Esta peça é a</label>${segmentos('lado', { tambor: 'Peça do tambor', parafuso: 'Peça do parafuso' }, u.lado)}</div>
+      <div class="campo"><label>Ponta do minifix</label>${segmentos('borda', BORDAS, u.borda)}</div>
+      <label class="check"><input type="checkbox" id="eDuas" ${duas ? 'checked' : ''}> Nas duas pontas (${BORDAS[u.borda].toLowerCase()} e ${BORDAS[OPOSTA[u.borda]].toLowerCase()})</label>
+      ${par ? `<div class="campo"><label>Espessura da peça do tambor</label>${segmentos('espOutra', (espLista.length ? espLista : [15, 18]).map(n => [String(n), `${String(n).replace('.', ',')} mm`]), String(u.espOutra))}</div>` : ''}
+      <p class="dica" style="margin:0" id="eInfoMfx"></p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const n = g.dataset.nome;
+      if (n === 'borda') { const d = !!(u.opostoH || u.opostoV); u.borda = b.dataset.v; duasPontas(u, d); }
+      else if (n === 'espOutra') u.espOutra = Number(b.dataset.v);
+      else u[n] = b.dataset.v;
+      desenharEditor(); atualizar();
+    }));
+    return; // o minifix tem o próprio "nas duas pontas"
   } else if (u.tipo === 'fundo') {
     const reb = u.modo === 'rebaixo';
     ed.innerHTML = `<h2 class="secao">Fundo de gaveta</h2>
@@ -335,6 +368,8 @@ $('editor').addEventListener('input', (ev) => {
     if (ev.target.id === 'eQtd' && Array.isArray(u.posicoes)) { u.posicoes = null; if ($('eAutoDob')) $('eAutoDob').remove(); }
     ler('eQtd', 'qtd');
     if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
+  } else if (u.tipo === 'minifix') {
+    if ($('eDuas')) duasPontas(u, $('eDuas').checked);
   } else if (u.tipo === 'fundo') {
     ler('eLargReb', 'larg');
   } else if (u.tipo === 'recorte') {
@@ -362,7 +397,7 @@ $('formPeca').addEventListener('input', () => { desenharEditor(); atualizar(); }
 // Espessura: o operador escolhe entre as que o ADM cadastrou (não digita)
 async function carregarEspessuras() {
   let lista = [];
-  try { lista = (await Banco.espessurasUsinagem()).map(e => e.espessura).filter(n => n >= K.ESPESSURA_MIN); }
+  try { lista = (await Banco.espessurasUsinagem()).map(e => e.espessura).filter(n => n >= K.ESPESSURA_MIN); espLista = lista; }
   catch { $('pEsp').innerHTML = '<span class="erro" style="display:block;margin:0">Não foi possível carregar as espessuras. Confira a internet e recarregue a página.</span>'; return; }
   if (!lista.length) { $('pEsp').innerHTML = '<span class="erro" style="display:block;margin:0">O ADM ainda não cadastrou as espessuras da furadeira (ADM → Usinagem).</span>'; return; }
   const desenharBotoes = () => {
@@ -392,6 +427,7 @@ function problemas(p) {
     const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
       : u.tipo === 'recorte' ? K.validarRecorte(u, p)
       : u.tipo === 'fundo' ? K.validarFundo(u, p)
+      : u.tipo === 'minifix' ? K.validarMinifix(u, p)
       : u.tipo === 'dobradica' ? K.validarDobradica(u, p) : u.tipo === 'puxador' ? K.validarPuxador(u, p)
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
@@ -405,6 +441,9 @@ function problemas(p) {
 
 function atualizar() {
   const p = peca();
+  // o minifix se afasta dos rasgos/rebaixos de fundo da mesma peça
+  const fundos = usinagens.filter(u => u.tipo === 'fundo');
+  usinagens.forEach(u => { if (u.tipo === 'minifix') u._fundos = fundos; });
   const ok = pecaOk(p);
   if (ok) atualizarOposto(p);
   calcularBatendo(p);
@@ -425,6 +464,20 @@ function atualizar() {
   desenhar(p);
   infoMuxarabi(p);
   infoDobradica(p);
+  infoMinifix(p);
+}
+
+// Onde ficaram os minifix (iguais nas 2 peças, para casar)
+function infoMinifix(p) {
+  const u = usinagens[sel];
+  if (!u || u.tipo !== 'minifix' || !$('eInfoMfx')) return;
+  const par = u.lado === 'parafuso', ok = !K.validarMinifix(u, p).length;
+  const medidas = par ? `furo do parafuso Ø ${mm(u.parDiam)} × ${mm(u.parProf)} a ${mm(u.espOutra / 2)} mm da ponta (metade da peça de ${mm(u.espOutra)})`
+    : `tambor Ø ${mm(u.tamDiam)} × ${mm(u.tamProf)} a ${mm(u.tamRecuo)} mm da ponta e furo de topo Ø ${mm(u.pinoDiam)} × ${mm(u.pinoProf)} no meio da espessura`;
+  const pos = ok ? ` Centro em ${K.posicoesMinifix(u, p).map(mm).join(' e ')} mm, ${deOnde(u)}.` : '';
+  const desviou = ok && K.posicoesMinifix({ ...u, _fundos: [] }, p).join() !== K.posicoesMinifix(u, p).join()
+    ? ' Um deles foi afastado para não bater no rasgo/rebaixo do fundo: a outra peça precisa das mesmas posições.' : '';
+  $('eInfoMfx').textContent = `${par ? 'Peça do parafuso' : 'Peça do tambor'}: ${medidas}.${pos}${desviou} As medidas seguem o padrão do ADM.`;
 }
 
 // Onde ficaram as dobradiças (ao longo da borda) e a quantidade sugerida pela altura
@@ -528,6 +581,19 @@ function desenhar(p) {
         alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
       }
       if (ativo) depois = () => cotasTopo(u, p, C);
+      return;
+    }
+    if (u.tipo === 'minifix') {
+      if (K.validarMinifix(u, p).length) return;
+      const cor = ativo ? '#c0392b' : '#6b4f3a', m = K.minifixTodos(u, p);
+      for (const t of m.topo) {
+        const r = t.diam / 2, d = t.prof, X = t.x, Y = t.y;
+        const ret = { baixo: [sx(X) - r, Y - d, 2 * r, d], cima: [sx(X) - r, 0, 2 * r, d], direita: [L - d, Y - r, d, 2 * r], esquerda: [0, Y - r, d, 2 * r] }[t.borda];
+        el('rect', { x: ret[0], y: ret[1], width: ret[2], height: ret[3], fill: cor, 'fill-opacity': t.copia ? 0.3 : 0.5, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+      }
+      for (const h of m.face) el('circle', { cx: sx(h.x), cy: h.y, r: h.diam / 2, fill: cor, 'fill-opacity': h.copia ? 0.45 : 1, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+      if (ativo) depois = () => cotasMinifix(u, p, C);
+      else g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
       return;
     }
     if (u.tipo === 'fundo') {
@@ -734,6 +800,14 @@ function cotasDobradica(u, p, C) {
   const pos = K.posicoesDobradica(u, p), len = compBorda(u, p);
   const dentro = u.recuo + u.diam / 2 + (u.fixacao ? u.fixRecuo + u.fixDiam : 0) + C.t * 1.4;
   cotasAoLongo(u.borda, [0, ...pos, len], dentro, p, C);
+}
+
+// Minifix: da quina até cada minifix (ao longo da ponta) e da ponta até o centro do furo
+function cotasMinifix(u, p, C) {
+  const pos = K.posicoesMinifix(u, p), len = compBorda(u, p);
+  const recuo = u.lado === 'parafuso' ? u.espOutra / 2 : u.tamRecuo, r = (u.lado === 'parafuso' ? u.parDiam : u.tamDiam) / 2;
+  cotasAoLongo(u.borda, [0, ...pos, len], recuo + r + C.t * 1.4, p, C);
+  cotaDaBorda(u.borda, (pos[0] + (pos[1] ?? pos[0])) / 2, recuo, p, C);
 }
 
 // Fundo de gaveta: das pontas até onde o rasgo começa/termina, e da borda até o rasgo

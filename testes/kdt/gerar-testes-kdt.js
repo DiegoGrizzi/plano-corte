@@ -206,3 +206,17 @@ salvar('TESTE-KDT-O-rebaixo-rasgo-largo-400x200.xml', KDT.gerarKdt({ L: 400, W: 
   { tipo: 'fundo', modo: 'rebaixo', borda: 'baixo', dist: 0, larg: 7, prof: 11, folga: 10 },
   { tipo: 'fundo', modo: 'rasgo', borda: 'cima', dist: 15, larg: 15.7, prof: 8, folga: 10 },
 ]));
+
+// P e Q (14/12/2026): minifix numa gaveta de 400 × 150 × 15, com o rasgo do fundo (7 a 10 da borda de baixo).
+// P = lateral (peça do tambor): nas 2 pontas, tambor Ø15 × 12 a 25 da ponta + furo de topo Ø8 × 24, a 37 das quinas (Y 37 e 113).
+// Q = frente (peça do parafuso): furo Ø5 × 11 a 7,5 da ponta (metade da lateral de 15), nas mesmas alturas.
+const mfx = (o) => ({ tipo: 'minifix', borda: 'direita', opostoH: true, canto: 37, tamDiam: 15, tamProf: 12, tamRecuo: 25,
+  pinoDiam: 8, pinoProf: 24, parDiam: 5, parProf: 11, espOutra: 15, ...o });
+const fundoGaveta = { tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: 8, folga: 10 };
+salvar('TESTE-KDT-P-minifix-tambor-400x150.xml', KDT.gerarKdt({ L: 400, W: 150, T: 15, nome: 'TESTE P' }, [mfx({ lado: 'tambor' }), fundoGaveta]));
+salvar('TESTE-KDT-Q-minifix-parafuso-400x150.xml', KDT.gerarKdt({ L: 400, W: 150, T: 15, nome: 'TESTE Q' }, [mfx({ lado: 'parafuso' }), fundoGaveta]));
+
+// R (14/12/2026): cava 45° de ponta a ponta em 2 passadas (desbaste a 9 e acabamento a 10), para ver se a rampa fica lisa.
+salvar('TESTE-KDT-R-cava45-acabamento-400x200.xml', KDT.gerarKdt({ L: 400, W: 200, T: 15, nome: 'TESTE R' }, [
+  { tipo: 'cava45', borda: 'baixo', forma: 'inteira', canto: 'origem', dist: 20, prof: 10, sobra: 50, acab: 1 },
+]));

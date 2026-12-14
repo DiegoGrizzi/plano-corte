@@ -197,6 +197,11 @@
     usin_pux_diam: 5, usin_pux_entre: 128, usin_pux_prof: 0,
     usin_rec_fresa: 6, usin_rec_prof: 8,
     usin_fundo_prof: 8, usin_fundo_folga: 10, usin_rebaixo_prof: 11,
+    // passada de acabamento (cava 45°, rasgo largo e rebaixo): a última passada tira só isso; 0 = desligado
+    usin_acabamento: 1,
+    // minifix
+    usin_mfx_canto: 37, usin_mfx_tam_diam: 15, usin_mfx_tam_prof: 12, usin_mfx_tam_recuo: 25,
+    usin_mfx_pino_diam: 8, usin_mfx_pino_prof: 24, usin_mfx_par_diam: 5, usin_mfx_par_prof: 11,
   };
 
   // Totais e agrupamentos usados na tela e nos relatórios

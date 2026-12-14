@@ -1,0 +1,59 @@
+<KDTPanelFormat>
+ <PANEL>
+  <CoordinateSystem>3</CoordinateSystem>
+  <PanelLength>400</PanelLength>
+  <PanelWidth>200</PanelWidth>
+  <PanelThickness>15</PanelThickness>
+  <PanelName>TESTE R</PanelName>
+  <PanelOrderName></PanelOrderName>
+  <PanelMaterial></PanelMaterial>
+  <PanelTexture>0</PanelTexture>
+  <PanelQuantity>1</PanelQuantity>
+  <Inch>0</Inch>
+  <Params>
+   <Param Value="400.00" Comment="Comprimento da placa" Key="L"/>
+   <Param Value="200.00" Comment="Largura da placa" Key="W"/>
+   <Param Value="15.00" Comment="Espessura da placa" Key="T"/>
+  </Params>
+ </PANEL>
+ <CAD>
+  <TypeNo>7</TypeNo>
+  <TypeName>Path</TypeName>
+  <ToolName>FRESA SUPERIOR 45</ToolName>
+  <Width>44.5</Width>
+  <Depth>9</Depth>
+  <Correction>0</Correction>
+  <Close>0</Close>
+  <Enable>1</Enable>
+  <Vertexes>
+   <Point>
+    <X1>-50</X1>
+    <Y1>180</Y1>
+   </Point>
+   <Line>
+    <X1>450</X1>
+    <Y1>180</Y1>
+   </Line>
+  </Vertexes>
+ </CAD>
+ <CAD>
+  <TypeNo>7</TypeNo>
+  <TypeName>Path</TypeName>
+  <ToolName>FRESA SUPERIOR 45</ToolName>
+  <Width>44.5</Width>
+  <Depth>10</Depth>
+  <Correction>0</Correction>
+  <Close>0</Close>
+  <Enable>1</Enable>
+  <Vertexes>
+   <Point>
+    <X1>-50</X1>
+    <Y1>180</Y1>
+   </Point>
+   <Line>
+    <X1>450</X1>
+    <Y1>180</Y1>
+   </Line>
+  </Vertexes>
+ </CAD>
+</KDTPanelFormat>

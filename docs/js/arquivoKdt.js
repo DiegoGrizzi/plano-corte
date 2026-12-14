@@ -401,6 +401,89 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return e;
   }
 
+  // ---------- Minifix ----------
+  // Duas peças: a do TAMBOR (tambor na face + furo de topo na ponta, para a haste) e a do PARAFUSO
+  // (furo do parafuso na face da outra peça, a metade da espessura da peça do tambor a partir da borda).
+  // u: { lado: 'tambor' | 'parafuso', borda (a ponta onde fica o minifix), canto (da quina até o minifix, ao longo da ponta),
+  //      tamDiam, tamProf, tamRecuo (da ponta até o centro do tambor), pinoDiam, pinoProf (furo de topo),
+  //      parDiam, parProf, espOutra (espessura da peça do tambor, para a peça do parafuso) }
+  // 2 por ponta (a `canto` mm de cada quina); ponta curta (< 2 × canto + 26) = 1 só, no meio.
+  // As duas peças saem com as mesmas posições, para os furos casarem.
+  // Rasgo/rebaixo de fundo de gaveta na borda vizinha (u._fundos): o minifix daquele lado se afasta dele.
+  const MINIFIX_FOLGA = 3; // tambor fica pelo menos isso longe do rasgo/rebaixo
+  function posicoesMinifix(u, peca) {
+    const { horiz, compBorda: len } = bordaInfo(u.borda, peca.L, peca.W);
+    if (len < 2 * u.canto + 26) return [Math.round(len / 2 * 100) / 100];
+    let ini = u.canto, fim = u.canto;
+    const r = (u.tamDiam || 15) / 2;
+    for (const fu of u._fundos || []) {
+      // só conta rasgo/rebaixo em borda perpendicular à ponta do minifix (correndo junto das quinas dela)
+      const fh = fu.borda === 'baixo' || fu.borda === 'cima';
+      if (fh === horiz) continue;
+      const ocupa = (fu.dist || 0) + (fu.larg || 0) + r + MINIFIX_FOLGA;
+      const bordas = new Set([fu.borda]);
+      if (fu.opostoH || fu.opostoV) bordas.add({ baixo: 'cima', cima: 'baixo', direita: 'esquerda', esquerda: 'direita' }[fu.borda]);
+      for (const b of bordas) {
+        if (b === 'cima' || b === 'direita') ini = Math.max(ini, Math.ceil(ocupa));
+        else fim = Math.max(fim, Math.ceil(ocupa));
+      }
+    }
+    return [ini, len - fim];
+  }
+  // furos da face (tambor ou parafuso) e furos de topo (haste), sem as cópias
+  function pontosMinifix(u, peca) {
+    const face = [], topo = [];
+    const tambor = u.lado !== 'parafuso';
+    const recuo = tambor ? u.tamRecuo : u.espOutra / 2;
+    for (const t of posicoesMinifix(u, peca)) {
+      const [x, y] = naBorda(u.borda, t, recuo, peca);
+      face.push(tambor ? { x, y, diam: u.tamDiam, prof: u.tamProf } : { x, y, diam: u.parDiam, prof: u.parProf });
+      if (tambor) { const [tx, ty] = naBorda(u.borda, t, 0, peca); topo.push({ x: tx, y: ty, borda: u.borda, diam: u.pinoDiam, prof: u.pinoProf }); }
+    }
+    return { face, topo };
+  }
+  const BORDA_OPOSTA = { baixo: 'cima', cima: 'baixo', direita: 'esquerda', esquerda: 'direita' };
+  function minifixTodos(u, peca) {
+    const { face, topo } = pontosMinifix(u, peca);
+    const f2 = [], t2 = [];
+    for (const c of copias(u)) {
+      for (const h of face) { const [x, y] = espelhar([h.x, h.y], c, peca); f2.push({ ...h, x, y, copia: !!(c[0] || c[1]) }); }
+      for (const h of topo) {
+        const [x, y] = espelhar([h.x, h.y], c, peca);
+        const troca = (c[0] && (h.borda === 'direita' || h.borda === 'esquerda')) || (c[1] && (h.borda === 'cima' || h.borda === 'baixo'));
+        t2.push({ ...h, x, y, borda: troca ? BORDA_OPOSTA[h.borda] : h.borda, copia: !!(c[0] || c[1]) });
+      }
+    }
+    const chave = (h) => `${k2(h.x)}|${k2(h.y)}`;
+    return { face: semRepetir(f2, chave), topo: semRepetir(t2, chave) };
+  }
+  function validarMinifix(u, peca) {
+    const { L, W, T } = peca;
+    const e = [], ok = Number.isFinite;
+    const { horiz, compBorda: len } = bordaInfo(u.borda, L, W);
+    const fundo = horiz ? W : L; // quanto a peça tem da ponta para dentro
+    if (!ok(u.canto) || u.canto <= 0) e.push('Distância da quina até o minifix inválida (ADM → Usinagem).');
+    if (u.lado === 'parafuso') {
+      if (!ok(u.espOutra) || u.espOutra <= 0) e.push('Escolha a espessura da peça do tambor.');
+      if (!ok(u.parDiam) || u.parDiam <= 0 || u.parDiam > 20) e.push('Diâmetro do furo do parafuso inválido (ADM → Usinagem).');
+      if (!ok(u.parProf) || u.parProf <= 0 || u.parProf >= T) e.push(`A profundidade do furo do parafuso tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
+    } else {
+      if (!ok(u.tamDiam) || u.tamDiam <= 0 || u.tamDiam > 60) e.push('Diâmetro do tambor inválido (ADM → Usinagem).');
+      if (!ok(u.tamProf) || u.tamProf <= 0 || u.tamProf >= T) e.push(`A profundidade do tambor tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
+      if (!ok(u.tamRecuo) || u.tamRecuo <= 0) e.push('Distância da ponta até o tambor inválida (ADM → Usinagem).');
+      if (!ok(u.pinoDiam) || u.pinoDiam <= 0 || u.pinoDiam >= T) e.push(`O furo de topo do minifix tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
+      if (!ok(u.pinoProf) || u.pinoProf <= 0 || u.pinoProf >= fundo) e.push('Profundidade do furo de topo do minifix inválida (ADM → Usinagem).');
+    }
+    if (e.length) return e;
+    const pos = posicoesMinifix(u, peca), r = (u.lado === 'parafuso' ? u.parDiam : u.tamDiam) / 2;
+    if (pos.length > 1 && pos[1] - pos[0] <= 2 * r) e.push('A peça é curta demais para 2 minifix nessa ponta.');
+    if (pos.some(t => t - r < 0 || t + r > len)) e.push('O minifix fica fora da peça.');
+    const recuo = u.lado === 'parafuso' ? u.espOutra / 2 : u.tamRecuo;
+    if (recuo - r < 0) e.push('O furo do parafuso fica fora da peça.');
+    if (recuo + r >= fundo / ((u.opostoH || u.opostoV) ? 2 : 1)) e.push('A peça é estreita demais para o minifix nas duas pontas.');
+    return e;
+  }
+
   // ---------- Lado oposto (como no WS_Drill) ----------
   // u.opostoH: repete do outro lado no comprimento (X vira L − X); u.opostoV: do outro lado na largura (Y vira W − Y).
   // Os dois juntos: as 4 posições. Cópias que caem no mesmo lugar (ex.: furo no meio) não se repetem.
@@ -479,6 +562,16 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
         s.push({ t: 'cap', a, b, r: u.diam / 2, prof: hs[0] ? hs[0].prof : 0, corpo: true });
       }
     }
+    else if (u.tipo === 'minifix') {
+      const m = minifixTodos(u, peca);
+      for (const h of m.face) s.push({ t: 'circ', x: h.x, y: h.y, r: h.diam / 2, prof: h.prof });
+      for (const tp of m.topo) {
+        const r = tp.diam / 2, p = tp.prof;
+        const box = { direita: [0, tp.y - r, p, tp.y + r], esquerda: [L - p, tp.y - r, L, tp.y + r],
+          cima: [tp.x - r, 0, tp.x + r, p], baixo: [tp.x - r, W - p, tp.x + r, W] }[tp.borda];
+        s.push({ t: 'ret', x1: box[0], y1: box[1], x2: box[2], y2: box[3], topo: true, zMin: T / 2 - r, minifix: true });
+      }
+    }
     else if (u.tipo === 'fundo') for (const l of passadasFundo(u, peca)) s.push({ t: 'cap', a: l.a, b: l.b, r: l.largura / 2, prof: l.prof });
     else if (u.tipo === 'recorte') for (const q of recortesTodos(u, peca)) s.push({ t: 'ret', x1: q.x1, y1: q.y1, x2: q.x1 + u.comp, y2: q.y1 + u.larg, prof: u.vazado ? T : u.prof });
     else if (u.tipo === 'muxarabi') for (const q of quadradosTodos(u, peca)) {
@@ -533,7 +626,13 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return amostras(f).some(([x, y]) => dentro(g, x, y)) || amostras(g).some(([x, y]) => dentro(f, x, y));
   }
   // Pares de usinagens (índices) que se encavalam na peça
+  // o minifix precisa saber dos rasgos/rebaixos de fundo da peça (para se afastar deles)
+  function comContexto(usinagens) {
+    const fundos = usinagens.filter(u => u && u.tipo === 'fundo');
+    return usinagens.map(u => u && u.tipo === 'minifix' ? { ...u, _fundos: fundos } : u);
+  }
   function colisoes(usinagens, peca) {
+    usinagens = comContexto(usinagens);
     const fs = usinagens.map(u => { try { return formas(u, peca); } catch { return []; } });
     const pares = [];
     for (let i = 0; i < fs.length; i++) {
@@ -545,14 +644,26 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return pares;
   }
 
+  // Passada de acabamento (u.acab mm, do ADM; 0 = desligado): desbasta até prof − acab e termina na prof.
+  function profundidades(u) {
+    const a = Number(u.acab) || 0;
+    return a > 0 && u.prof - a > 0.01 ? [Math.round((u.prof - a) * 100) / 100, u.prof] : [u.prof];
+  }
+
   // ---------- Arquivo ----------
   // peca: { L, W, T, nome }; usinagens: [{ tipo: 'cava45', ... } | { tipo: 'muxarabi', ... }]
   function gerarKdt(peca, usinagens) {
     if (!(peca.T >= ESPESSURA_MIN)) throw new Error(`A máquina não usina peça com menos de ${ESPESSURA_MIN} mm de espessura.`);
     const cads = [];
-    for (const u of usinagens) {
+    for (const u of comContexto(usinagens)) {
       if (u.tipo === 'cava45') {
-        for (const pontos of cavasTodas(u, peca)) cads.push(caminho({ pontos, largura: FRESA_CAVA45.diametro, prof: u.prof, fresa: FRESA_CAVA45.nome }));
+        // 2 passadas: desbaste até (prof − acabamento) e acabamento na profundidade final, para a rampa ficar lisa
+        for (const pontos of cavasTodas(u, peca)) for (const prof of profundidades(u))
+          cads.push(caminho({ pontos, largura: FRESA_CAVA45.diametro, prof, fresa: FRESA_CAVA45.nome }));
+      } else if (u.tipo === 'minifix') {
+        const m = minifixTodos(u, peca);
+        for (const h of m.face) cads.push(furo(h));
+        for (const t of m.topo) cads.push(furoTopo({ x: t.x, y: t.y, z: peca.T / 2, quadrante: QUADRANTE[t.borda], diam: t.diam, prof: t.prof }));
       } else if (u.tipo === 'topo') {
         for (const t of topoTodos(u, peca)) cads.push(furoTopo({ x: t.x, y: t.y, z: peca.T / 2, quadrante: QUADRANTE[t.borda], diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'furos') {
@@ -560,7 +671,10 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
       } else if (u.tipo === 'dobradica' || u.tipo === 'puxador') {
         for (const h of ferragemTodos(u, peca)) cads.push(furo(h));
       } else if (u.tipo === 'fundo') {
-        for (const l of fundosTodos(u, peca)) cads.push(linha(l));
+        // rasgo largo (mais de 1 passada) e rebaixo: todas as passadas no desbaste e depois todas no acabamento
+        const ls = fundosTodos(u, peca);
+        const prof = passadasFundo(u, peca).length > 1 || u.modo === 'rebaixo' ? profundidades(u) : [u.prof];
+        for (const p of prof) for (const l of ls) cads.push(linha({ ...l, prof: p }));
       } else if (u.tipo === 'recorte') {
         for (const q of recortesTodos(u, peca))
           cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.comp, larg: u.larg, prof: u.vazado ? peca.T + 0.1 : u.prof, fresa: u.fresa }));
@@ -572,7 +686,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { posicoesMinifix, pontosMinifix, minifixTodos, validarMinifix, comContexto, profundidades, FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);
