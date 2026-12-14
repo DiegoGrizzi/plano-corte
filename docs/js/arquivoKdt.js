@@ -122,7 +122,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const e = [], ok = Number.isFinite, nome = u.modo === 'rebaixo' ? 'rebaixo' : 'rasgo';
     if (!ok(u.larg) || u.larg < 6) { e.push(`A largura do ${nome} tem que ser de 6 mm para cima (a menor fresa é a de 6).`); return e; }
     if (!(u.prof > 0) || u.prof >= T) e.push(`A profundidade do ${nome} tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
-    if (!ok(u.folga) || u.folga < 0) e.push('Distância das pontas inválida (ADM → Usinagem).');
+    if (!ok(u.folga) || u.folga < 0) e.push('Distância da borda até o início do rasgo inválida (ADM → Usinagem).');
     const horiz = u.borda === 'baixo' || u.borda === 'cima';
     const len = horiz ? L : W, outro = horiz ? W : L;
     if (len - 2 * u.folga <= fresaFundo(u.larg)) e.push(`A peça é curta demais para o ${nome}.`);
@@ -166,7 +166,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     if (u.furo) {
       const len = bordaInfo(u.borda, peca.L, peca.W).compBorda;
       if (!ok(u.furoDiam) || u.furoDiam <= 0) e.push('Diâmetro do furo do fio inválido (ADM → Usinagem).');
-      if (!ok(u.furoDist) || u.furoDist - u.furoDiam / 2 < 0 || u.furoDist + u.furoDiam / 2 >= len / 2) e.push('A peça é curta demais para os furos do fio nas 2 pontas.');
+      if (!ok(u.furoDist) || u.furoDist - u.furoDiam / 2 < 0 || u.furoDist + u.furoDiam / 2 >= len / 2) e.push('A peça é curta demais para os furos do fio no começo e no fim do rasgo.');
     }
     return e;
   }
@@ -503,7 +503,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const e = [], ok = Number.isFinite;
     const { horiz, compBorda: len } = bordaInfo(u.borda, L, W);
     const fundo = horiz ? W : L; // quanto a peça tem da ponta para dentro
-    if (!ok(u.canto) || u.canto <= 0) e.push('Distância da quina até o minifix inválida (ADM → Usinagem).');
+    if (!ok(u.canto) || u.canto <= 0) e.push('Distância do canto até o minifix inválida (ADM → Usinagem).');
     if (u.lado === 'parafuso') {
       if (!ok(u.espOutra) || u.espOutra <= 0) e.push('Escolha a espessura da peça do tambor.');
       if (!ok(u.parDiam) || u.parDiam <= 0 || u.parDiam > 20) e.push('Diâmetro do furo do parafuso inválido (ADM → Usinagem).');
@@ -511,17 +511,17 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     } else {
       if (!ok(u.tamDiam) || u.tamDiam <= 0 || u.tamDiam > 60) e.push('Diâmetro do tambor inválido (ADM → Usinagem).');
       if (!ok(u.tamProf) || u.tamProf <= 0 || u.tamProf >= T) e.push(`A profundidade do tambor tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
-      if (!ok(u.tamRecuo) || u.tamRecuo <= 0) e.push('Distância da ponta até o tambor inválida (ADM → Usinagem).');
+      if (!ok(u.tamRecuo) || u.tamRecuo <= 0) e.push('Distância da borda até o tambor inválida (ADM → Usinagem).');
       if (!ok(u.pinoDiam) || u.pinoDiam <= 0 || u.pinoDiam >= T) e.push(`O furo de topo do minifix tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
       if (!ok(u.pinoProf) || u.pinoProf <= 0 || u.pinoProf >= fundo) e.push('Profundidade do furo de topo do minifix inválida (ADM → Usinagem).');
     }
     if (e.length) return e;
     const pos = posicoesMinifix(u, peca), r = (u.lado === 'parafuso' ? u.parDiam : u.tamDiam) / 2;
-    if (pos.length > 1 && pos[1] - pos[0] <= 2 * r) e.push('A peça é curta demais para 2 minifix nessa ponta.');
+    if (pos.length > 1 && pos[1] - pos[0] <= 2 * r) e.push('A peça é curta demais para 2 minifix nessa borda.');
     if (pos.some(t => t - r < 0 || t + r > len)) e.push('O minifix fica fora da peça.');
     const recuo = u.lado === 'parafuso' ? u.espOutra / 2 : u.tamRecuo;
     if (recuo - r < 0) e.push('O furo do parafuso fica fora da peça.');
-    if (recuo + r >= fundo / ((u.opostoH || u.opostoV) ? 2 : 1)) e.push('A peça é estreita demais para o minifix nas duas pontas.');
+    if (recuo + r >= fundo / ((u.opostoH || u.opostoV) ? 2 : 1)) e.push('A peça é estreita demais para o minifix nas duas bordas.');
     return e;
   }
 

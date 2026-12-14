@@ -12,7 +12,7 @@ const peca = () => ({ L: lerNum($('pL').value), W: lerNum($('pW').value), T: ler
 const pecaOk = (p) => p.L > 0 && p.W > 0 && p.T > 0 && p.L <= 6000 && p.W <= 6000 && p.T <= 100;
 
 const BORDAS = { baixo: 'Embaixo', cima: 'Em cima', esquerda: 'Esquerda', direita: 'Direita' };
-const FORMAS = { inteira: 'De ponta a ponta', canto: 'Do canto (L)', trecho: 'Só um trecho (U)' };
+const FORMAS = { inteira: 'A borda inteira', canto: 'Do canto (L)', trecho: 'Só um trecho (U)' };
 const OPOSTA = { baixo: 'cima', cima: 'baixo', direita: 'esquerda', esquerda: 'direita' };
 const horiz = (c) => c.borda === 'baixo' || c.borda === 'cima';
 const nomeCanto = (c, qual) => horiz(c) ? (qual === 'origem' ? 'Direita' : 'Esquerda') : (qual === 'origem' ? 'Em cima' : 'Embaixo');
@@ -31,7 +31,7 @@ function descrever1(u) {
 }
 function descrever0(u) {
   if (u.tipo === 'minifix') {
-    const pontas = u.opostoH || u.opostoV ? `pontas ${BORDAS[u.borda].toLowerCase()} e ${BORDAS[OPOSTA[u.borda]].toLowerCase()}` : `ponta ${BORDAS[u.borda].toLowerCase()}`;
+    const pontas = u.opostoH || u.opostoV ? `bordas ${BORDAS[u.borda].toLowerCase()} e ${BORDAS[OPOSTA[u.borda]].toLowerCase()}` : `borda ${BORDAS[u.borda].toLowerCase()}`;
     return u.lado === 'parafuso' ? `Minifix (peça do parafuso, outra peça de ${mm(u.espOutra)}), ${pontas}` : `Minifix (peça do tambor), ${pontas}`;
   }
   if (u.tipo === 'fundo') {
@@ -47,7 +47,7 @@ function descrever0(u) {
   if (u.tipo === 'topo') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} de topo ${BORDAS[u.borda].toLowerCase()}, em ${mm(u.pos)}`;
   if (u.tipo === 'furos') return `${u.qtd > 1 ? `${u.qtd} furos` : 'Furo'} em ${mm(u.x)} × ${mm(u.y)}`;
   const b = BORDAS[u.borda].toLowerCase();
-  if (u.forma === 'inteira') return `Cava 45° ${b}, ponta a ponta`;
+  if (u.forma === 'inteira') return `Cava 45° ${b}, borda inteira`;
   if (u.forma === 'canto') return `Cava 45° ${b}, ${mm(u.comp)} do canto ${nomeCanto(u, u.canto).toLowerCase()}`;
   return `Cava 45° ${b}, de ${mm(u.inicio)} a ${mm(u.inicio + u.comp)}`;
 }
@@ -226,8 +226,8 @@ function desenharEditor() {
     const par = u.lado === 'parafuso', duas = !!(u.opostoH || u.opostoV);
     ed.innerHTML = `<h2 class="secao">Minifix</h2>
       <div class="campo"><label>Esta peça é a</label>${segmentos('lado', { tambor: 'Peça do tambor', parafuso: 'Peça do parafuso' }, u.lado)}</div>
-      <div class="campo"><label>Ponta do minifix</label>${segmentos('borda', BORDAS, u.borda)}</div>
-      <label class="check"><input type="checkbox" id="eDuas" ${duas ? 'checked' : ''}> Nas duas pontas (${BORDAS[u.borda].toLowerCase()} e ${BORDAS[OPOSTA[u.borda]].toLowerCase()})</label>
+      <div class="campo"><label>Borda do minifix</label>${segmentos('borda', BORDAS, u.borda)}</div>
+      <label class="check"><input type="checkbox" id="eDuas" ${duas ? 'checked' : ''}> Nas duas bordas (${BORDAS[u.borda].toLowerCase()} e ${BORDAS[OPOSTA[u.borda]].toLowerCase()})</label>
       ${par ? `<div class="campo"><label>Espessura da peça do tambor</label>${segmentos('espOutra', (espLista.length ? espLista : [15, 18]).map(n => [String(n), `${String(n).replace('.', ',')} mm`]), String(u.espOutra))}</div>` : ''}
       <p class="dica" style="margin:0" id="eInfoMfx"></p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -246,8 +246,8 @@ function desenharEditor() {
       <div class="campo"><label>Medir a partir da borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
       ${campo('eDistLed', `Da borda ${nomeB} até o rasgo (mm)`, u.dist, '(até a beira do rasgo)')}
       ${segFace(u)}
-      <label class="check"><input type="checkbox" id="eFuroLed" ${u.furo ? 'checked' : ''}> Furo de ${mm(u.furoDiam)} nas 2 pontas, para o fio (passante)</label>
-      <p class="dica" style="margin:0">O rasgo corre junto da borda escolhida e começa e termina antes das pontas, como o de gaveta. Os furos do fio ficam a ${mm(u.furoDist)} mm das pontas, depois da espessura da lateral. Arraste o rasgo com o mouse ou clique 2 vezes nele para digitar a distância.</p>`;
+      <label class="check"><input type="checkbox" id="eFuroLed" ${u.furo ? 'checked' : ''}> Furo de ${mm(u.furoDiam)} no começo e no fim do rasgo, para o fio (passante)</label>
+      <p class="dica" style="margin:0">O rasgo corre junto da borda escolhida e começa e termina antes das bordas da peça, como o de gaveta. Os furos do fio ficam a ${mm(u.furoDist)} mm das bordas, depois da espessura da lateral. Arraste o rasgo com o mouse ou clique 2 vezes nele para digitar a distância.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       if (g.dataset.nome === 'perfil') { const q = pfs[Number(b.dataset.v)]; u.larg = q.larg; u.prof = q.prof; }
       else u[g.dataset.nome] = b.dataset.v;
@@ -262,7 +262,7 @@ function desenharEditor() {
         : `<div class="campo"><label>Da borda até o rasgo</label>${segmentos('dist', DIST_FUNDO, String(u.dist))}</div>
       <div class="campo"><label>Largura do rasgo (mm)</label>${segmentos('larg', LARG_FUNDO, String(u.larg))}</div>`}
       ${segFace(u)}
-      <p class="dica" style="margin:0">${reb ? 'O rebaixo' : 'O rasgo'} começa e termina antes das pontas da peça, para não aparecer na borda. Profundidade e distância das pontas seguem o padrão do ADM.</p>`;
+      <p class="dica" style="margin:0">${reb ? 'O rebaixo' : 'O rasgo'} começa e termina antes das bordas da peça, para não aparecer do lado de fora. Profundidade e onde começa seguem o padrão do ADM.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       const n = g.dataset.nome;
       if (n === 'modo') trocarModoFundo(u, b.dataset.v);
@@ -511,8 +511,8 @@ function infoMinifix(p) {
   const u = usinagens[sel];
   if (!u || u.tipo !== 'minifix' || !$('eInfoMfx')) return;
   const par = u.lado === 'parafuso', ok = !K.validarMinifix(u, p).length;
-  const medidas = par ? `furo do parafuso Ø ${mm(u.parDiam)} × ${mm(u.parProf)} a ${mm(u.espOutra / 2)} mm da ponta (metade da peça de ${mm(u.espOutra)})`
-    : `tambor Ø ${mm(u.tamDiam)} × ${mm(u.tamProf)} a ${mm(u.tamRecuo)} mm da ponta e furo de topo Ø ${mm(u.pinoDiam)} × ${mm(u.pinoProf)} no meio da espessura`;
+  const medidas = par ? `furo do parafuso Ø ${mm(u.parDiam)} × ${mm(u.parProf)} a ${mm(u.espOutra / 2)} mm da borda (metade da peça de ${mm(u.espOutra)})`
+    : `tambor Ø ${mm(u.tamDiam)} × ${mm(u.tamProf)} a ${mm(u.tamRecuo)} mm da borda e furo de topo Ø ${mm(u.pinoDiam)} × ${mm(u.pinoProf)} no meio da espessura`;
   const pos = ok ? ` Centro em ${K.posicoesMinifix(u, p).map(mm).join(' e ')} mm, ${deOnde(u)}.` : '';
   const desviou = ok && K.posicoesMinifix({ ...u, _fundos: [] }, p).join() !== K.posicoesMinifix(u, p).join()
     ? ' Um deles foi afastado para não bater no rasgo/rebaixo do fundo: a outra peça precisa das mesmas posições.' : '';
@@ -1044,24 +1044,24 @@ function infoUsinagem(u, p) {
   if (u.tipo === 'fundo') {
     const n = K.passadasFundo(u, p).length, fr = K.fresaFundo(u.larg);
     return [['Face', FACES[u.face || 'frente']], ['Tipo', u.modo === 'rebaixo' ? 'rebaixo (encostado na borda)' : 'rasgo'], ['Largura', v(u.larg)], ...(u.modo === 'rebaixo' ? [] : [['Da borda até o rasgo', v(u.dist)]]),
-      ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)], ...repete];
+      ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Da borda até o início do rasgo', v(u.folga)], ...repete];
   }
   if (u.tipo === 'led') {
     const n = K.passadasFundo(u, p).length;
     return [['Face', FACES[u.face || 'frente']], ['Perfil', `${mm(u.larg)} de largura × ${mm(u.prof)} de fundo`], ['Profundidade', n > 1 ? passadas(u.prof) : v(u.prof)],
-      ['Fresa', `${K.fresaFundo(u.larg)} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)],
-      ['Furo do fio', u.furo ? `Ø ${v(u.furoDiam)} passante, a ${v(u.furoDist)} das 2 pontas` : 'sem furo'], ...repete];
+      ['Fresa', `${K.fresaFundo(u.larg)} (${n} passada${n === 1 ? '' : 's'})`], ['Da borda até o início do rasgo', v(u.folga)],
+      ['Furo do fio', u.furo ? `Ø ${v(u.furoDiam)} passante, a ${v(u.furoDist)} das bordas, no começo e no fim do rasgo` : 'sem furo'], ...repete];
   }
   if (u.tipo === 'minifix') {
     const pos = K.validarMinifix(u, p).length ? [] : [['Centro dos minifix', `${K.posicoesMinifix(u, p).map(mm).join(' e ')} mm, ${deOnde(u)}`]];
     return u.lado === 'parafuso'
-      ? [['Furo do parafuso', `Ø ${v(u.parDiam)}`], ['Profundidade', v(u.parProf)], ['Da ponta ao centro', `${v(u.espOutra / 2)} (metade de ${mm(u.espOutra)})`], ...pos]
-      : [['Tambor', `Ø ${v(u.tamDiam)}`], ['Profundidade do tambor', v(u.tamProf)], ['Da ponta ao centro do tambor', v(u.tamRecuo)],
+      ? [['Furo do parafuso', `Ø ${v(u.parDiam)}`], ['Profundidade', v(u.parProf)], ['Da borda ao centro', `${v(u.espOutra / 2)} (metade de ${mm(u.espOutra)})`], ...pos]
+      : [['Tambor', `Ø ${v(u.tamDiam)}`], ['Profundidade do tambor', v(u.tamProf)], ['Da borda ao centro do tambor', v(u.tamRecuo)],
         ['Furo de topo', `Ø ${v(u.pinoDiam)}, ${v(u.pinoProf)} de fundo, no meio da espessura (${v(T / 2)})`], ...pos];
   }
   // cava 45°
   return [['Fresa', `${K.FRESA_CAVA45.nome} (Ø ${mm(K.FRESA_CAVA45.diametro)})`], ['Profundidade', passadas(u.prof)], ['Da borda ao centro da fresa', v(u.dist)],
-    ['Entra e sai fora da peça', v(u.sobra)], ...(u.forma === 'inteira' ? [['Comprimento', `ponta a ponta (${v(compBorda(u, p))})`]] : [['Comprimento', v(u.comp)]]), ...repete];
+    ['Entra e sai fora da peça', v(u.sobra)], ...(u.forma === 'inteira' ? [['Comprimento', `a borda inteira (${v(compBorda(u, p))})`]] : [['Comprimento', v(u.comp)]]), ...repete];
 }
 
 function editarMedidas(i, j) {
@@ -1077,7 +1077,7 @@ function editarMedidas(i, j) {
     const k = j == null ? 0 : j;
     const [nA, nB] = horiz(u) ? ['direita', 'esquerda'] : ['de cima', 'de baixo'];
     c = { titulo: `Dobradiça ${k + 1} de ${pos.length} · borda ${BORDAS[u.borda].toLowerCase()}`,
-      pares: [{ a: `Da ponta ${nA} até o centro`, b: `Da ponta ${nB} até o centro`, valor: pos[k], total: len }],
+      pares: [{ a: `Da borda ${nA} até o centro`, b: `Da borda ${nB} até o centro`, valor: pos[k], total: len }],
       extra: Array.isArray(u.posicoes) ? 'Voltar ao automático' : '', onExtra: () => { u.posicoes = null; },
       aplicar: ([t]) => { const nova = [...pos]; nova[k] = t; u.posicoes = nova.sort((a, b) => a - b); } };
   } else if (u.tipo === 'furos') {

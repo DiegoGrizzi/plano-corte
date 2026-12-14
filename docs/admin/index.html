@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612141926">
+  <link rel="stylesheet" href="../estilo.css?v=202612141927">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -219,7 +219,7 @@
             <div class="campo"><label for="uDobDiam">Diâmetro do caneco (mm)</label><input id="uDobDiam" inputmode="decimal"></div>
             <div class="campo"><label for="uDobProf">Profundidade do caneco (mm)</label><input id="uDobProf" inputmode="decimal"></div>
             <div class="campo"><label for="uDobRecuo">Da borda até o centro do caneco (mm)</label><input id="uDobRecuo" inputmode="decimal"></div>
-            <div class="campo"><label for="uDobCanto">Da ponta da porta até a 1ª dobradiça (mm)</label><input id="uDobCanto" inputmode="decimal"></div>
+            <div class="campo"><label for="uDobCanto">Da borda da porta até a 1ª dobradiça (mm)</label><input id="uDobCanto" inputmode="decimal"></div>
           </div>
           <div class="form-config">
             <h3>Dobradiça · 2 furos ao lado do caneco</h3>
@@ -231,7 +231,7 @@
           <div class="form-config">
             <h3>Fundo de gaveta <span class="dica">(rasgo e rebaixo)</span></h3>
             <div class="campo"><label for="uFundoProf">Profundidade do rasgo (mm)</label><input id="uFundoProf" inputmode="decimal"></div>
-            <div class="campo"><label for="uFundoFolga">Das pontas da peça até o rasgo (mm)</label><input id="uFundoFolga" inputmode="decimal"></div>
+            <div class="campo"><label for="uFundoFolga">Da borda da peça até o início do rasgo (mm)</label><input id="uFundoFolga" inputmode="decimal"></div>
             <div class="campo"><label for="uRebProf">Profundidade do rebaixo (mm)</label><input id="uRebProf" inputmode="decimal"></div>
             <p class="dica" style="margin:0">Rasgo: o operador escolhe a distância da borda (10 ou 15) e a largura (6,7 com fresa 6; 7, 12,7, 15,7 e 18,7 com fresa 7).
               Rebaixo: encostado na borda, o operador digita a largura.</p>
@@ -242,8 +242,8 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px"><div class="campo"><label for="uLed2Larg">Perfil 2: largura</label><input id="uLed2Larg" inputmode="decimal"></div><div class="campo"><label for="uLed2Prof">profundidade</label><input id="uLed2Prof" inputmode="decimal"></div></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px"><div class="campo"><label for="uLed3Larg">Perfil 3: largura</label><input id="uLed3Larg" inputmode="decimal"></div><div class="campo"><label for="uLed3Prof">profundidade</label><input id="uLed3Prof" inputmode="decimal"></div></div>
             <div class="campo"><label for="uLedFuroDiam">Furo do fio: diâmetro (mm)</label><input id="uLedFuroDiam" inputmode="decimal"></div>
-            <div class="campo"><label for="uLedFuroDist">Furo do fio: da ponta da peça até o centro (mm)</label><input id="uLedFuroDist" inputmode="decimal"></div>
-            <p class="dica" style="margin:0">Largura 0 = perfil não usado. Das pontas até o rasgo segue o rasgo de gaveta. O furo do fio tem que ficar depois da espessura da lateral (ex.: lateral de 18 + raio 5 = mais de 23).</p>
+            <div class="campo"><label for="uLedFuroDist">Furo do fio: da borda da peça até o centro (mm)</label><input id="uLedFuroDist" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">Largura 0 = perfil não usado. Onde o rasgo começa segue o rasgo de gaveta. O furo do fio tem que ficar depois da espessura da lateral (ex.: lateral de 18 + raio 5 = mais de 23).</p>
           </div>
           <div class="form-config">
             <h3>Passada de acabamento <span class="dica">(cava 45°, rasgo largo e rebaixo)</span></h3>
@@ -252,19 +252,19 @@
           </div>
           <div class="form-config">
             <h3>Minifix · peça do tambor</h3>
-            <div class="campo"><label for="uMfxCanto">Da quina até o minifix (mm)</label><input id="uMfxCanto" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxCanto">Do canto até o minifix (mm)</label><input id="uMfxCanto" inputmode="decimal"></div>
             <div class="campo"><label for="uMfxTamDiam">Diâmetro do tambor (mm)</label><input id="uMfxTamDiam" inputmode="decimal"></div>
             <div class="campo"><label for="uMfxTamProf">Profundidade do tambor (mm)</label><input id="uMfxTamProf" inputmode="decimal"></div>
-            <div class="campo"><label for="uMfxTamRecuo">Da ponta até o centro do tambor (mm)</label><input id="uMfxTamRecuo" inputmode="decimal"></div>
+            <div class="campo"><label for="uMfxTamRecuo">Da borda até o centro do tambor (mm)</label><input id="uMfxTamRecuo" inputmode="decimal"></div>
             <div class="campo"><label for="uMfxPinoDiam">Furo de topo: diâmetro (mm)</label><input id="uMfxPinoDiam" inputmode="decimal"></div>
             <div class="campo"><label for="uMfxPinoProf">Furo de topo: profundidade (mm)</label><input id="uMfxPinoProf" inputmode="decimal"></div>
-            <p class="dica" style="margin:0">2 em cada ponta, a essa distância das quinas (ponta curta: 1 só, no meio). Se houver rasgo/rebaixo de fundo na borda, o minifix daquele lado se afasta dele.</p>
+            <p class="dica" style="margin:0">2 em cada borda, a essa distância dos cantos (borda curta: 1 só, no meio). Se houver rasgo/rebaixo de fundo na borda, o minifix daquele lado se afasta dele.</p>
           </div>
           <div class="form-config">
             <h3>Minifix · peça do parafuso</h3>
             <div class="campo"><label for="uMfxParDiam">Diâmetro do furo do parafuso (mm)</label><input id="uMfxParDiam" inputmode="decimal"></div>
             <div class="campo"><label for="uMfxParProf">Profundidade (mm)</label><input id="uMfxParProf" inputmode="decimal"></div>
-            <p class="dica" style="margin:0">Fica a metade da espessura da peça do tambor a partir da ponta (o operador escolhe a espessura), nas mesmas posições da peça do tambor.</p>
+            <p class="dica" style="margin:0">Fica a metade da espessura da peça do tambor a partir da borda (o operador escolhe a espessura), nas mesmas posições da peça do tambor.</p>
           </div>
           <div class="form-config">
             <h3>Recorte retangular <span class="dica">(embutir, cooktop, tomada)</span></h3>
@@ -411,10 +411,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612141926"></script>
-  <script src="../js/banco.js?v=202612141926"></script>
-  <script src="../js/relatorios.js?v=202612141926"></script>
-  <script src="../desenho.js?v=202612141926"></script>
-  <script src="admin.js?v=202612141926"></script>
+  <script src="../js/util.js?v=202612141927"></script>
+  <script src="../js/banco.js?v=202612141927"></script>
+  <script src="../js/relatorios.js?v=202612141927"></script>
+  <script src="../desenho.js?v=202612141927"></script>
+  <script src="admin.js?v=202612141927"></script>
 </body>
 </html>
