@@ -22,6 +22,7 @@ function descrever(u) {
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
 function descrever0(u) {
+  if (u.tipo === 'fundo') return `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${{ baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda]}`;
   if (u.tipo === 'recorte') return `Recorte ${mm(u.comp)} × ${mm(u.larg)} ${u.vazado ? 'vazado' : 'rebaixo'}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
   if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
@@ -100,6 +101,13 @@ function novoRecorte() {
   return { id: proxId++, tipo: 'recorte', vazado: true, comp, larg, fresa: cfg.usin_rec_fresa, prof: cfg.usin_rec_prof,
     x: pecaOk(p) ? Math.round(p.L / 2) : 100, y: pecaOk(p) ? Math.round(p.W / 2) : 100 };
 }
+// Rasgo para fundo de gaveta: automático. O operador só escolhe a borda, a distância (10/15) e a largura (7/6,7).
+const DIST_FUNDO = { 10: '10 mm', 15: '15 mm' };
+const LARG_FUNDO = { 7: '7 mm (fresa 7)', 6.7: '6,7 mm (fresa 6)' };
+function novoFundo() {
+  return { id: proxId++, tipo: 'fundo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga };
+}
+$('addFundo').onclick = () => { usinagens.push(novoFundo()); selecionar(usinagens.length - 1); };
 $('addRec').onclick = () => { usinagens.push(novoRecorte()); selecionar(usinagens.length - 1); };
 
 // usinagens que ficam uma em cima da outra: índice -> lista de índices
@@ -165,6 +173,16 @@ function desenharEditor() {
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       u.borda = b.dataset.v; u.posicoes = null;
       if (pecaOk(p)) u.qtd = K.qtdDobradicas(compBorda(u, p)); // nova borda: sugere de novo pela altura
+      desenharEditor(); atualizar();
+    }));
+  } else if (u.tipo === 'fundo') {
+    ed.innerHTML = `<h2 class="secao">Fundo de gaveta <span class="dica">rasgo</span></h2>
+      <div class="campo"><label>Borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
+      <div class="campo"><label>Da borda até o rasgo</label>${segmentos('dist', DIST_FUNDO, String(u.dist))}</div>
+      <div class="campo"><label>Largura do rasgo</label>${segmentos('larg', LARG_FUNDO, String(u.larg))}</div>
+      <p class="dica" style="margin:0">O rasgo começa e termina antes das pontas da peça, para não aparecer na borda. Profundidade e distância das pontas seguem o padrão do ADM.</p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+      u[g.dataset.nome] = g.dataset.nome === 'borda' ? b.dataset.v : Number(b.dataset.v);
       desenharEditor(); atualizar();
     }));
   } else if (u.tipo === 'recorte') {
@@ -353,6 +371,7 @@ function problemas(p) {
   usinagens.forEach((u, i) => {
     const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
       : u.tipo === 'recorte' ? K.validarRecorte(u, p)
+      : u.tipo === 'fundo' ? K.validarFundo(u, p)
       : u.tipo === 'dobradica' ? K.validarDobradica(u, p) : u.tipo === 'puxador' ? K.validarPuxador(u, p)
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
@@ -489,6 +508,16 @@ function desenhar(p) {
         alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
       }
       if (ativo) depois = () => cotasTopo(u, p, C);
+      return;
+    }
+    if (u.tipo === 'fundo') {
+      if (K.validarFundo(u, p).length) return;
+      for (const l of K.fundosTodos(u, p)) {
+        const ln = el('line', { x1: sx(l.a[0]), y1: l.a[1], x2: sx(l.b[0]), y2: l.b[1], 'stroke-width': l.largura, 'stroke-linecap': 'round',
+          stroke: ativo ? '#2b6cb0' : '#6b7480', 'stroke-opacity': l.copia ? 0.45 : 0.9 }, g);
+        if (!ativo) ln.addEventListener('pointerdown', () => selecionar(i));
+      }
+      if (ativo) depois = () => cotasFundo(u, p, C);
       return;
     }
     if (u.tipo === 'recorte') {
@@ -685,6 +714,13 @@ function cotasDobradica(u, p, C) {
   const pos = K.posicoesDobradica(u, p), len = compBorda(u, p);
   const dentro = u.recuo + u.diam / 2 + (u.fixacao ? u.fixRecuo + u.fixDiam : 0) + C.t * 1.4;
   cotasAoLongo(u.borda, [0, ...pos, len], dentro, p, C);
+}
+
+// Fundo de gaveta: das pontas até onde o rasgo começa/termina, e da borda até o rasgo
+function cotasFundo(u, p, C) {
+  const len = compBorda(u, p);
+  cotasAoLongo(u.borda, [0, u.folga, len - u.folga, len], u.dist + u.larg + C.t * 1.4, p, C);
+  cotaDaBorda(u.borda, len / 2, u.dist, p, C);
 }
 
 // Recorte: da borda do recorte até as 4 bordas da peça, e o tamanho no meio

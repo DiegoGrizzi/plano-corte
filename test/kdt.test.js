@@ -209,3 +209,19 @@ test('colisão: usinagem com a própria cópia do lado oposto', () => {
   const furoMeio = { tipo: 'furos', x: 200, y: 100, qtd: 1, espaco: 0, direcao: 'x', diam: 5, prof: 10, opostoH: true };
   assert.deepStrictEqual(K.colisoes([furoMeio], peca), []);                          // cópia cai no mesmo lugar: não repete
 });
+
+test('rasgo de fundo de gaveta: 7 (1 passada) e 6,7 (2 passadas com fresa 6), parado antes das pontas', () => {
+  const peca = { L: 510, W: 105.5, T: 15, nome: 'LATERAL' };
+  const u = { tipo: 'fundo', borda: 'baixo', dist: 10, larg: 7, prof: 8, folga: 10 };
+  assert.deepStrictEqual(K.validarFundo(u, peca), []);
+  let ps = K.passadasFundo(u, peca);
+  assert.strictEqual(ps.length, 1);
+  assert.deepStrictEqual([ps[0].a, ps[0].b, ps[0].largura], [[13.5, 92], [496.5, 92], 7]); // rasgo de 88,5 a 95,5: 10 da borda
+  const xml = K.gerarKdt(peca, [u]);
+  assert.match(xml, /<TypeNo>3<\/TypeNo>\s*<TypeName>Line<\/TypeName>\s*<BeginX>13.5<\/BeginX>\s*<BeginY>92<\/BeginY>\s*<EndX>496.5<\/EndX>\s*<EndY>92<\/EndY>\s*<Width>7<\/Width>\s*<Correction>0<\/Correction>\s*<Depth>8<\/Depth>/);
+  ps = K.passadasFundo({ ...u, larg: 6.7, dist: 15 }, peca);
+  assert.deepStrictEqual(ps.map(l => [l.a[1], l.largura]), [[87.5, 6], [86.8, 6]]);       // de 83,8 a 90,5: 15 da borda, 6,7 de largura
+  ps = K.passadasFundo({ ...u, borda: 'direita' }, { L: 400, W: 300, T: 15 });
+  assert.deepStrictEqual([ps[0].a, ps[0].b], [[13.5, 13.5], [13.5, 286.5]]);
+  assert.ok(K.validarFundo({ ...u, prof: 15 }, peca).length);
+});

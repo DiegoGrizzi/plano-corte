@@ -192,3 +192,10 @@ salvar('TESTE-KDT-M-recortes-200x150.xml', KDT.gerarKdt(peca15('TESTE M'), [
   { tipo: 'recorte', x: 100, y: 35, comp: 80, larg: 30, vazado: false, prof: 8, fresa: 6 },
   { tipo: 'recorte', x: 100, y: 100, comp: 60, larg: 40, vazado: true, prof: 8, fresa: 6 },
 ]));
+
+// N (14/12/2026): rasgo de fundo de gaveta em 200 × 150 × 15.
+// Embaixo: 7 mm (fresa 7) a 10 da borda; em cima: 6,7 mm (fresa 6, 2 passadas) a 15 da borda. 8 de fundo, 10 antes das pontas.
+salvar('TESTE-KDT-N-fundo-gaveta-200x150.xml', KDT.gerarKdt(peca15('TESTE N'), [
+  { tipo: 'fundo', borda: 'baixo', dist: 10, larg: 7, prof: 8, folga: 10 },
+  { tipo: 'fundo', borda: 'cima', dist: 15, larg: 6.7, prof: 8, folga: 10 },
+]));

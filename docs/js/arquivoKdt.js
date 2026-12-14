@@ -81,6 +81,53 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
 `;
   }
 
+  // Linha reta da fresa (TypeNo 3 "Line", como no arquivo do rasgo de gaveta exportado pela máquina).
+  // Correction 0: fresa no centro da linha (como no Path já validado).
+  function linha({ a, b, largura, prof }) {
+    return ` <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <BeginX>${f(a[0])}</BeginX>
+  <BeginY>${f(a[1])}</BeginY>
+  <EndX>${f(b[0])}</EndX>
+  <EndY>${f(b[1])}</EndY>
+  <Width>${f(largura)}</Width>
+  <Correction>0</Correction>
+  <Depth>${f(prof)}</Depth>
+  <Enable>1</Enable>
+ </CAD>
+`;
+  }
+
+  // ---------- Rasgo para fundo de gaveta ----------
+  // u: { borda, dist (da borda da peça até a borda do rasgo: 10 ou 15), larg (7 = fresa 7; 6,7 = fresa 6 em 2 passadas),
+  //      prof, folga (o rasgo começa e para essa distância antes das pontas, para não aparecer na borda) }
+  const fresaFundo = (larg) => larg >= 7 ? 7 : 6;
+  function passadasFundo(u, { L, W }) {
+    const fr = fresaFundo(u.larg), r = fr / 2;
+    const centros = u.larg > fr + 0.001 ? [u.dist + r, u.dist + u.larg - r] : [u.dist + r];
+    const horiz = u.borda === 'baixo' || u.borda === 'cima', len = horiz ? L : W;
+    const t0 = u.folga + r, t1 = len - u.folga - r;
+    return centros.map(d => {
+      const o = { baixo: W - d, cima: d, direita: d, esquerda: L - d }[u.borda];
+      return { a: horiz ? [t0, o] : [o, t0], b: horiz ? [t1, o] : [o, t1], largura: fr, prof: u.prof };
+    });
+  }
+  function validarFundo(u, { L, W, T }) {
+    const e = [], ok = Number.isFinite;
+    if (!(u.prof > 0) || u.prof >= T) e.push(`A profundidade do rasgo tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
+    if (!ok(u.folga) || u.folga < 0) e.push('Distância das pontas inválida (ADM → Usinagem).');
+    const horiz = u.borda === 'baixo' || u.borda === 'cima';
+    const len = horiz ? L : W, outro = horiz ? W : L;
+    if (len - 2 * u.folga <= fresaFundo(u.larg)) e.push('A peça é curta demais para o rasgo.');
+    if (u.dist + u.larg >= outro) e.push('A peça é estreita demais para o rasgo nessa distância.');
+    return e;
+  }
+  function fundosTodos(u, peca) {
+    return semRepetir(copias(u).flatMap(c => passadasFundo(u, peca).map(l => ({ ...l, a: espelhar(l.a, c, peca), b: espelhar(l.b, c, peca), copia: !!(c[0] || c[1]) }))),
+      (l) => [l.a, l.b].map(p => p.map(k2).join(',')).sort().join(' '));
+  }
+
   // ---------- Cava 45° ----------
   // borda: 'baixo' | 'cima' | 'esquerda' | 'direita' (como aparece na tela do WS_Drill).
   // forma: 'inteira' (ponta a ponta) | 'canto' (em L, do canto até `comp`) | 'trecho' (em U, de `inicio` até `inicio + comp`).
@@ -429,6 +476,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
         s.push({ t: 'cap', a, b, r: u.diam / 2, prof: hs[0] ? hs[0].prof : 0, corpo: true });
       }
     }
+    else if (u.tipo === 'fundo') for (const l of passadasFundo(u, peca)) s.push({ t: 'cap', a: l.a, b: l.b, r: l.largura / 2, prof: l.prof });
     else if (u.tipo === 'recorte') for (const q of recortesTodos(u, peca)) s.push({ t: 'ret', x1: q.x1, y1: q.y1, x2: q.x1 + u.comp, y2: q.y1 + u.larg, prof: u.vazado ? T : u.prof });
     else if (u.tipo === 'muxarabi') for (const q of quadradosTodos(u, peca)) {
       s.push(u.angulo ? { t: 'los', x: q.x1 + u.lado / 2, y: q.y1 + u.lado / 2, r: u.lado / Math.SQRT2, prof: T }
@@ -508,6 +556,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
         for (const [x, y] of furosTodos(u, peca)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'dobradica' || u.tipo === 'puxador') {
         for (const h of ferragemTodos(u, peca)) cads.push(furo(h));
+      } else if (u.tipo === 'fundo') {
+        for (const l of fundosTodos(u, peca)) cads.push(linha(l));
       } else if (u.tipo === 'recorte') {
         for (const q of recortesTodos(u, peca))
           cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.comp, larg: u.larg, prof: u.vazado ? peca.T + 0.1 : u.prof, fresa: u.fresa }));
@@ -519,7 +569,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);
