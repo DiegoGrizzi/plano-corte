@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612141208">
+  <link rel="stylesheet" href="../estilo.css?v=202612141306">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -242,7 +242,7 @@
         </form>
 
         <h2 class="secao" style="margin-top:28px">Arquivos de teste</h2>
-        <p class="dica" style="margin-bottom:14px">Baixe no computador da furadeira e abra no WS_Drill <b>sem usinar</b>. Tire uma foto da tela de cada um.</p>
+        <p class="dica" style="margin-bottom:14px">Baixe no computador da furadeira e abra no WS_Drill. De A a J: abrir <b>sem usinar</b> e tirar foto da tela. K e L: pode <b>usinar</b> numa peça de 200 × 150 × 15.</p>
         <table>
           <thead><tr><th>Teste</th><th>O que conferir</th><th style="width:130px"></th></tr></thead>
           <tbody>
@@ -282,6 +282,16 @@
               <td>Um furo de topo Ø 8, 20 mm de fundo, no meio da espessura (9 mm), em cada borda: <b>direita</b> em Y 100, <b>esquerda</b> em Y 300, <b>em cima</b> em X 150 e <b>embaixo</b> em X 450 (medidas a partir do canto de cima à direita).
                 Confira: cada furo ficou na borda certa e na posição certa?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-J-furos-topo-600x400.xml" download>Baixar J</a></td></tr>
+            <tr><td><b>K</b> · Porta: 2 dobradiças + puxador<br><span class="dica">200 × 150 × 15 · pode usinar</span></td>
+              <td><b>2 canecos</b> Ø 35, 12 mm de fundo, a 22,5 mm da borda <b>direita</b> (X 22,5), em Y 40 e Y 110.
+                <b>Puxador de 96</b> na vertical do outro lado: 2 furos Ø 5 <b>passantes</b> em X 170, Y 27 e Y 123.
+                Confira: a máquina pegou a broca de 35 e a de 5? Os canecos ficaram a 22,5 da borda e com 12 de fundo? A dobradiça encaixa?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-K-porta-dobradicas-puxador-200x150.xml" download>Baixar K</a></td></tr>
+            <tr><td><b>L</b> · Dobradiça com fixação + puxador<br><span class="dica">200 × 150 × 15 · pode usinar</span></td>
+              <td><b>1 caneco</b> Ø 35 × 12 no meio da borda direita (X 22,5, Y 75) com os <b>2 furos de fixação</b> Ø 8 × 10 em X 32, Y 52,5 e Y 97,5 (45 mm entre eles, 9,5 para dentro).
+                <b>Puxador de 128</b> na horizontal: 2 furos Ø 5 passantes em Y 120, X 46 e X 174.
+                Confira: a dobradiça de cavilha/pressão encaixa nos furos de fixação? O puxador de 128 encaixa?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-L-dobradica-fixacao-puxador-200x150.xml" download>Baixar L</a></td></tr>
           </tbody>
         </table>
         <p class="dica" style="margin-top:12px"><b>Se G ou H não abrirem:</b> faça o caminho do vídeo no WS_Drill, clique em Salvar e mande o arquivo.
@@ -317,10 +327,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612141208"></script>
-  <script src="../js/banco.js?v=202612141208"></script>
-  <script src="../js/relatorios.js?v=202612141208"></script>
-  <script src="../desenho.js?v=202612141208"></script>
-  <script src="admin.js?v=202612141208"></script>
+  <script src="../js/util.js?v=202612141306"></script>
+  <script src="../js/banco.js?v=202612141306"></script>
+  <script src="../js/relatorios.js?v=202612141306"></script>
+  <script src="../desenho.js?v=202612141306"></script>
+  <script src="admin.js?v=202612141306"></script>
 </body>
 </html>
