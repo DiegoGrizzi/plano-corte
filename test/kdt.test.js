@@ -177,3 +177,25 @@ test('recorte retangular: centro, vazado/rebaixo e lado oposto', () => {
   assert.ok(K.validarRecorte({ ...u, prof: 15 }, peca).length);    // rebaixo atravessando
   assert.ok(K.validarRecorte({ ...u, larg: 5 }, peca).length);     // menor que a fresa
 });
+
+test('colisão entre usinagens', () => {
+  const peca = { L: 800, W: 700, T: 15, nome: 'P' };
+  const rec = { tipo: 'recorte', x: 400, y: 350, comp: 100, larg: 50, vazado: true, prof: 8, fresa: 6 };
+  const pux = { tipo: 'puxador', x: 400, y: 350, entre: 96, direcao: 'x', diam: 5, passante: true };
+  assert.deepStrictEqual(K.colisoes([rec, pux], peca), [[0, 1]]);              // puxador dentro do recorte
+  assert.deepStrictEqual(K.colisoes([rec, { ...pux, y: 200 }], peca), []);     // longe
+  assert.deepStrictEqual(K.colisoes([rec, { ...pux, y: 375 + 2.5 }], peca), []); // encostando na borda do recorte
+  assert.deepStrictEqual(K.colisoes([rec, { ...pux, y: 376 }], peca), [[0, 1]]); // pegando 1,5 mm
+  // furo de topo raso não bate com furo de face raso, mas bate com o vazado
+  const topo = { tipo: 'topo', borda: 'direita', pos: 350, qtd: 1, espaco: 0, diam: 8, prof: 30 };
+  const furo = { tipo: 'furos', x: 20, y: 350, qtd: 1, espaco: 0, direcao: 'x', diam: 5, prof: 2 };
+  assert.deepStrictEqual(K.colisoes([topo, furo], peca), []);
+  assert.deepStrictEqual(K.colisoes([topo, { ...furo, prof: 10 }], peca), [[0, 1]]);
+});
+
+test('colisão: puxador por cima do recorte (furos fora, corpo em cima)', () => {
+  const peca = { L: 800, W: 700, T: 15, nome: 'P' };
+  const rec = { tipo: 'recorte', x: 400, y: 350, comp: 100, larg: 50, vazado: true, prof: 8, fresa: 6 };
+  const pux = { tipo: 'puxador', x: 400, y: 350, entre: 128, direcao: 'x', diam: 5, passante: true };
+  assert.deepStrictEqual(K.colisoes([rec, pux], peca), [[0, 1]]);
+});

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usinagem · Flexdrill</title>
-  <link rel="stylesheet" href="estilo.css?v=202612141402">
+  <link rel="stylesheet" href="estilo.css?v=202612141411">
   <style>
     .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
     .lado-esq { display: flex; flex-direction: column; gap: 16px; }
@@ -17,6 +17,8 @@
     .lista-usin li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio); cursor: pointer; font-size: 14px; }
     .lista-usin li.ativo { border-color: var(--primaria); background: var(--primaria-clara); }
     .lista-usin li span { flex: 1; }
+    .lista-usin li.batendo { border-color: var(--erro, #c0392b); box-shadow: inset 3px 0 0 var(--erro, #c0392b); }
+    .lista-usin li .bate { display: block; color: var(--erro, #c0392b); font-size: 12px; margin-top: 2px; }
     .lista-usin li button { height: 28px; padding: 0 8px; font-size: 12px; }
     .segmentos { display: flex; gap: 0; flex-wrap: wrap; }
     .segmentos button { height: 36px; padding: 0 10px; font-size: 14px; border-radius: 0; margin-left: -1px; }
@@ -146,9 +148,9 @@
     </form>
   </dialog>
   <script src="vendor/supabase.js"></script>
-  <script src="js/util.js?v=202612141402"></script>
-  <script src="js/banco.js?v=202612141402"></script>
-  <script src="js/arquivoKdt.js?v=202612141402"></script>
-  <script src="usinagem.js?v=202612141402"></script>
+  <script src="js/util.js?v=202612141411"></script>
+  <script src="js/banco.js?v=202612141411"></script>
+  <script src="js/arquivoKdt.js?v=202612141411"></script>
+  <script src="usinagem.js?v=202612141411"></script>
 </body>
 </html>

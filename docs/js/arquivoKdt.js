@@ -393,6 +393,85 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
       x1: mx ? L - q.x1 - u.lado : q.x1, y1: my ? W - q.y1 - u.lado : q.y1 }))), (q) => `${k2(q.x1)}|${k2(q.y1)}`);
   }
 
+  // ---------- Colisão entre usinagens ----------
+  // Cada usinagem vira formas na face da peça (vistas de cima), com a profundidade:
+  //   circ: furo (centro, raio) · ret: recorte/quadrado · los: quadrado girado 45° · cap: linha da fresa (cava 45)
+  //   topo: furo na borda (retângulo de "prof" para dentro da peça, na altura do meio da espessura)
+  function formas(u, peca) {
+    const { L, W, T } = peca, s = [];
+    if (u.tipo === 'furos') for (const [x, y] of furosTodos(u, peca)) s.push({ t: 'circ', x, y, r: u.diam / 2, prof: u.prof });
+    else if (u.tipo === 'dobradica') for (const h of ferragemTodos(u, peca)) s.push({ t: 'circ', x: h.x, y: h.y, r: h.diam / 2, prof: h.prof });
+    else if (u.tipo === 'puxador') {
+      // o puxador ocupa também o espaço entre os furos (o corpo dele fica apoiado ali)
+      const hs = ferragemTodos(u, peca), m = (u.entre || 0) / 2;
+      for (const h of hs) s.push({ t: 'circ', x: h.x, y: h.y, r: h.diam / 2, prof: h.prof });
+      if (m > 0) for (const [mx, my] of copias(u)) {
+        const [cx, cy] = espelhar([u.x, u.y], [mx, my], peca);
+        const a = u.direcao === 'y' ? [cx, cy - m] : [cx - m, cy], b = u.direcao === 'y' ? [cx, cy + m] : [cx + m, cy];
+        s.push({ t: 'cap', a, b, r: u.diam / 2, prof: hs[0] ? hs[0].prof : 0, corpo: true });
+      }
+    }
+    else if (u.tipo === 'recorte') for (const q of recortesTodos(u, peca)) s.push({ t: 'ret', x1: q.x1, y1: q.y1, x2: q.x1 + u.comp, y2: q.y1 + u.larg, prof: u.vazado ? T : u.prof });
+    else if (u.tipo === 'muxarabi') for (const q of quadradosTodos(u, peca)) {
+      s.push(u.angulo ? { t: 'los', x: q.x1 + u.lado / 2, y: q.y1 + u.lado / 2, r: u.lado / Math.SQRT2, prof: T }
+        : { t: 'ret', x1: q.x1, y1: q.y1, x2: q.x1 + u.lado, y2: q.y1 + u.lado, prof: T });
+    }
+    else if (u.tipo === 'cava45') {
+      // fresa 45°: na face ela abre (no máximo) a profundidade para cada lado da linha
+      const r = Math.min(FRESA_CAVA45.diametro / 2, u.prof);
+      for (const pts of cavasTodas(u, peca)) for (let i = 1; i < pts.length; i++)
+        s.push({ t: 'cap', a: pts[i - 1], b: pts[i], r, prof: u.prof });
+    }
+    else if (u.tipo === 'topo') for (const tp of topoTodos(u, peca)) {
+      const r = u.diam / 2, p = u.prof;
+      const box = { direita: [0, tp.y - r, p, tp.y + r], esquerda: [L - p, tp.y - r, L, tp.y + r],
+        cima: [tp.x - r, 0, tp.x + r, p], baixo: [tp.x - r, W - p, tp.x + r, W] }[tp.borda];
+      s.push({ t: 'ret', x1: box[0], y1: box[1], x2: box[2], y2: box[3], topo: true, zMin: T / 2 - r });
+    }
+    return s;
+  }
+  const caixa = (f) => f.t === 'ret' ? [f.x1, f.y1, f.x2, f.y2]
+    : f.t === 'cap' ? [Math.min(f.a[0], f.b[0]) - f.r, Math.min(f.a[1], f.b[1]) - f.r, Math.max(f.a[0], f.b[0]) + f.r, Math.max(f.a[1], f.b[1]) + f.r]
+    : [f.x - f.r, f.y - f.r, f.x + f.r, f.y + f.r];
+  const FOLGA = 0.05; // encostar não conta
+  function dentro(f, x, y) {
+    if (f.t === 'ret') return x > f.x1 + FOLGA && x < f.x2 - FOLGA && y > f.y1 + FOLGA && y < f.y2 - FOLGA;
+    if (f.t === 'circ') return Math.hypot(x - f.x, y - f.y) < f.r - FOLGA;
+    if (f.t === 'los') return Math.abs(x - f.x) + Math.abs(y - f.y) < f.r - FOLGA;
+    const [ax, ay] = f.a, [bx, by] = f.b, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const k = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+    return Math.hypot(x - ax - k * dx, y - ay - k * dy) < f.r - FOLGA;
+  }
+  // pontos do contorno (a cada ~1 mm) e do meio
+  function amostras(f) {
+    const pts = [];
+    const linha = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let i = 0; i <= n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+    if (f.t === 'ret') { const c = [[f.x1, f.y1], [f.x2, f.y1], [f.x2, f.y2], [f.x1, f.y2]]; c.forEach((p, i) => linha(p, c[(i + 1) % 4])); pts.push([(f.x1 + f.x2) / 2, (f.y1 + f.y2) / 2]); }
+    else if (f.t === 'los') { const c = [[f.x + f.r, f.y], [f.x, f.y + f.r], [f.x - f.r, f.y], [f.x, f.y - f.r]]; c.forEach((p, i) => linha(p, c[(i + 1) % 4])); pts.push([f.x, f.y]); }
+    else if (f.t === 'circ') { const n = Math.max(12, Math.ceil(2 * Math.PI * f.r)); for (let i = 0; i < n; i++) pts.push([f.x + f.r * Math.cos(2 * Math.PI * i / n), f.y + f.r * Math.sin(2 * Math.PI * i / n)]); pts.push([f.x, f.y]); }
+    else {
+      const [ax, ay] = f.a, [bx, by] = f.b, l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * f.r, ny = (bx - ax) / l * f.r;
+      linha([ax + nx, ay + ny], [bx + nx, by + ny]); linha([ax - nx, ay - ny], [bx - nx, by - ny]); linha(f.a, f.b);
+      for (const [cx, cy] of [f.a, f.b]) { const n = Math.max(12, Math.ceil(2 * Math.PI * f.r)); for (let i = 0; i < n; i++) pts.push([cx + f.r * Math.cos(2 * Math.PI * i / n), cy + f.r * Math.sin(2 * Math.PI * i / n)]); }
+    }
+    return pts;
+  }
+  function batem(f, g) {
+    // furo de topo só bate com usinagem da face que desce até ele (ou outro furo de topo)
+    if (f.topo !== g.topo) { const face = f.topo ? g : f, topo = f.topo ? f : g; if (!(face.prof > topo.zMin)) return false; }
+    const A = caixa(f), B = caixa(g);
+    if (A[0] >= B[2] - FOLGA || B[0] >= A[2] - FOLGA || A[1] >= B[3] - FOLGA || B[1] >= A[3] - FOLGA) return false;
+    return amostras(f).some(([x, y]) => dentro(g, x, y)) || amostras(g).some(([x, y]) => dentro(f, x, y));
+  }
+  // Pares de usinagens (índices) que se encavalam na peça
+  function colisoes(usinagens, peca) {
+    const fs = usinagens.map(u => { try { return formas(u, peca); } catch { return []; } });
+    const pares = [];
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++)
+      if (fs[i].some(f => fs[j].some(g => batem(f, g)))) pares.push([i, j]);
+    return pares;
+  }
+
   // ---------- Arquivo ----------
   // peca: { L, W, T, nome }; usinagens: [{ tipo: 'cava45', ... } | { tipo: 'muxarabi', ... }]
   function gerarKdt(peca, usinagens) {
@@ -418,7 +497,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

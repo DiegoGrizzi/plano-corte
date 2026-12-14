@@ -102,13 +102,24 @@ function novoRecorte() {
 }
 $('addRec').onclick = () => { usinagens.push(novoRecorte()); selecionar(usinagens.length - 1); };
 
+// usinagens que ficam uma em cima da outra: índice -> lista de índices
+let batendo = new Map();
+function calcularBatendo(p) {
+  batendo = new Map();
+  if (!pecaOk(p) || p.T < K.ESPESSURA_MIN) return;
+  for (const [i, j] of K.colisoes(usinagens, p)) {
+    batendo.set(i, [...(batendo.get(i) || []), j]);
+    batendo.set(j, [...(batendo.get(j) || []), i]);
+  }
+}
 function desenharLista() {
   const ul = $('lista');
   ul.innerHTML = '';
   usinagens.forEach((u, i) => {
     const li = document.createElement('li');
-    li.className = i === sel ? 'ativo' : '';
-    li.innerHTML = `<span>${esc(descrever(u))}</span><button type="button" class="perigo" title="Remover">Remover</button>`;
+    const bate = batendo.get(i);
+    li.className = (i === sel ? 'ativo' : '') + (bate ? ' batendo' : '');
+    li.innerHTML = `<span>${esc(descrever(u))}${bate ? `<small class="bate">Fica em cima da usinagem ${bate.map(j => j + 1).join(' e ')}</small>` : ''}</span><button type="button" class="perigo" title="Remover">Remover</button>`;
     li.onclick = () => selecionar(i);
     li.querySelector('button').onclick = (ev) => { ev.stopPropagation(); usinagens.splice(i, 1); selecionar(Math.min(sel, usinagens.length - 1)); };
     ul.appendChild(li);
@@ -344,6 +355,9 @@ function problemas(p) {
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
   });
+  // uma usinagem em cima da outra (ex.: puxador dentro do recorte vazado)
+  if (!e.length) for (const [i, j] of K.colisoes(usinagens, p).slice(0, 1))
+    e.push(`${i + 1}. ${descrever(usinagens[i])} e ${j + 1}. ${descrever(usinagens[j])} ficam uma em cima da outra. Mude a posição ou o tamanho de uma delas.`);
   if (!usinagens.length) e.push('Adicione pelo menos uma usinagem.');
   return e;
 }
@@ -352,6 +366,7 @@ function atualizar() {
   const p = peca();
   const ok = pecaOk(p);
   if (ok) atualizarOposto(p);
+  calcularBatendo(p);
   desenharLista();
   $('vazio').classList.toggle('oculto', ok);
   $('area').classList.toggle('oculto', !ok);
@@ -554,6 +569,17 @@ function desenhar(p) {
     alvo.style.cursor = u.forma === 'inteira' ? 'pointer' : 'grab';
     alvo.addEventListener('pointerdown', (ev) => iniciarArraste(ev, i));
   });
+  // usinagens encavaladas: contorno vermelho por cima, para o operador ver onde bate
+  for (const i of batendo.keys()) {
+    const g = el('g', { 'pointer-events': 'none' });
+    for (const f of K.formas(usinagens[i], p)) {
+      const at = { fill: '#c0392b', 'fill-opacity': 0.25, stroke: '#c0392b', 'stroke-width': tr * 1.2 };
+      if (f.t === 'ret') el('rect', { ...at, x: sx(f.x2), y: f.y1, width: f.x2 - f.x1, height: f.y2 - f.y1 }, g);
+      else if (f.t === 'circ') el('circle', { ...at, cx: sx(f.x), cy: f.y, r: f.r }, g);
+      else if (f.t === 'los') el('path', { ...at, d: `M${sx(f.x) + f.r} ${f.y} L${sx(f.x)} ${f.y + f.r} L${sx(f.x) - f.r} ${f.y} L${sx(f.x)} ${f.y - f.r}Z` }, g);
+      else el('line', { x1: sx(f.a[0]), y1: f.a[1], x2: sx(f.b[0]), y2: f.b[1], stroke: '#c0392b', 'stroke-opacity': 0.35, 'stroke-width': f.r * 2, 'stroke-linecap': 'round' }, g);
+    }
+  }
   if (depois) depois(); // cotas da usinagem escolhida, por cima de tudo
   $('desenho').innerHTML = '';
   $('desenho').appendChild(svg);
