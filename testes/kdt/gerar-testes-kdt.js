@@ -199,3 +199,10 @@ salvar('TESTE-KDT-N-fundo-gaveta-200x150.xml', KDT.gerarKdt(peca15('TESTE N'), [
   { tipo: 'fundo', borda: 'baixo', dist: 10, larg: 7, prof: 8, folga: 10 },
   { tipo: 'fundo', borda: 'cima', dist: 15, larg: 6.7, prof: 8, folga: 10 },
 ]));
+
+// O (14/12/2026): fundo de gaveta em 400 × 200 × 15 (mesma peça dos arquivos do Corte Cloud).
+// Embaixo: rebaixo de 7 encostado na borda (Y 193 a 200), 11 de fundo. Em cima: rasgo de 15,7 a 15 da borda (Y 15 a 30,7), 3 passadas da fresa 7.
+salvar('TESTE-KDT-O-rebaixo-rasgo-largo-400x200.xml', KDT.gerarKdt({ L: 400, W: 200, T: 15, nome: 'TESTE O' }, [
+  { tipo: 'fundo', modo: 'rebaixo', borda: 'baixo', dist: 0, larg: 7, prof: 11, folga: 10 },
+  { tipo: 'fundo', modo: 'rasgo', borda: 'cima', dist: 15, larg: 15.7, prof: 8, folga: 10 },
+]));

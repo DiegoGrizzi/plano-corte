@@ -22,7 +22,11 @@ function descrever(u) {
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
 function descrever0(u) {
-  if (u.tipo === 'fundo') return `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${{ baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda]}`;
+  if (u.tipo === 'fundo') {
+    const b = { baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda];
+    return u.modo === 'rebaixo' ? `Fundo de gaveta: rebaixo ${mm(u.larg)} mm na borda ${b}`
+      : `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${b}`;
+  }
   if (u.tipo === 'recorte') return `Recorte ${mm(u.comp)} × ${mm(u.larg)} ${u.vazado ? 'vazado' : 'rebaixo'}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
   if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
@@ -103,9 +107,18 @@ function novoRecorte() {
 }
 // Rasgo para fundo de gaveta: automático. O operador só escolhe a borda, a distância (10/15) e a largura (7/6,7).
 const DIST_FUNDO = { 10: '10 mm', 15: '15 mm' };
-const LARG_FUNDO = { 7: '7 mm (fresa 7)', 6.7: '6,7 mm (fresa 6)' };
+// largura do rasgo = espessura do fundo + folga (6,7 com a fresa 6; o resto com a fresa 7, em quantas passadas precisar)
+// (lista de pares para manter a ordem: em objeto, o JS poria o "7" antes do "6.7")
+const LARG_FUNDO = [['6.7', '6,7'], ['7', '7'], ['12.7', '12,7'], ['15.7', '15,7'], ['18.7', '18,7']];
 function novoFundo() {
-  return { id: proxId++, tipo: 'fundo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga };
+  return { id: proxId++, tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga };
+}
+// rasgo <-> rebaixo: o rebaixo encosta na borda e tem a profundidade própria (ADM)
+function trocarModoFundo(u, modo) {
+  if (u.modo === modo) return;
+  u.modo = modo;
+  if (modo === 'rebaixo') { u.dist = 0; u.prof = cfg.usin_rebaixo_prof; }
+  else { u.dist = 10; u.prof = cfg.usin_fundo_prof; if (!LARG_FUNDO.some(([v]) => v === String(u.larg))) u.larg = 7; }
 }
 $('addFundo').onclick = () => { usinagens.push(novoFundo()); selecionar(usinagens.length - 1); };
 $('addRec').onclick = () => { usinagens.push(novoRecorte()); selecionar(usinagens.length - 1); };
@@ -143,7 +156,7 @@ function selecionar(i) { sel = i; desenharEditor(); atualizar(); }
 const campo = (id, rot, valor, dica = '') =>
   `<div class="campo"><label for="${id}">${rot}${dica ? ` <span class="dica">${dica}</span>` : ''}</label><input id="${id}" inputmode="decimal" value="${esc(String(valor).replace('.', ','))}"></div>`;
 const segmentos = (nome, opcoes, atual) =>
-  `<div class="segmentos" data-nome="${nome}">${Object.entries(opcoes).map(([v, r]) => `<button type="button" data-v="${v}" class="${v === atual ? 'ativo' : ''}">${r}</button>`).join('')}</div>`;
+  `<div class="segmentos" data-nome="${nome}">${(Array.isArray(opcoes) ? opcoes : Object.entries(opcoes)).map(([v, r]) => `<button type="button" data-v="${v}" class="${v === atual ? 'ativo' : ''}">${r}</button>`).join('')}</div>`;
 
 function desenharEditor() {
   const ed = $('editor');
@@ -176,13 +189,18 @@ function desenharEditor() {
       desenharEditor(); atualizar();
     }));
   } else if (u.tipo === 'fundo') {
-    ed.innerHTML = `<h2 class="secao">Fundo de gaveta <span class="dica">rasgo</span></h2>
+    const reb = u.modo === 'rebaixo';
+    ed.innerHTML = `<h2 class="secao">Fundo de gaveta</h2>
+      <div class="campo"><label>Tipo</label>${segmentos('modo', { rasgo: 'Rasgo', rebaixo: 'Rebaixo (na borda)' }, u.modo)}</div>
       <div class="campo"><label>Borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
-      <div class="campo"><label>Da borda até o rasgo</label>${segmentos('dist', DIST_FUNDO, String(u.dist))}</div>
-      <div class="campo"><label>Largura do rasgo</label>${segmentos('larg', LARG_FUNDO, String(u.larg))}</div>
-      <p class="dica" style="margin:0">O rasgo começa e termina antes das pontas da peça, para não aparecer na borda. Profundidade e distância das pontas seguem o padrão do ADM.</p>`;
+      ${reb ? campo('eLargReb', 'Largura do rebaixo (mm)', u.larg, '(encostado na borda)')
+        : `<div class="campo"><label>Da borda até o rasgo</label>${segmentos('dist', DIST_FUNDO, String(u.dist))}</div>
+      <div class="campo"><label>Largura do rasgo (mm)</label>${segmentos('larg', LARG_FUNDO, String(u.larg))}</div>`}
+      <p class="dica" style="margin:0">${reb ? 'O rebaixo' : 'O rasgo'} começa e termina antes das pontas da peça, para não aparecer na borda. Profundidade e distância das pontas seguem o padrão do ADM.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
-      u[g.dataset.nome] = g.dataset.nome === 'borda' ? b.dataset.v : Number(b.dataset.v);
+      const n = g.dataset.nome;
+      if (n === 'modo') trocarModoFundo(u, b.dataset.v);
+      else u[n] = n === 'borda' ? b.dataset.v : Number(b.dataset.v);
       desenharEditor(); atualizar();
     }));
   } else if (u.tipo === 'recorte') {
@@ -317,6 +335,8 @@ $('editor').addEventListener('input', (ev) => {
     if (ev.target.id === 'eQtd' && Array.isArray(u.posicoes)) { u.posicoes = null; if ($('eAutoDob')) $('eAutoDob').remove(); }
     ler('eQtd', 'qtd');
     if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
+  } else if (u.tipo === 'fundo') {
+    ler('eLargReb', 'larg');
   } else if (u.tipo === 'recorte') {
     ler('eComp', 'comp'); ler('eLarg', 'larg'); ler('eX', 'x'); ler('eY', 'y');
   } else if (u.tipo === 'puxador') {
@@ -720,7 +740,8 @@ function cotasDobradica(u, p, C) {
 function cotasFundo(u, p, C) {
   const len = compBorda(u, p);
   cotasAoLongo(u.borda, [0, u.folga, len - u.folga, len], u.dist + u.larg + C.t * 1.4, p, C);
-  cotaDaBorda(u.borda, len / 2, u.dist, p, C);
+  if (u.modo === 'rebaixo') cotaDaBorda(u.borda, len / 2, u.larg, p, C);   // rebaixo: a largura, a partir da borda
+  else cotaDaBorda(u.borda, len / 2, u.dist, p, C);
 }
 
 // Recorte: da borda do recorte até as 4 bordas da peça, e o tamanho no meio

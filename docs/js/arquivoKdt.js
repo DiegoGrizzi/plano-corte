@@ -99,13 +99,15 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
 `;
   }
 
-  // ---------- Rasgo para fundo de gaveta ----------
-  // u: { borda, dist (da borda da peça até a borda do rasgo: 10 ou 15), larg (7 = fresa 7; 6,7 = fresa 6 em 2 passadas),
-  //      prof, folga (o rasgo começa e para essa distância antes das pontas, para não aparecer na borda) }
+  // ---------- Fundo de gaveta: rasgo ou rebaixo ----------
+  // u: { modo: 'rasgo' | 'rebaixo', borda, dist (da borda da peça até a borda do rasgo: 10 ou 15; rebaixo = 0, encostado),
+  //      larg (largura do rasgo/rebaixo), prof, folga (começa e para essa distância antes das pontas, para não aparecer na borda) }
+  // Fresa 6 só para larguras entre 6 e 7 (ex.: 6,7 em 2 passadas); de 7 para cima, fresa 7 com quantas passadas precisar.
   const fresaFundo = (larg) => larg >= 7 ? 7 : 6;
   function passadasFundo(u, { L, W }) {
     const fr = fresaFundo(u.larg), r = fr / 2;
-    const centros = u.larg > fr + 0.001 ? [u.dist + r, u.dist + u.larg - r] : [u.dist + r];
+    const n = u.larg > fr + 0.001 ? Math.ceil((u.larg - fr) / fr - 0.001) + 1 : 1;
+    const centros = Array.from({ length: n }, (_, i) => Math.round((u.dist + r + (n > 1 ? (u.larg - fr) * i / (n - 1) : 0)) * 1000) / 1000);
     const horiz = u.borda === 'baixo' || u.borda === 'cima', len = horiz ? L : W;
     const t0 = u.folga + r, t1 = len - u.folga - r;
     return centros.map(d => {
@@ -114,13 +116,14 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     });
   }
   function validarFundo(u, { L, W, T }) {
-    const e = [], ok = Number.isFinite;
-    if (!(u.prof > 0) || u.prof >= T) e.push(`A profundidade do rasgo tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
+    const e = [], ok = Number.isFinite, nome = u.modo === 'rebaixo' ? 'rebaixo' : 'rasgo';
+    if (!ok(u.larg) || u.larg < 6) { e.push(`A largura do ${nome} tem que ser de 6 mm para cima (a menor fresa é a de 6).`); return e; }
+    if (!(u.prof > 0) || u.prof >= T) e.push(`A profundidade do ${nome} tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
     if (!ok(u.folga) || u.folga < 0) e.push('Distância das pontas inválida (ADM → Usinagem).');
     const horiz = u.borda === 'baixo' || u.borda === 'cima';
     const len = horiz ? L : W, outro = horiz ? W : L;
-    if (len - 2 * u.folga <= fresaFundo(u.larg)) e.push('A peça é curta demais para o rasgo.');
-    if (u.dist + u.larg >= outro) e.push('A peça é estreita demais para o rasgo nessa distância.');
+    if (len - 2 * u.folga <= fresaFundo(u.larg)) e.push(`A peça é curta demais para o ${nome}.`);
+    if (u.dist + u.larg >= outro) e.push(`A peça é estreita demais para o ${nome}${u.modo === 'rebaixo' ? '' : ' nessa distância'}.`);
     return e;
   }
   function fundosTodos(u, peca) {

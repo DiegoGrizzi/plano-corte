@@ -1,0 +1,67 @@
+<KDTPanelFormat>
+ <PANEL>
+  <CoordinateSystem>3</CoordinateSystem>
+  <PanelLength>400</PanelLength>
+  <PanelWidth>200</PanelWidth>
+  <PanelThickness>15</PanelThickness>
+  <PanelName>TESTE O</PanelName>
+  <PanelOrderName></PanelOrderName>
+  <PanelMaterial></PanelMaterial>
+  <PanelTexture>0</PanelTexture>
+  <PanelQuantity>1</PanelQuantity>
+  <Inch>0</Inch>
+  <Params>
+   <Param Value="400.00" Comment="Comprimento da placa" Key="L"/>
+   <Param Value="200.00" Comment="Largura da placa" Key="W"/>
+   <Param Value="15.00" Comment="Espessura da placa" Key="T"/>
+  </Params>
+ </PANEL>
+ <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <BeginX>13.5</BeginX>
+  <BeginY>196.5</BeginY>
+  <EndX>386.5</EndX>
+  <EndY>196.5</EndY>
+  <Width>7</Width>
+  <Correction>0</Correction>
+  <Depth>11</Depth>
+  <Enable>1</Enable>
+ </CAD>
+ <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <BeginX>13.5</BeginX>
+  <BeginY>18.5</BeginY>
+  <EndX>386.5</EndX>
+  <EndY>18.5</EndY>
+  <Width>7</Width>
+  <Correction>0</Correction>
+  <Depth>8</Depth>
+  <Enable>1</Enable>
+ </CAD>
+ <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <BeginX>13.5</BeginX>
+  <BeginY>22.85</BeginY>
+  <EndX>386.5</EndX>
+  <EndY>22.85</EndY>
+  <Width>7</Width>
+  <Correction>0</Correction>
+  <Depth>8</Depth>
+  <Enable>1</Enable>
+ </CAD>
+ <CAD>
+  <TypeNo>3</TypeNo>
+  <TypeName>Line</TypeName>
+  <BeginX>13.5</BeginX>
+  <BeginY>27.2</BeginY>
+  <EndX>386.5</EndX>
+  <EndY>27.2</EndY>
+  <Width>7</Width>
+  <Correction>0</Correction>
+  <Depth>8</Depth>
+  <Enable>1</Enable>
+ </CAD>
+</KDTPanelFormat>

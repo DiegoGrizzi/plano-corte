@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612141424">
+  <link rel="stylesheet" href="../estilo.css?v=202612141442">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -229,10 +229,12 @@
             <div class="campo"><label for="uDobFixRecuo">Quanto os furos ficam mais para dentro que o caneco (mm)</label><input id="uDobFixRecuo" inputmode="decimal"></div>
           </div>
           <div class="form-config">
-            <h3>Fundo de gaveta <span class="dica">(rasgo)</span></h3>
+            <h3>Fundo de gaveta <span class="dica">(rasgo e rebaixo)</span></h3>
             <div class="campo"><label for="uFundoProf">Profundidade do rasgo (mm)</label><input id="uFundoProf" inputmode="decimal"></div>
             <div class="campo"><label for="uFundoFolga">Das pontas da peça até o rasgo (mm)</label><input id="uFundoFolga" inputmode="decimal"></div>
-            <p class="dica" style="margin:0">O operador escolhe a distância da borda (10 ou 15) e a largura (7 com fresa 7, ou 6,7 com fresa 6).</p>
+            <div class="campo"><label for="uRebProf">Profundidade do rebaixo (mm)</label><input id="uRebProf" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">Rasgo: o operador escolhe a distância da borda (10 ou 15) e a largura (6,7 com fresa 6; 7, 12,7, 15,7 e 18,7 com fresa 7).
+              Rebaixo: encostado na borda, o operador digita a largura.</p>
           </div>
           <div class="form-config">
             <h3>Recorte retangular <span class="dica">(embutir, cooktop, tomada)</span></h3>
@@ -314,6 +316,11 @@
                 Os dois começam e param a <b>10 mm</b> das pontas (de X 10 a 190).
                 Confira: a distância da borda até o rasgo deu 10 e 15? A largura deu 7 e 6,7? Pegou a fresa certa? Parou antes das pontas?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-N-fundo-gaveta-200x150.xml" download>Baixar N</a></td></tr>
+            <tr><td><b>O</b> · Rebaixo + rasgo largo<br><span class="dica">400 × 200 × 15 · pode usinar</span></td>
+              <td><b>Embaixo:</b> rebaixo de <b>7</b> encostado na borda (de Y 193 a 200), <b>11</b> de fundo.
+                <b>Em cima:</b> rasgo de <b>15,7</b> (MDF 15) a <b>15 mm</b> da borda (de Y 15 a 30,7), 8 de fundo, 3 passadas da fresa 7.
+                Os dois de X 10 a 390. Confira: o rebaixo ficou com 7 e encostado? O rasgo largo ficou com 15,7 e o fundo limpo (sem degrau entre as passadas)?</td>
+              <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-O-rebaixo-rasgo-largo-400x200.xml" download>Baixar O</a></td></tr>
           </tbody>
         </table>
         <p class="dica" style="margin-top:12px"><b>Se G ou H não abrirem:</b> faça o caminho do vídeo no WS_Drill, clique em Salvar e mande o arquivo.
@@ -349,10 +356,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612141424"></script>
-  <script src="../js/banco.js?v=202612141424"></script>
-  <script src="../js/relatorios.js?v=202612141424"></script>
-  <script src="../desenho.js?v=202612141424"></script>
-  <script src="admin.js?v=202612141424"></script>
+  <script src="../js/util.js?v=202612141442"></script>
+  <script src="../js/banco.js?v=202612141442"></script>
+  <script src="../js/relatorios.js?v=202612141442"></script>
+  <script src="../desenho.js?v=202612141442"></script>
+  <script src="admin.js?v=202612141442"></script>
 </body>
 </html>

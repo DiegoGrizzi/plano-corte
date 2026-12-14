@@ -225,3 +225,19 @@ test('rasgo de fundo de gaveta: 7 (1 passada) e 6,7 (2 passadas com fresa 6), pa
   assert.deepStrictEqual([ps[0].a, ps[0].b], [[13.5, 13.5], [13.5, 286.5]]);
   assert.ok(K.validarFundo({ ...u, prof: 15 }, peca).length);
 });
+
+test('fundo de gaveta: rasgo largo (MDF 12/15/18) e rebaixo encostado na borda', () => {
+  const peca = { L: 400, W: 200, T: 15, nome: 'P' };
+  const r = { tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 15, larg: 12.7, prof: 8, folga: 10 };
+  let ps = K.passadasFundo(r, peca);
+  assert.deepStrictEqual(ps.map(l => [l.a[1], l.largura]), [[181.5, 7], [175.8, 7]]);   // de 172,3 a 185 (15 da borda)
+  ps = K.passadasFundo({ ...r, larg: 18.7 }, peca);
+  assert.strictEqual(ps.length, 3);
+  assert.deepStrictEqual([ps[0].a[1] + 3.5, ps[2].a[1] - 3.5], [185, 166.3]);            // de 166,3 a 185
+  const reb = { tipo: 'fundo', modo: 'rebaixo', borda: 'baixo', dist: 0, larg: 7, prof: 11, folga: 10 };
+  ps = K.passadasFundo(reb, peca);
+  assert.deepStrictEqual(ps.map(l => [l.a[1], l.largura, l.prof]), [[196.5, 7, 11]]);    // de 193 a 200, como no arquivo
+  assert.deepStrictEqual(K.passadasFundo({ ...reb, larg: 6 }, peca).map(l => [l.a[1], l.largura]), [[197, 6]]);
+  assert.strictEqual(K.passadasFundo({ ...reb, larg: 18 }, peca).length, 3);
+  assert.ok(K.validarFundo({ ...reb, larg: 5 }, peca).length);
+});
