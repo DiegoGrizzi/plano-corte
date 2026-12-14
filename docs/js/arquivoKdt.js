@@ -698,6 +698,24 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return a > 0 && u.prof - a > 0.01 ? [Math.round((u.prof - a) * 100) / 100, u.prof] : [u.prof];
   }
 
+  // ---------- Garras da máquina ----------
+  // Configuração da Flexdrill (JSON do WS_Drill, 14/12/2026): grooveFarAwayGripper = 1, grooveFarAwayGripperMinY = 55.
+  // Rasgo na FACE DE BAIXO tem que ficar a 55 mm ou mais da borda onde as garras pegam (de cima ou de baixo, no sentido Y).
+  // Na face de cima não tem essa regra (teste N usinou rasgo a 10 e 15 das bordas).
+  // O teste T com rasgo de baixo perto das 2 bordas deu "No grippers on the panel".
+  const GARRA_LIVRE = 55;
+  function problemaGarras(usinagens, peca) {
+    const faixas = [];
+    for (const u of usinagens) {
+      if (!u || (u.tipo !== 'fundo' && u.tipo !== 'led') || !(u.face === 'inferior' || u.face === 'ambas')) continue;
+      try { for (const l of fundosTodos(u, peca)) { const r = l.largura / 2; faixas.push([Math.min(l.a[1], l.b[1]) - r, Math.max(l.a[1], l.b[1]) + r]); } } catch { /* erro já aparece na validação */ }
+    }
+    if (!faixas.length) return '';
+    const cimaLivre = faixas.every(([y0]) => y0 >= GARRA_LIVRE - 0.01), baixoLivre = faixas.every(([, y1]) => peca.W - y1 >= GARRA_LIVRE - 0.01);
+    return cimaLivre || baixoLivre ? ''
+      : `As garras da máquina precisam de ${GARRA_LIVRE} mm sem rasgo na face de baixo, junto da borda de cima ou da de baixo. Afaste o rasgo de uma dessas bordas, ou faça na face de cima.`;
+  }
+
   // ---------- Arquivo ----------
   // peca: { L, W, T, nome }; usinagens: [{ tipo: 'cava45', ... } | { tipo: 'muxarabi', ... }]
   function gerarKdt(peca, usinagens) {
@@ -736,7 +754,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { linhaBorda, furosLed, ledFurosTodos, validarLed, posicoesMinifix, pontosMinifix, minifixTodos, validarMinifix, comContexto, profundidades, FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { GARRA_LIVRE, problemaGarras, linhaBorda, furosLed, ledFurosTodos, validarLed, posicoesMinifix, pontosMinifix, minifixTodos, validarMinifix, comContexto, profundidades, FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

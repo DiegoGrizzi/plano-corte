@@ -469,6 +469,8 @@ function problemas(p) {
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
   });
+  // rasgo na face de baixo onde as garras pegam
+  if (!e.length) { const g = K.problemaGarras(usinagens, p); if (g) e.push(g); }
   // uma usinagem em cima da outra (ex.: puxador dentro do recorte vazado)
   if (!e.length) for (const [i, j] of K.colisoes(usinagens, p).slice(0, 1))
     e.push(i === j ? `${i + 1}. ${descrever(usinagens[i])}: a cópia do lado oposto fica em cima da original. Mude a posição ou desmarque o lado oposto.` : `${i + 1}. ${descrever(usinagens[i])} e ${j + 1}. ${descrever(usinagens[j])} ficam uma em cima da outra. Mude a posição ou o tamanho de uma delas.`);

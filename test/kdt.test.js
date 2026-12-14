@@ -299,3 +299,12 @@ test('rasgo na face de baixo (TypeNo 13) e nas 2 faces; colisão só se as profu
   assert.deepStrictEqual(K.colisoes([{ ...a, face: 'inferior', prof: 5 }, { ...a, prof: 5 }], p), []);
   assert.deepStrictEqual(K.colisoes([{ ...a, face: 'inferior' }, a], p), [[0, 1]]);
 });
+
+test('garras: rasgo na face de baixo a 55 mm ou mais da borda de cima ou da de baixo', () => {
+  const p = { L: 200, W: 150, T: 15 };
+  const r = (borda, dist, face) => ({ tipo: 'fundo', borda, dist, larg: 7, prof: 5, folga: 10, face });
+  assert.ok(K.problemaGarras([r('cima', 15, 'inferior'), r('baixo', 15, 'ambas')], p));   // o 1º teste T: deu "No grippers"
+  assert.strictEqual(K.problemaGarras([r('cima', 15, 'inferior'), r('cima', 45, 'ambas')], p), '');   // borda de baixo livre
+  assert.strictEqual(K.problemaGarras([r('cima', 15), r('baixo', 10)], p), '');   // face de cima: sem regra (teste N)
+  assert.ok(K.problemaGarras([r('direita', 10, 'inferior')], p));   // na vertical passa perto das 2 bordas
+});
