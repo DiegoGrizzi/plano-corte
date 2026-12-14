@@ -112,7 +112,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const n = u.larg > fr + 0.001 ? Math.ceil((u.larg - fr) / fr - 0.001) + 1 : 1;
     const centros = Array.from({ length: n }, (_, i) => Math.round((u.dist + r + (n > 1 ? (u.larg - fr) * i / (n - 1) : 0)) * 1000) / 1000);
     const horiz = u.borda === 'baixo' || u.borda === 'cima', len = horiz ? L : W;
-    const t0 = u.folga + r, t1 = len - u.folga - r;
+    // passa direto (LED em prateleira / peça entre as laterais): de borda a borda, como nos arquivos do Cortecloud (0 a L)
+    const t0 = u.passaDireto ? 0 : u.folga + r, t1 = u.passaDireto ? len : len - u.folga - r;
     return centros.map(d => {
       const o = { baixo: W - d, cima: d, direita: d, esquerda: L - d }[u.borda];
       return { a: horiz ? [t0, o] : [o, t0], b: horiz ? [t1, o] : [o, t1], largura: fr, prof: u.prof };
@@ -148,11 +149,15 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   // ---------- Rasgo para LED ----------
   // Mesma lógica do rasgo de gaveta (começa e termina antes das pontas), mas o operador digita a distância
   // da borda até o rasgo e escolhe o perfil (largura × profundidade do ADM). Pode haver vários na peça.
-  // Furo para o fio (u.furo): passante, nas 2 pontas, a `furoDist` da ponta da peça (depois da espessura da lateral).
+  // Como a peça é montada (regra do usuário, 14/12/2026):
+  //  * por cima da lateral (tampo/base): o rasgo para antes da borda (u.folga, 10) e o furo do fio (passante) fica logo depois
+  //    da espessura da lateral (centro = espLateral + raio), no começo e no fim do rasgo;
+  //  * entre as laterais (prateleira, tampo encostado na lateral): u.passaDireto, de borda a borda, sem furo.
+  const furoLedDist = (u) => u.espLateral + u.furoDiam / 2;
   function furosLed(u, peca) {
-    if (!u.furo) return [];
-    const len = bordaInfo(u.borda, peca.L, peca.W).compBorda, d = u.dist + u.larg / 2;
-    return [u.furoDist, len - u.furoDist].map(t => { const [x, y] = naBorda(u.borda, t, d, peca); return { x, y, diam: u.furoDiam, prof: peca.T + 0.1 }; });
+    if (!u.furo || u.passaDireto) return [];
+    const len = bordaInfo(u.borda, peca.L, peca.W).compBorda, d = u.dist + u.larg / 2, t = furoLedDist(u);
+    return [t, len - t].map(t => { const [x, y] = naBorda(u.borda, t, d, peca); return { x, y, diam: u.furoDiam, prof: peca.T + 0.1 }; });
   }
   function ledFurosTodos(u, peca) {
     return semRepetir(copias(u).flatMap(c => furosLed(u, peca).map(h => { const [x, y] = espelhar([h.x, h.y], c, peca); return { ...h, x, y, copia: !!(c[0] || c[1]) }; })),
@@ -162,11 +167,12 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const e = [], ok = Number.isFinite;
     if (!ok(u.dist) || u.dist < 0) e.push('Distância da borda até o rasgo inválida.');
     if (e.length) return e;
-    e.push(...validarFundo(u, peca).map(m => m.replace(/do rasgo|o rasgo/g, (x) => x + ' de LED')));
-    if (u.furo) {
+    e.push(...validarFundo(u.passaDireto ? { ...u, folga: 0 } : u, peca).map(m => m.replace(/do rasgo|o rasgo/g, (x) => x + ' de LED')));
+    if (u.furo && !u.passaDireto) {
       const len = bordaInfo(u.borda, peca.L, peca.W).compBorda;
       if (!ok(u.furoDiam) || u.furoDiam <= 0) e.push('Diâmetro do furo do fio inválido (ADM → Usinagem).');
-      if (!ok(u.furoDist) || u.furoDist - u.furoDiam / 2 < 0 || u.furoDist + u.furoDiam / 2 >= len / 2) e.push('A peça é curta demais para os furos do fio no começo e no fim do rasgo.');
+      else if (!ok(u.espLateral) || u.espLateral <= 0) e.push('Escolha a espessura da lateral.');
+      else if (furoLedDist(u) + u.furoDiam / 2 >= len / 2) e.push('A peça é curta demais para os furos do fio no começo e no fim do rasgo.');
     }
     return e;
   }
@@ -754,7 +760,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { GARRA_LIVRE, problemaGarras, linhaBorda, furosLed, ledFurosTodos, validarLed, posicoesMinifix, pontosMinifix, minifixTodos, validarMinifix, comContexto, profundidades, FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { furoLedDist, GARRA_LIVRE, problemaGarras, linhaBorda, furosLed, ledFurosTodos, validarLed, posicoesMinifix, pontosMinifix, minifixTodos, validarMinifix, comContexto, profundidades, FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, colisoes, formas, passadasFundo, validarFundo, fundosTodos, fresaFundo, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

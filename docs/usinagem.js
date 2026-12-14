@@ -39,7 +39,7 @@ function descrever0(u) {
     return u.modo === 'rebaixo' ? `Fundo de gaveta: rebaixo ${mm(u.larg)} mm na borda ${b}`
       : `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${b}`;
   }
-  if (u.tipo === 'led') return `Rasgo de LED ${mm(u.larg)} × ${mm(u.prof)}, a ${mm(u.dist)} mm da borda ${{ baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda]}${u.furo ? ', com furo do fio' : ''}`;
+  if (u.tipo === 'led') return `Rasgo de LED ${mm(u.larg)} × ${mm(u.prof)}, a ${mm(u.dist)} mm da borda ${{ baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda]}${u.passaDireto ? ', passa direto' : u.furo ? ', com furo do fio' : ''}`;
   if (u.tipo === 'recorte') return `Recorte ${mm(u.comp)} × ${mm(u.larg)} ${u.vazado ? 'vazado' : 'rebaixo'}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
   if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
@@ -150,8 +150,12 @@ function perfisLed() {
 }
 function novoLed() {
   const pf = perfisLed()[0] || { larg: 11.2, prof: 11 };
-  return { id: proxId++, tipo: 'led', borda: 'baixo', dist: 30, larg: pf.larg, prof: pf.prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento,
-    furo: true, furoDiam: cfg.usin_led_furo_diam, furoDist: cfg.usin_led_furo_dist, face: 'frente' };
+  const u0 = { id: proxId++, tipo: 'led', borda: 'baixo', dist: 30, larg: pf.larg, prof: pf.prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento,
+    furo: true, furoDiam: cfg.usin_led_furo_diam, face: 'frente',
+    // como a peça é montada: por cima da lateral (para antes da borda, furo depois da lateral) ou entre as laterais (passa direto)
+    passaDireto: false, espLateral: espLista.includes(15) ? 15 : (espLista[0] || 15) };
+  u0.folga = cfg.usin_led_folga;
+  return u0;
 }
 $('addLed').onclick = () => { usinagens.push(novoLed()); selecionar(usinagens.length - 1); };
 $('addMfx').onclick = () => { usinagens.push(novoMinifix()); selecionar(usinagens.length - 1); };
@@ -246,11 +250,17 @@ function desenharEditor() {
       <div class="campo"><label>Medir a partir da borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
       ${campo('eDistLed', `Da borda ${nomeB} até o rasgo (mm)`, u.dist, '(até a beira do rasgo)')}
       ${segFace(u)}
-      <label class="check"><input type="checkbox" id="eFuroLed" ${u.furo ? 'checked' : ''}> Furo de ${mm(u.furoDiam)} no começo e no fim do rasgo, para o fio (passante)</label>
-      <p class="dica" style="margin:0">O rasgo corre junto da borda escolhida e começa e termina antes das bordas da peça, como o de gaveta. Os furos do fio ficam a ${mm(u.furoDist)} mm das bordas, depois da espessura da lateral. Arraste o rasgo com o mouse ou clique 2 vezes nele para digitar a distância.</p>`;
+      <div class="campo"><label>Como a peça é montada</label>${segmentos('montagem', { cima: 'Por cima da lateral (tampo, base)', entre: 'Entre as laterais (prateleira, tampo encostado)' }, u.passaDireto ? 'entre' : 'cima')}</div>
+      ${u.passaDireto ? '' : `<div class="campo"><label>Espessura da lateral</label>${segmentos('espLateral', (espLista.length ? espLista : [15, 18]).map(n => [String(n), `${String(n).replace('.', ',')} mm`]), String(u.espLateral))}</div>
+      <label class="check"><input type="checkbox" id="eFuroLed" ${u.furo ? 'checked' : ''}> Furo de ${mm(u.furoDiam)} no começo e no fim do rasgo, para o fio (passante)</label>`}
+      <p class="dica" style="margin:0">${u.passaDireto ? 'Peça entre as laterais: o rasgo passa direto, de uma borda à outra.'
+        : `Peça por cima da lateral: o rasgo começa e termina a ${mm(u.folga)} mm das bordas, escondido em cima da lateral${u.furo ? `, e o furo do fio fica logo depois da lateral (centro a ${mm(u.espLateral + u.furoDiam / 2)} mm da borda)` : ''}.`} Arraste o rasgo com o mouse ou clique 2 vezes nele para digitar a distância.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
-      if (g.dataset.nome === 'perfil') { const q = pfs[Number(b.dataset.v)]; u.larg = q.larg; u.prof = q.prof; }
-      else u[g.dataset.nome] = b.dataset.v;
+      const n = g.dataset.nome;
+      if (n === 'perfil') { const q = pfs[Number(b.dataset.v)]; u.larg = q.larg; u.prof = q.prof; }
+      else if (n === 'montagem') u.passaDireto = b.dataset.v === 'entre';
+      else if (n === 'espLateral') u.espLateral = Number(b.dataset.v);
+      else u[n] = b.dataset.v;
       desenharEditor(); atualizar();
     }));
   } else if (u.tipo === 'fundo') {
@@ -862,8 +872,8 @@ function cotasMinifix(u, p, C) {
 
 // Fundo de gaveta: das pontas até onde o rasgo começa/termina, e da borda até o rasgo
 function cotasFundo(u, p, C) {
-  const len = compBorda(u, p);
-  cotasAoLongo(u.borda, [0, u.folga, len - u.folga, len], u.dist + u.larg + C.t * 1.4, p, C);
+  const len = compBorda(u, p), fol = u.passaDireto ? 0 : u.folga;
+  cotasAoLongo(u.borda, [0, fol, len - fol, len], u.dist + u.larg + C.t * 1.4, p, C);
   if (u.modo === 'rebaixo') cotaDaBorda(u.borda, len / 2, u.larg, p, C);   // rebaixo: a largura, a partir da borda
   else cotaDaBorda(u.borda, len / 2, u.dist, p, C);
 }
@@ -1049,8 +1059,9 @@ function infoUsinagem(u, p) {
   if (u.tipo === 'led') {
     const n = K.passadasFundo(u, p).length;
     return [['Face', FACES[u.face || 'frente']], ['Perfil', `${mm(u.larg)} de largura × ${mm(u.prof)} de fundo`], ['Profundidade', n > 1 ? passadas(u.prof) : v(u.prof)],
-      ['Fresa', `${K.fresaFundo(u.larg)} (${n} passada${n === 1 ? '' : 's'})`], ['Da borda até o início do rasgo', v(u.folga)],
-      ['Furo do fio', u.furo ? `Ø ${v(u.furoDiam)} passante, a ${v(u.furoDist)} das bordas, no começo e no fim do rasgo` : 'sem furo'], ...repete];
+      ['Fresa', `${K.fresaFundo(u.larg)} (${n} passada${n === 1 ? '' : 's'})`], ['Da borda até o início do rasgo', u.passaDireto ? 'passa direto' : v(u.folga)],
+      ['Montagem', u.passaDireto ? 'entre as laterais: passa direto' : `por cima da lateral de ${v(u.espLateral)}`],
+      ...(u.passaDireto ? [] : [['Furo do fio', u.furo ? `Ø ${v(u.furoDiam)} passante, centro a ${v(K.furoLedDist(u))} das bordas` : 'sem furo']]), ...repete];
   }
   if (u.tipo === 'minifix') {
     const pos = K.validarMinifix(u, p).length ? [] : [['Centro dos minifix', `${K.posicoesMinifix(u, p).map(mm).join(' e ')} mm, ${deOnde(u)}`]];

@@ -305,7 +305,7 @@ const CAMPOS_USIN = { uCavaDist: 'usin_cava_dist', uCavaProf: 'usin_cava_prof', 
   uMfxCanto: 'usin_mfx_canto', uMfxTamDiam: 'usin_mfx_tam_diam', uMfxTamProf: 'usin_mfx_tam_prof', uMfxTamRecuo: 'usin_mfx_tam_recuo',
   uMfxPinoDiam: 'usin_mfx_pino_diam', uMfxPinoProf: 'usin_mfx_pino_prof', uMfxParDiam: 'usin_mfx_par_diam', uMfxParProf: 'usin_mfx_par_prof',
   uLed1Larg: 'usin_led1_larg', uLed1Prof: 'usin_led1_prof', uLed2Larg: 'usin_led2_larg', uLed2Prof: 'usin_led2_prof', uLed3Larg: 'usin_led3_larg', uLed3Prof: 'usin_led3_prof',
-  uLedFuroDiam: 'usin_led_furo_diam', uLedFuroDist: 'usin_led_furo_dist' };
+  uLedFuroDiam: 'usin_led_furo_diam', uLedFolga: 'usin_led_folga' };
 // Espessuras que a furadeira usina (o operador escolhe num botão)
 const fmtEsp = (n) => String(n).replace('.', ',');
 async function carregarEspUsin() {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612141939">
+  <link rel="stylesheet" href="../estilo.css?v=202612141945">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -249,8 +249,8 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px"><div class="campo"><label for="uLed2Larg">Perfil 2: largura</label><input id="uLed2Larg" inputmode="decimal"></div><div class="campo"><label for="uLed2Prof">profundidade</label><input id="uLed2Prof" inputmode="decimal"></div></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px"><div class="campo"><label for="uLed3Larg">Perfil 3: largura</label><input id="uLed3Larg" inputmode="decimal"></div><div class="campo"><label for="uLed3Prof">profundidade</label><input id="uLed3Prof" inputmode="decimal"></div></div>
             <div class="campo"><label for="uLedFuroDiam">Furo do fio: diâmetro (mm)</label><input id="uLedFuroDiam" inputmode="decimal"></div>
-            <div class="campo"><label for="uLedFuroDist">Furo do fio: da borda da peça até o centro (mm)</label><input id="uLedFuroDist" inputmode="decimal"></div>
-            <p class="dica" style="margin:0">Largura 0 = perfil não usado. Onde o rasgo começa segue o rasgo de gaveta. O furo do fio tem que ficar depois da espessura da lateral (ex.: lateral de 18 + raio 5 = mais de 23).</p>
+            <div class="campo"><label for="uLedFolga">Da borda até o início do rasgo, peça por cima da lateral (mm)</label><input id="uLedFolga" inputmode="decimal"></div>
+            <p class="dica" style="margin:0">Largura 0 = perfil não usado. Peça por cima da lateral (tampo/base): o rasgo para antes da borda e o furo do fio fica logo depois da lateral (o operador escolhe a espessura dela: lateral de 15 → centro do furo a 20). Peça entre as laterais (prateleira, tampo encostado): o rasgo passa direto, de borda a borda.</p>
           </div>
           <div class="form-config">
             <h3>Passada de acabamento <span class="dica">(cava 45°, rasgo largo e rebaixo)</span></h3>
@@ -359,12 +359,12 @@
                 Os dois de X 10 a 390. Confira: o rebaixo ficou com 7 e encostado? O rasgo largo ficou com 15,7 e o fundo limpo (sem degrau entre as passadas)?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-O-rebaixo-rasgo-largo-400x200.xml" download>Baixar O</a></td></tr>
             <tr><td><b>P</b> · Minifix: lateral (tambor)<br><span class="dica">400 × 150 × 15 · pode usinar</span></td>
-              <td>Nas 2 pontas (direita e esquerda): <b>tambor Ø 15 × 12</b> a <b>25</b> da ponta e <b>furo de topo Ø 8 × 24</b> no meio da espessura,
+              <td>Nas 2 bordas (direita e esquerda): <b>tambor Ø 15 × 12</b> a <b>25</b> da borda e <b>furo de topo Ø 8 × 24</b> no meio da espessura,
                 a <b>37</b> das quinas (Y 37 e 113). Junto, o rasgo do fundo (7 a 10 da borda de baixo).
                 Confira: o furo de topo encontrou o tambor? Ficou no meio da espessura?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-P-minifix-tambor-400x150.xml" download>Baixar P</a></td></tr>
             <tr><td><b>Q</b> · Minifix: frente (parafuso)<br><span class="dica">400 × 150 × 15 · pode usinar</span></td>
-              <td>Nas 2 pontas: <b>furo Ø 5 × 11</b> a <b>7,5</b> da ponta (metade da lateral de 15), nas mesmas alturas do P (Y 37 e 113), e o mesmo rasgo do fundo.
+              <td>Nas 2 bordas: <b>furo Ø 5 × 11</b> a <b>7,5</b> da borda (metade da lateral de 15), nas mesmas alturas do P (Y 37 e 113), e o mesmo rasgo do fundo.
                 Confira: montando P com Q, o minifix fecha e as peças ficam alinhadas?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-Q-minifix-parafuso-400x150.xml" download>Baixar Q</a></td></tr>
             <tr><td><b>R</b> · Cava 45° em 2 passadas<br><span class="dica">400 × 200 × 15 · pode usinar</span></td>
@@ -373,7 +373,7 @@
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-R-cava45-acabamento-400x200.xml" download>Baixar R</a></td></tr>
             <tr><td><b>S</b> · Rasgo de LED + rasgo na vertical<br><span class="dica">400 × 200 × 15 · pode usinar</span></td>
               <td>Agora a linha do rasgo vai na <b>borda</b> do rasgo (no WS_Drill aparece a medida da borda até o rasgo).
-                <b>LED 11,2 × 11</b> com a beira a <b>30</b> da borda de baixo (de Y 158,8 a 170), de X 10 a 390, e <b>furo Ø 10 passante</b> a 25 das 2 pontas.
+                <b>LED 11,2 × 11</b> com a beira a <b>30</b> da borda de baixo (de Y 158,8 a 170), de X 10 a 390, e <b>furo Ø 10 passante</b> com centro a 20 das bordas (peça por cima de lateral de 15).
                 <b>Rasgo 7 × 8 na vertical</b>, com a beira a <b>10</b> da borda direita (de X 10 a 17).
                 Confira principalmente o vertical: ficou de 10 a 17 da borda direita (e não de 17 a 24 ou de 3 a 10)?</td>
               <td><a class="botao pequeno" href="testes-kdt/TESTE-KDT-S-led-rasgo-vertical-400x200.xml" download>Baixar S</a></td></tr>
@@ -418,10 +418,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612141939"></script>
-  <script src="../js/banco.js?v=202612141939"></script>
-  <script src="../js/relatorios.js?v=202612141939"></script>
-  <script src="../desenho.js?v=202612141939"></script>
-  <script src="admin.js?v=202612141939"></script>
+  <script src="../js/util.js?v=202612141945"></script>
+  <script src="../js/banco.js?v=202612141945"></script>
+  <script src="../js/relatorios.js?v=202612141945"></script>
+  <script src="../desenho.js?v=202612141945"></script>
+  <script src="admin.js?v=202612141945"></script>
 </body>
 </html>

@@ -280,12 +280,18 @@ test('linha do rasgo pela borda (Correction 1) e rasgo para LED com furos do fio
   assert.deepStrictEqual(K.linhaBorda({ a: [13.5, 18.5], b: [186.5, 18.5], largura: 7 }), { a: [13.5, 15], b: [186.5, 15], largura: 7, correcao: 1 });
   assert.deepStrictEqual(K.linhaBorda({ a: [13.5, 136.5], b: [13.5, 13.5], largura: 7 }), { a: [17, 13.5], b: [17, 136.5], largura: 7, correcao: 1 });
   const peca = { L: 800, W: 300, T: 18 };
-  const led = { tipo: 'led', borda: 'baixo', dist: 30, larg: 11.2, prof: 11, folga: 10, furo: true, furoDist: 25, furoDiam: 10 };
+  const led = { tipo: 'led', borda: 'baixo', dist: 30, larg: 11.2, prof: 11, folga: 10, furo: true, espLateral: 20, furoDiam: 10 };
   assert.deepStrictEqual(K.validarLed(led, peca), []);
   const xml = K.gerarKdt(peca, [led]);
   assert.deepStrictEqual(xml.match(/<BeginY>[^<]+/g), ['<BeginY>263', '<BeginY>258.8']); // rasgo de 258,8 a 270: 30 da borda de baixo
   assert.deepStrictEqual(K.ledFurosTodos(led, peca).map(h => [h.x, h.y, h.prof]), [[25, 264.4, 18.1], [775, 264.4, 18.1]]);
-  assert.ok(K.validarLed({ ...led, furoDist: 400 }, peca).length);
+  assert.ok(K.validarLed({ ...led, espLateral: 400 }, peca).length);
+  // lateral de 15: furo com centro a 20 da borda; entre as laterais: passa direto (0 a L), sem furo
+  assert.deepStrictEqual(K.ledFurosTodos({ ...led, espLateral: 15 }, peca).map(h => h.x), [20, 780]);
+  const pd = { ...led, passaDireto: true, folga: undefined };
+  assert.deepStrictEqual(K.validarLed(pd, peca), []);
+  assert.deepStrictEqual(K.passadasFundo(pd, peca).map(l => [l.a[0], l.b[0]]), [[0, 800], [0, 800]]);
+  assert.deepStrictEqual(K.ledFurosTodos(pd, peca), []);
   assert.ok(K.validarLed({ ...led, dist: 290 }, peca).length);
   assert.deepStrictEqual(K.colisoes([led, { ...led, dist: 35 }], peca), [[0, 1]]);
 });

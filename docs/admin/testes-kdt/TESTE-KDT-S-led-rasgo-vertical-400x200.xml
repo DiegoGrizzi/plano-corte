@@ -43,7 +43,7 @@
  <CAD>
   <TypeNo>1</TypeNo>
   <TypeName>Vertical Hole</TypeName>
-  <X1>25</X1>
+  <X1>20</X1>
   <Y1>164.4</Y1>
   <Depth>15.1</Depth>
   <Diameter>10</Diameter>
@@ -55,7 +55,7 @@
  <CAD>
   <TypeNo>1</TypeNo>
   <TypeName>Vertical Hole</TypeName>
-  <X1>375</X1>
+  <X1>380</X1>
   <Y1>164.4</Y1>
   <Depth>15.1</Depth>
   <Diameter>10</Diameter>
