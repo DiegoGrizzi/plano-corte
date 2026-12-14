@@ -397,7 +397,25 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   // Cada usinagem vira formas na face da peça (vistas de cima), com a profundidade:
   //   circ: furo (centro, raio) · ret: recorte/quadrado · los: quadrado girado 45° · cap: linha da fresa (cava 45)
   //   topo: furo na borda (retângulo de "prof" para dentro da peça, na altura do meio da espessura)
+  // Formas de todas as cópias (lado oposto), cada uma marcada com a cópia (c) de onde veio.
+  // Cópia que cai exatamente em cima da original não conta (o arquivo também não repete).
   function formas(u, peca) {
+    const { L, W } = peca, base = formasUma({ ...u, opostoH: false, opostoV: false }, peca);
+    const mx = (x) => L - x, my = (y) => W - y;
+    const esp = (f, h, v) => {
+      const X = (x) => h ? mx(x) : x, Y = (y) => v ? my(y) : y;
+      if (f.t === 'ret') return { ...f, x1: Math.min(X(f.x1), X(f.x2)), x2: Math.max(X(f.x1), X(f.x2)), y1: Math.min(Y(f.y1), Y(f.y2)), y2: Math.max(Y(f.y1), Y(f.y2)) };
+      if (f.t === 'cap') return { ...f, a: [X(f.a[0]), Y(f.a[1])], b: [X(f.b[0]), Y(f.b[1])] };
+      return { ...f, x: X(f.x), y: Y(f.y) };
+    };
+    const chave = (f) => JSON.stringify(f.t === 'cap' ? [f.t, [f.a, f.b].map(p => p.map(k2)).sort()] : f.t === 'ret' ? [f.t, f.x1, f.y1, f.x2, f.y2].map(n => typeof n === 'number' ? k2(n) : n) : [f.t, k2(f.x), k2(f.y), k2(f.r)]);
+    const vistos = new Set(), todas = [];
+    copias(u).forEach(([h, v], c) => {
+      for (const f of base) { const g = esp(f, h, v), k = chave(g); if (!vistos.has(k)) { vistos.add(k); todas.push({ ...g, c }); } }
+    });
+    return todas;
+  }
+  function formasUma(u, peca) {
     const { L, W, T } = peca, s = [];
     if (u.tipo === 'furos') for (const [x, y] of furosTodos(u, peca)) s.push({ t: 'circ', x, y, r: u.diam / 2, prof: u.prof });
     else if (u.tipo === 'dobradica') for (const h of ferragemTodos(u, peca)) s.push({ t: 'circ', x: h.x, y: h.y, r: h.diam / 2, prof: h.prof });
@@ -467,8 +485,12 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   function colisoes(usinagens, peca) {
     const fs = usinagens.map(u => { try { return formas(u, peca); } catch { return []; } });
     const pares = [];
-    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++)
-      if (fs[i].some(f => fs[j].some(g => batem(f, g)))) pares.push([i, j]);
+    for (let i = 0; i < fs.length; i++) {
+      // a usinagem batendo na própria cópia do lado oposto
+      if (fs[i].some((f, a) => fs[i].some((g, b) => b > a && f.c !== g.c && batem(f, g)))) pares.push([i, i]);
+      for (let j = i + 1; j < fs.length; j++)
+        if (fs[i].some(f => fs[j].some(g => batem(f, g)))) pares.push([i, j]);
+    }
     return pares;
   }
 

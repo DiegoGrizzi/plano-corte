@@ -199,3 +199,13 @@ test('colisão: puxador por cima do recorte (furos fora, corpo em cima)', () => 
   const pux = { tipo: 'puxador', x: 400, y: 350, entre: 128, direcao: 'x', diam: 5, passante: true };
   assert.deepStrictEqual(K.colisoes([rec, pux], peca), [[0, 1]]);
 });
+
+test('colisão: usinagem com a própria cópia do lado oposto', () => {
+  const peca = { L: 400, W: 200, T: 15, nome: 'P' };
+  const pux = { tipo: 'puxador', x: 256, y: 42, entre: 128, direcao: 'x', diam: 5, passante: true, opostoH: true };
+  assert.deepStrictEqual(K.colisoes([pux], peca), [[0, 0]]);                         // 192–320 e 80–208 se cruzam
+  assert.deepStrictEqual(K.colisoes([{ ...pux, x: 330 }], peca), []);                 // 266–394 e 6–134: livres
+  assert.deepStrictEqual(K.colisoes([{ ...pux, opostoH: false, opostoV: true }], peca), []); // Y 42 e 158
+  const furoMeio = { tipo: 'furos', x: 200, y: 100, qtd: 1, espaco: 0, direcao: 'x', diam: 5, prof: 10, opostoH: true };
+  assert.deepStrictEqual(K.colisoes([furoMeio], peca), []);                          // cópia cai no mesmo lugar: não repete
+});

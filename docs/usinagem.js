@@ -109,7 +109,7 @@ function calcularBatendo(p) {
   if (!pecaOk(p) || p.T < K.ESPESSURA_MIN) return;
   for (const [i, j] of K.colisoes(usinagens, p)) {
     batendo.set(i, [...(batendo.get(i) || []), j]);
-    batendo.set(j, [...(batendo.get(j) || []), i]);
+    if (j !== i) batendo.set(j, [...(batendo.get(j) || []), i]);
   }
 }
 function desenharLista() {
@@ -119,7 +119,9 @@ function desenharLista() {
     const li = document.createElement('li');
     const bate = batendo.get(i);
     li.className = (i === sel ? 'ativo' : '') + (bate ? ' batendo' : '');
-    li.innerHTML = `<span>${esc(descrever(u))}${bate ? `<small class="bate">Fica em cima da usinagem ${bate.map(j => j + 1).join(' e ')}</small>` : ''}</span><button type="button" class="perigo" title="Remover">Remover</button>`;
+    const outras = bate ? bate.filter(j => j !== i) : [];
+    const txtBate = !bate ? '' : [bate.includes(i) && 'A cópia do lado oposto fica em cima dela mesma', outras.length && `Fica em cima da usinagem ${outras.map(j => j + 1).join(' e ')}`].filter(Boolean).join('. ');
+    li.innerHTML = `<span>${esc(descrever(u))}${bate ? `<small class="bate">${txtBate}</small>` : ''}</span><button type="button" class="perigo" title="Remover">Remover</button>`;
     li.onclick = () => selecionar(i);
     li.querySelector('button').onclick = (ev) => { ev.stopPropagation(); usinagens.splice(i, 1); selecionar(Math.min(sel, usinagens.length - 1)); };
     ul.appendChild(li);
@@ -357,7 +359,7 @@ function problemas(p) {
   });
   // uma usinagem em cima da outra (ex.: puxador dentro do recorte vazado)
   if (!e.length) for (const [i, j] of K.colisoes(usinagens, p).slice(0, 1))
-    e.push(`${i + 1}. ${descrever(usinagens[i])} e ${j + 1}. ${descrever(usinagens[j])} ficam uma em cima da outra. Mude a posição ou o tamanho de uma delas.`);
+    e.push(i === j ? `${i + 1}. ${descrever(usinagens[i])}: a cópia do lado oposto fica em cima da original. Mude a posição ou desmarque o lado oposto.` : `${i + 1}. ${descrever(usinagens[i])} e ${j + 1}. ${descrever(usinagens[j])} ficam uma em cima da outra. Mude a posição ou o tamanho de uma delas.`);
   if (!usinagens.length) e.push('Adicione pelo menos uma usinagem.');
   return e;
 }
