@@ -120,6 +120,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     });
   }
   function validarFundo(u, { L, W, T }) {
+    if (u.passaDireto) u = { ...u, folga: 0 }; // entre as laterais: de borda a borda
     const e = [], ok = Number.isFinite, nome = u.modo === 'rebaixo' ? 'rebaixo' : 'rasgo';
     if (!ok(u.larg) || u.larg < 6) { e.push(`A largura do ${nome} tem que ser de 6 mm para cima (a menor fresa é a de 6).`); return e; }
     if (!(u.prof > 0) || u.prof >= T) e.push(`A profundidade do ${nome} tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
@@ -167,7 +168,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     const e = [], ok = Number.isFinite;
     if (!ok(u.dist) || u.dist < 0) e.push('Distância da borda até o rasgo inválida.');
     if (e.length) return e;
-    e.push(...validarFundo(u.passaDireto ? { ...u, folga: 0 } : u, peca).map(m => m.replace(/do rasgo|o rasgo/g, (x) => x + ' de LED')));
+    e.push(...validarFundo(u, peca).map(m => m.replace(/do rasgo|o rasgo/g, (x) => x + ' de LED')));
     if (u.furo && !u.passaDireto) {
       const len = bordaInfo(u.borda, peca.L, peca.W).compBorda;
       if (!ok(u.furoDiam) || u.furoDiam <= 0) e.push('Diâmetro do furo do fio inválido (ADM → Usinagem).');

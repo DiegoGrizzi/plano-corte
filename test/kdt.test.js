@@ -314,3 +314,11 @@ test('garras: rasgo na face de baixo a 55 mm ou mais da borda de cima ou da de b
   assert.strictEqual(K.problemaGarras([r('cima', 15), r('baixo', 10)], p), '');   // face de cima: sem regra (teste N)
   assert.ok(K.problemaGarras([r('direita', 10, 'inferior')], p));   // na vertical passa perto das 2 bordas
 });
+
+test('fundo de gaveta entre as laterais: passa direto de borda a borda', () => {
+  const peca = { L: 400, W: 200, T: 15 };
+  const u = { tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: 8, folga: 15, passaDireto: true };
+  assert.deepStrictEqual(K.validarFundo(u, peca), []);
+  assert.deepStrictEqual(K.gerarKdt(peca, [u]).match(/<BeginX>[^<]+|<EndX>[^<]+/g), ['<BeginX>0', '<EndX>400']);
+  assert.deepStrictEqual(K.gerarKdt(peca, [{ ...u, passaDireto: false }]).match(/<BeginX>[^<]+|<EndX>[^<]+/g), ['<BeginX>18.5', '<EndX>381.5']);
+});

@@ -36,8 +36,8 @@ function descrever0(u) {
   }
   if (u.tipo === 'fundo') {
     const b = { baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda];
-    return u.modo === 'rebaixo' ? `Fundo de gaveta: rebaixo ${mm(u.larg)} mm na borda ${b}`
-      : `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${b}`;
+    return u.modo === 'rebaixo' ? `Fundo de gaveta: rebaixo ${mm(u.larg)} mm na borda ${b}${u.passaDireto ? ', passa direto' : ''}`
+      : `Fundo de gaveta: rasgo ${mm(u.larg)} mm a ${mm(u.dist)} mm da borda ${b}${u.passaDireto ? ', passa direto' : ''}`;
   }
   if (u.tipo === 'led') return `Rasgo de LED ${mm(u.larg)} × ${mm(u.prof)}, a ${mm(u.dist)} mm da borda ${{ baixo: 'de baixo', cima: 'de cima', direita: 'direita', esquerda: 'esquerda' }[u.borda]}${u.passaDireto ? ', passa direto' : u.furo ? ', com furo do fio' : ''}`;
   if (u.tipo === 'recorte') return `Recorte ${mm(u.comp)} × ${mm(u.larg)} ${u.vazado ? 'vazado' : 'rebaixo'}, centro em ${mm(u.x)} × ${mm(u.y)}`;
@@ -272,10 +272,13 @@ function desenharEditor() {
         : `<div class="campo"><label>Da borda até o rasgo</label>${segmentos('dist', DIST_FUNDO, String(u.dist))}</div>
       <div class="campo"><label>Largura do rasgo (mm)</label>${segmentos('larg', LARG_FUNDO, String(u.larg))}</div>`}
       ${segFace(u)}
-      <p class="dica" style="margin:0">${reb ? 'O rebaixo' : 'O rasgo'} começa e termina antes das bordas da peça, para não aparecer do lado de fora. Profundidade e onde começa seguem o padrão do ADM.</p>`;
+      <div class="campo"><label>Como a peça é montada</label>${segmentos('montagem', { cima: `Por cima da lateral (${reb ? 'o rebaixo' : 'o rasgo'} para antes da borda)`, entre: `Entre as laterais (${reb ? 'o rebaixo' : 'o rasgo'} passa direto)` }, u.passaDireto ? 'entre' : 'cima')}</div>
+      <p class="dica" style="margin:0">${u.passaDireto ? `${reb ? 'O rebaixo' : 'O rasgo'} passa direto, de uma borda à outra.`
+        : `${reb ? 'O rebaixo' : 'O rasgo'} começa e termina a ${mm(u.folga)} mm das bordas, para não aparecer do lado de fora (padrão do ADM).`} A profundidade segue o padrão do ADM.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       const n = g.dataset.nome;
       if (n === 'modo') trocarModoFundo(u, b.dataset.v);
+      else if (n === 'montagem') u.passaDireto = b.dataset.v === 'entre';
       else u[n] = n === 'borda' || n === 'face' ? b.dataset.v : Number(b.dataset.v);
       desenharEditor(); atualizar();
     }));
@@ -1054,7 +1057,7 @@ function infoUsinagem(u, p) {
   if (u.tipo === 'fundo') {
     const n = K.passadasFundo(u, p).length, fr = K.fresaFundo(u.larg);
     return [['Face', FACES[u.face || 'frente']], ['Tipo', u.modo === 'rebaixo' ? 'rebaixo (encostado na borda)' : 'rasgo'], ['Largura', v(u.larg)], ...(u.modo === 'rebaixo' ? [] : [['Da borda até o rasgo', v(u.dist)]]),
-      ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Da borda até o início do rasgo', v(u.folga)], ...repete];
+      ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Da borda até o início do rasgo', u.passaDireto ? 'passa direto (entre as laterais)' : v(u.folga)], ...repete];
   }
   if (u.tipo === 'led') {
     const n = K.passadasFundo(u, p).length;
