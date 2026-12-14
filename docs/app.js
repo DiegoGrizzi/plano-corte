@@ -12,9 +12,17 @@ const CHAVE_MAQUINA = 'plano-corte:seccionadora';
 let maquina = null;
 try { maquina = JSON.parse(localStorage.getItem(CHAVE_MAQUINA) || 'null'); } catch { maquina = null; }
 
+// ADM logado: abre a tela mesmo sem código de máquina (escolhe Nanxing/SCM no topo; não entra no histórico)
+const CHAVE_ADM_MARCA = 'plano-corte:adm-marca';
+let adm = false;
+
 function mostrarApp() {
-  // computador da furadeira: abre direto a tela de usinagem
-  if (maquina && maquina.marca === 'flexdrill') { location.replace('usinagem.html'); return; }
+  // computador da furadeira: abre direto a tela de usinagem (o ADM pode usar as duas)
+  if (!adm && maquina && maquina.marca === 'flexdrill') { location.replace('usinagem.html'); return; }
+  $('trocarBox').classList.toggle('oculto', !!maquina.adm);
+  $('admMarca').classList.toggle('oculto', !maquina.adm);
+  $('linkUsin').classList.toggle('oculto', !adm);
+  if (maquina.adm) $('admMarca').value = maquina.marca;
   $('vinculo').classList.add('oculto');
   $('layout').classList.remove('oculto');
   $('maquina').classList.remove('oculto');
@@ -33,6 +41,12 @@ function desvincular(msg) {
 }
 
 async function conferirMaquina() {
+  try { adm = !!(await Banco.sessao()); } catch { adm = false; }
+  const semSeccionadora = !maquina || !maquina.codigo || maquina.marca === 'flexdrill';
+  if (adm && semSeccionadora) {
+    maquina = { nome: 'ADM', marca: localStorage.getItem(CHAVE_ADM_MARCA) === 'scm' ? 'scm' : 'nanxing', adm: true };
+    return mostrarApp();
+  }
   if (!maquina || !maquina.codigo) return mostrarVinculo();
   try {
     const s = await Banco.seccionadoraPorCodigo(maquina.codigo);
@@ -59,6 +73,11 @@ $('vinculo').addEventListener('submit', async (ev) => {
     mostrarApp();
   } catch (e) { $('vErro').textContent = e.message; }
   finally { btn.disabled = false; }
+});
+$('admMarca').addEventListener('change', () => {
+  maquina.marca = $('admMarca').value;
+  localStorage.setItem(CHAVE_ADM_MARCA, maquina.marca);
+  limparResultado(); mostrarApp();
 });
 $('trocarMaquina').addEventListener('click', (ev) => { ev.preventDefault(); mostrarVinculo(); });
 $('vCancelar').addEventListener('click', (ev) => { ev.preventDefault(); if (maquina) mostrarApp(); });
@@ -159,6 +178,11 @@ async function baixar() {
   const btn = $('btnBaixar'); btn.disabled = true;
   $('aviso').textContent = '';
   let nome = planoAtual.nomeArquivo;
+  if (maquina && maquina.adm) { // ADM sem máquina vinculada: só baixa
+    baixarArquivo(planoAtual.xml, nome);
+    $('aviso').textContent = 'Baixado pelo ADM: este plano não entra no histórico (não é de uma seccionadora).';
+    btn.disabled = false; return;
+  }
   try {
     const id = await Banco.registrarPlano(planoAtual, maquina && maquina.codigo);
     nome = nome.replace(/(\.CUT|\.cutplanning)$/, `-${id}$1`);

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Plano de corte</title>
-  <link rel="stylesheet" href="estilo.css?v=202612141306">
+  <link rel="stylesheet" href="estilo.css?v=202612141310">
   <style>
     .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
     .acoes-plano { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
@@ -26,8 +26,12 @@
     <div style="display:flex; gap:18px; align-items:center">
       <span class="maquina oculto" id="maquina">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        <strong id="maquinaNome"></strong> · <a href="#" id="trocarMaquina">trocar</a>
+        <strong id="maquinaNome"></strong><span id="trocarBox"> · <a href="#" id="trocarMaquina">trocar</a></span>
+        <select id="admMarca" class="oculto" aria-label="Seccionadora do arquivo" style="height:30px; padding:2px 6px; font-size:13px; margin-left:4px">
+          <option value="nanxing">Nanxing (.CUT)</option><option value="scm">SCM (.cutplanning)</option>
+        </select>
       </span>
+      <a href="usinagem.html" id="linkUsin" class="oculto">Tela de usinagem</a>
       <a href="admin/">Área do ADM</a>
     </div>
   </header>
@@ -97,13 +101,13 @@
     </div>
   </main>
   <script src="vendor/supabase.js"></script>
-  <script src="js/otimizador.js?v=202612141306"></script>
-  <script src="js/arquivoCut.js?v=202612141306"></script>
-  <script src="js/arquivoCutplanning.js?v=202612141306"></script>
-  <script src="js/plano.js?v=202612141306"></script>
-  <script src="js/util.js?v=202612141306"></script>
-  <script src="js/banco.js?v=202612141306"></script>
-  <script src="desenho.js?v=202612141306"></script>
-  <script src="app.js?v=202612141306"></script>
+  <script src="js/otimizador.js?v=202612141310"></script>
+  <script src="js/arquivoCut.js?v=202612141310"></script>
+  <script src="js/arquivoCutplanning.js?v=202612141310"></script>
+  <script src="js/plano.js?v=202612141310"></script>
+  <script src="js/util.js?v=202612141310"></script>
+  <script src="js/banco.js?v=202612141310"></script>
+  <script src="desenho.js?v=202612141310"></script>
+  <script src="app.js?v=202612141310"></script>
 </body>
 </html>

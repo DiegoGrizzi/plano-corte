@@ -803,6 +803,7 @@ function mostrarUsinagem() {
   $('maquina').classList.remove('oculto');
   $('maquinaNome').textContent = maquina.nome;
   $('trocarBox').classList.toggle('oculto', !!maquina.adm);
+  $('linkOperador').classList.toggle('oculto', !maquina.adm);
 }
 function mostrarVinculoUsin(msg = '') {
   $('conferindo').classList.add('oculto');
