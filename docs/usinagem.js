@@ -22,6 +22,7 @@ function descrever(u) {
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
 function descrever0(u) {
+  if (u.tipo === 'recorte') return `Recorte ${mm(u.comp)} × ${mm(u.larg)} ${u.vazado ? 'vazado' : 'rebaixo'}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'dobradica') return `${u.qtd} dobradiça${u.qtd === 1 ? '' : 's'} ${BORDAS[u.borda].toLowerCase()}${u.fixacao ? ', com fixação' : ''}`;
   if (u.tipo === 'puxador') return `Puxador ${u.entre > 0 ? mm(u.entre) + ' mm' : '1 furo'}${u.entre > 0 ? (u.direcao === 'y' ? ' na vertical' : ' na horizontal') : ''}, centro em ${mm(u.x)} × ${mm(u.y)}`;
   if (u.tipo === 'muxarabi') return `Muxarabi ${u.colunas} × ${u.linhas} quadrados${u.modo === 'bloco' ? ' juntos' : ' espalhados'}${u.angulo ? ' (losango)' : ''}`;
@@ -92,6 +93,14 @@ function novoPuxador() {
 $('addDob').onclick = () => { usinagens.push(novaDobradica()); selecionar(usinagens.length - 1); };
 $('addPux').onclick = () => { usinagens.push(novoPuxador()); selecionar(usinagens.length - 1); };
 const MEDIDAS_PUX = [96, 128, 160, 192, 256, 320];
+// Recorte retangular: puxador de embutir (rebaixo), cooktop, tomada, passa-fio (vazado)
+function novoRecorte() {
+  const p = peca();
+  const comp = pecaOk(p) ? Math.min(100, Math.round(p.L / 2)) : 100, larg = pecaOk(p) ? Math.min(50, Math.round(p.W / 2)) : 50;
+  return { id: proxId++, tipo: 'recorte', vazado: true, comp, larg, fresa: cfg.usin_rec_fresa, prof: cfg.usin_rec_prof,
+    x: pecaOk(p) ? Math.round(p.L / 2) : 100, y: pecaOk(p) ? Math.round(p.W / 2) : 100 };
+}
+$('addRec').onclick = () => { usinagens.push(novoRecorte()); selecionar(usinagens.length - 1); };
 
 function desenharLista() {
   const ul = $('lista');
@@ -145,6 +154,19 @@ function desenharEditor() {
       if (pecaOk(p)) u.qtd = K.qtdDobradicas(compBorda(u, p)); // nova borda: sugere de novo pela altura
       desenharEditor(); atualizar();
     }));
+  } else if (u.tipo === 'recorte') {
+    ed.innerHTML = `<h2 class="secao">Recorte retangular <span class="dica">embutir, cooktop, tomada</span></h2>
+      <div class="campo"><label>Tipo</label>${segmentos('modoRec', { vazado: 'Vazado (atravessa)', rebaixo: 'Rebaixo (não atravessa)' }, u.vazado ? 'vazado' : 'rebaixo')}</div>
+      <div class="duas">${campo('eComp', 'Comprimento', u.comp, '(na horizontal)')}${campo('eLarg', 'Largura', u.larg, '(na vertical)')}</div>
+      <div class="duas">${campo('eX', 'Centro X', u.x, 'da direita')}${campo('eY', 'Centro Y', u.y, 'de cima')}</div>
+      <div style="display:flex; gap:8px; margin:-4px 0 12px; flex-wrap:wrap">
+        <button type="button" class="pequeno" id="eCentroL">Centralizar no comprimento</button>
+        <button type="button" class="pequeno" id="eCentroW">Centralizar na largura</button>
+      </div>
+      <p class="dica" style="margin:0">A posição é do centro do recorte. Arraste o recorte com o mouse ou clique 2 vezes nele para digitar a distância até as bordas.</p>`;
+    ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { u.vazado = b.dataset.v === 'vazado'; desenharEditor(); atualizar(); }));
+    $('eCentroL').onclick = () => { if (pecaOk(peca())) { u.x = Math.round(peca().L / 2 * 10) / 10; $('eX').value = String(u.x).replace('.', ','); atualizar(); } };
+    $('eCentroW').onclick = () => { if (pecaOk(peca())) { u.y = Math.round(peca().W / 2 * 10) / 10; $('eY').value = String(u.y).replace('.', ','); atualizar(); } };
   } else if (u.tipo === 'puxador') {
     const p = peca();
     ed.innerHTML = `<h2 class="secao">Puxador <span class="dica">furos do parafuso</span></h2>
@@ -233,6 +255,8 @@ $('editor').addEventListener('input', (ev) => {
     if (ev.target.id === 'eQtd' && Array.isArray(u.posicoes)) { u.posicoes = null; if ($('eAutoDob')) $('eAutoDob').remove(); }
     ler('eQtd', 'qtd');
     if (ev.target.id === 'eFix') { u.fixacao = ev.target.checked; desenharEditor(); }
+  } else if (u.tipo === 'recorte') {
+    ler('eComp', 'comp'); ler('eLarg', 'larg'); ler('eX', 'x'); ler('eY', 'y');
   } else if (u.tipo === 'puxador') {
     ler('eEntre', 'entre'); ler('eX', 'x'); ler('eY', 'y');
     document.querySelectorAll('#editor [data-nome="entre"] button').forEach(b => b.classList.toggle('ativo', Number(b.dataset.v) === u.entre));
@@ -284,6 +308,7 @@ function problemas(p) {
   if (p.T < K.ESPESSURA_MIN) return ['espessura']; // o aviso aparece no card da peça, junto do campo
   usinagens.forEach((u, i) => {
     const lista = u.tipo === 'muxarabi' ? K.validarMuxarabi(u, p) : u.tipo === 'furos' ? K.validarFuros(u, p)
+      : u.tipo === 'recorte' ? K.validarRecorte(u, p)
       : u.tipo === 'dobradica' ? K.validarDobradica(u, p) : u.tipo === 'puxador' ? K.validarPuxador(u, p)
       : u.tipo === 'topo' ? K.validarTopo(u, p) : K.validarCava45(u, p);
     lista.forEach(m => e.push(`${i + 1}. ${descrever(u)}: ${m}`));
@@ -415,6 +440,19 @@ function desenhar(p) {
         alvo.addEventListener('pointerdown', (ev) => arrastarTopo(ev, i));
       }
       if (ativo) depois = () => cotasTopo(u, p, C);
+      return;
+    }
+    if (u.tipo === 'recorte') {
+      const invalido = K.validarRecorte(u, p).length > 0;
+      if (invalido && !(u.comp > 0 && u.larg > 0 && Number.isFinite(u.x) && Number.isFinite(u.y))) return;
+      for (const q of K.recortesTodos(u, p)) {
+        const r = el('rect', { x: sx(q.x1 + u.comp), y: q.y1, width: u.comp, height: u.larg, rx: Math.min(u.fresa > 0 ? u.fresa / 2 : 0, u.comp / 2, u.larg / 2),
+          fill: invalido ? '#c0392b' : u.vazado ? (ativo ? '#2b4a6b' : '#4a4f55') : (ativo ? '#b07a3a' : '#9a8466'),
+          'fill-opacity': invalido ? 0.55 : q.copia ? 0.4 : 0.85, stroke: '#1d1d1b', 'stroke-width': tr * 0.6 }, g);
+        if (!q.copia) { r.style.cursor = 'grab'; r.addEventListener('pointerdown', (ev) => arrastarFuro(ev, i)); }
+      }
+      if (ativo) depois = () => cotasRecorte(u, p, C);
+      else g.addEventListener('pointerdown', () => { if (sel !== i) selecionar(i); });
       return;
     }
     if (u.tipo === 'dobradica' || u.tipo === 'puxador') {
@@ -589,6 +627,16 @@ function cotasDobradica(u, p, C) {
   cotasAoLongo(u.borda, [0, ...pos, len], dentro, p, C);
 }
 
+// Recorte: da borda do recorte até as 4 bordas da peça, e o tamanho no meio
+function cotasRecorte(u, p, C) {
+  const { L, W } = p, { x1, y1 } = K.retRecorte(u);
+  const esq = L - x1 - u.comp, dir = L - x1, cima = y1, baixo = y1 + u.larg;
+  const mx = (esq + dir) / 2, my = (cima + baixo) / 2;
+  C.h(dir, L, my, x1); C.h(0, esq, my, L - x1 - u.comp);
+  C.v(0, cima, mx, y1); C.v(baixo, W, mx, W - y1 - u.larg);
+  C.texto(mx, my + C.t * 0.35, `${mm(u.comp)} × ${mm(u.larg)}`);
+}
+
 // Puxador: do centro até as 4 bordas e a distância entre os furos
 function cotasPuxador(u, p, C) {
   const { L, W } = p;
@@ -740,6 +788,11 @@ function editarMedidas(i, j) {
       aplicar: ([t]) => { const nova = [...pos]; nova[k] = t; u.posicoes = nova.sort((a, b) => a - b); } };
   } else if (u.tipo === 'furos') {
     c = { titulo: u.qtd > 1 ? 'Primeiro furo da fila' : 'Furo', pares: bordasXY(u.x, u.y), aplicar: ([x, y]) => { u.x = x; u.y = y; } };
+  } else if (u.tipo === 'recorte') {
+    const { x1, y1 } = K.retRecorte(u);
+    c = { titulo: `Recorte ${mm(u.comp)} × ${mm(u.larg)} · da borda da peça até a borda do recorte`,
+      pares: bordasXY(x1, y1, L - u.comp, W - u.larg),
+      aplicar: ([dir, cima]) => { u.x = dir + u.comp / 2; u.y = cima + u.larg / 2; } };
   } else if (u.tipo === 'puxador') {
     c = { titulo: 'Centro do puxador', pares: bordasXY(u.x, u.y), aplicar: ([x, y]) => { u.x = x; u.y = y; } };
   } else if (u.tipo === 'topo') {

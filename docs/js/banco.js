@@ -195,6 +195,7 @@
     usin_dob_diam: 35, usin_dob_prof: 12.5, usin_dob_recuo: 21.5, usin_dob_canto: 100,
     usin_dob_fix_diam: 3, usin_dob_fix_prof: 1, usin_dob_fix_entre: 48, usin_dob_fix_recuo: 5.5,
     usin_pux_diam: 5, usin_pux_entre: 128, usin_pux_prof: 0,
+    usin_rec_fresa: 6, usin_rec_prof: 8,
   };
 
   // Totais e agrupamentos usados na tela e nos relatórios

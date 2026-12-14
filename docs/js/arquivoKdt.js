@@ -333,6 +333,24 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return e;
   }
 
+  // ---------- Recorte retangular (Rect, TypeNo 6 — o mesmo do muxarabi, já validado) ----------
+  // u: { x, y (centro do recorte), comp (em X), larg (em Y), vazado (atravessa) ou rebaixo (prof), fresa }
+  // Puxador de embutir (rebaixo), cooktop, tomada, passa-fio (vazado).
+  function retRecorte(u) { return { x1: u.x - u.comp / 2, y1: u.y - u.larg / 2 }; }
+  function validarRecorte(u, { L, W, T }) {
+    const e = [];
+    const ok = (n) => Number.isFinite(n);
+    if (!ok(u.comp) || u.comp <= 0 || !ok(u.larg) || u.larg <= 0) e.push('Informe comprimento e largura do recorte.');
+    if (!ok(u.fresa) || u.fresa <= 0) e.push('Fresa do recorte inválida (ADM → Usinagem).');
+    else if (ok(u.comp) && ok(u.larg) && Math.min(u.comp, u.larg) <= u.fresa) e.push(`O recorte tem que ser maior que a fresa (${f(u.fresa)} mm) nos dois lados.`);
+    if (!u.vazado && (!ok(u.prof) || u.prof <= 0 || u.prof >= T)) e.push(`A profundidade do rebaixo tem que ser menor que a espessura (${f(T)} mm) (ADM → Usinagem).`);
+    if (!ok(u.x) || !ok(u.y)) e.push('Posição do recorte inválida.');
+    if (e.length) return e;
+    const { x1, y1 } = retRecorte(u);
+    if (x1 < 0 || y1 < 0 || x1 + u.comp > L || y1 + u.larg > W) e.push('O recorte fica fora da peça.');
+    return e;
+  }
+
   // ---------- Lado oposto (como no WS_Drill) ----------
   // u.opostoH: repete do outro lado no comprimento (X vira L − X); u.opostoV: do outro lado na largura (Y vira W − Y).
   // Os dois juntos: as 4 posições. Cópias que caem no mesmo lugar (ex.: furo no meio) não se repetem.
@@ -360,6 +378,11 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return semRepetir(copias(u).flatMap(c => base.map(h => { const [x, y] = espelhar([h.x, h.y], c, peca); return { ...h, x, y, copia: c[0] || c[1] }; })),
       (h) => `${k2(h.x)}|${k2(h.y)}`);
   }
+  function recortesTodos(u, peca) {
+    const { L, W } = peca, { x1, y1 } = retRecorte(u);
+    return semRepetir(copias(u).map(([mx, my]) => ({ x1: mx ? L - x1 - u.comp : x1, y1: my ? W - y1 - u.larg : y1, copia: !!(mx || my) })),
+      (q) => `${k2(q.x1)}|${k2(q.y1)}`);
+  }
   function cavasTodas(u, peca) {
     return semRepetir(copias(u).map(c => pontosCava45(u, peca).map(p => espelhar(p, c, peca))),
       (pts) => pts.map(([x, y]) => `${k2(x)},${k2(y)}`).sort().join(' '));
@@ -384,6 +407,9 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
         for (const [x, y] of furosTodos(u, peca)) cads.push(furo({ x, y, diam: u.diam, prof: u.prof }));
       } else if (u.tipo === 'dobradica' || u.tipo === 'puxador') {
         for (const h of ferragemTodos(u, peca)) cads.push(furo(h));
+      } else if (u.tipo === 'recorte') {
+        for (const q of recortesTodos(u, peca))
+          cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.comp, larg: u.larg, prof: u.vazado ? peca.T + 0.1 : u.prof, fresa: u.fresa }));
       } else if (u.tipo === 'muxarabi') {
         for (const q of quadradosTodos(u, peca))
           cads.push(rect({ x1: q.x1, y1: q.y1, comp: u.lado, larg: u.lado, prof: peca.T + 0.1, fresa: u.fresa, angulo: u.angulo || 0 }));
@@ -392,7 +418,7 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return `<KDTPanelFormat>\n${painel(peca)}${cads.join('')}</KDTPanelFormat>\n`;
   }
 
-  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
+  const api = { FRESA_CAVA45, ESPESSURA_MIN, painel, rect, caminho, pontosCava45, validarCava45, gradeMuxarabi, validarMuxarabi, furo, pontosFuros, validarFuros, copias, furosTodos, topoTodos, cavasTodas, quadradosTodos, furoTopo, naBorda, retRecorte, validarRecorte, recortesTodos, qtdDobradicas, posicoesDobradica, pontosDobradica, validarDobradica, pontosPuxador, validarPuxador, ferragemTodos, pontosTopo, validarTopo, QUADRANTE, gerarKdt, bordaInfo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.ArquivoKdt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

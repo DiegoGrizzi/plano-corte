@@ -186,3 +186,9 @@ salvar('TESTE-KDT-K-porta-dobradicas-puxador-200x150.xml', KDT.gerarKdt(peca15('
 salvar('TESTE-KDT-L-dobradica-fixacao-puxador-200x150.xml', KDT.gerarKdt(peca15('TESTE L'), [
   dob({ qtd: 1 }), pux({ x: 110, y: 120, entre: 128 }),
 ]));
+
+// M (14/12/2026): recorte retangular em 200 × 150 × 15 — um rebaixo (puxador de embutir) e um vazado (tomada/passa-fio).
+salvar('TESTE-KDT-M-recortes-200x150.xml', KDT.gerarKdt(peca15('TESTE M'), [
+  { tipo: 'recorte', x: 100, y: 35, comp: 80, larg: 30, vazado: false, prof: 8, fresa: 6 },
+  { tipo: 'recorte', x: 100, y: 100, comp: 60, larg: 40, vazado: true, prof: 8, fresa: 6 },
+]));

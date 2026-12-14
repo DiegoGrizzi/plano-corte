@@ -162,3 +162,18 @@ test('peça com menos de 15 mm de espessura não gera arquivo (limite da máquin
   assert.throws(() => K.gerarKdt({ L: 300, W: 200, T: 12, nome: 'P' }, [furo]), /15 mm/);
   assert.ok(K.gerarKdt({ L: 300, W: 200, T: 15, nome: 'P' }, [furo]).includes('Vertical Hole'));
 });
+
+test('recorte retangular: centro, vazado/rebaixo e lado oposto', () => {
+  const peca = { L: 200, W: 150, T: 15, nome: 'P' };
+  const u = { tipo: 'recorte', x: 100, y: 40, comp: 80, larg: 30, vazado: false, prof: 8, fresa: 6 };
+  assert.deepStrictEqual(K.retRecorte(u), { x1: 60, y1: 25 });
+  assert.deepStrictEqual(K.validarRecorte(u, peca), []);
+  let xml = K.gerarKdt(peca, [u]);
+  assert.match(xml, /<TypeNo>6<\/TypeNo>[\s\S]*<X1>60<\/X1>\s*<Y1>25<\/Y1>[\s\S]*<Length>80<\/Length>\s*<Width>30<\/Width>[\s\S]*<Depth>8<\/Depth>/);
+  xml = K.gerarKdt(peca, [{ ...u, vazado: true }]);
+  assert.match(xml, /<Depth>15.1<\/Depth>/);
+  assert.deepStrictEqual(K.recortesTodos({ ...u, opostoV: true }, peca).map(q => [q.x1, q.y1]), [[60, 25], [60, 95]]);
+  assert.ok(K.validarRecorte({ ...u, x: 30 }, peca).length);       // sai da peça
+  assert.ok(K.validarRecorte({ ...u, prof: 15 }, peca).length);    // rebaixo atravessando
+  assert.ok(K.validarRecorte({ ...u, larg: 5 }, peca).length);     // menor que a fresa
+});
