@@ -229,10 +229,12 @@ salvar('TESTE-KDT-S-led-rasgo-vertical-400x200.xml', KDT.gerarKdt({ L: 400, W: 2
   { tipo: 'fundo', modo: 'rasgo', borda: 'direita', dist: 10, larg: 7, prof: 8, folga: 10 },
 ]));
 
-// T (14/12/2026): face de baixo (TypeNo 13 "Back Vertical Line"), como no arquivo feito na máquina. Abrir no WS_Drill SEM usinar.
-// Peça 200 × 150 × 15. Face de baixo: rasgo 7 × 8 com a beira a 15 da borda de cima (Y 15 a 22).
-// As 2 faces: rasgo 7 × 5 com a beira a 15 da borda de baixo (Y 128 a 135), em cima e embaixo.
+// T (14/12/2026, refeito): face de baixo (TypeNo 13 "Back Vertical Line"), como no arquivo feito na máquina. Abrir no WS_Drill SEM usinar.
+// 1ª versão deu "No grippers on the panel": tinha rasgo embaixo perto das 2 bordas e as garras não tinham onde pegar.
+// Agora os 2 rasgos ficam na metade de cima da peça (200 × 150 × 15), deixando a borda de baixo livre para as garras.
+// Face de baixo: rasgo 7 × 8 com a beira a 15 da borda de cima (Y 15 a 22).
+// As 2 faces: rasgo 7 × 5 com a beira a 45 da borda de cima (Y 45 a 52), em cima e embaixo.
 salvar('TESTE-KDT-T-face-de-baixo-200x150.xml', KDT.gerarKdt({ L: 200, W: 150, T: 15, nome: 'TESTE T' }, [
   { tipo: 'fundo', modo: 'rasgo', borda: 'cima', dist: 15, larg: 7, prof: 8, folga: 10, face: 'inferior' },
-  { tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 15, larg: 7, prof: 5, folga: 10, face: 'ambas' },
+  { tipo: 'fundo', modo: 'rasgo', borda: 'cima', dist: 45, larg: 7, prof: 5, folga: 10, face: 'ambas' },
 ]));
