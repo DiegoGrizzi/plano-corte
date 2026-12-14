@@ -19,9 +19,9 @@
  <CAD>
   <TypeNo>1</TypeNo>
   <TypeName>Vertical Hole</TypeName>
-  <X1>22.5</X1>
+  <X1>21.5</X1>
   <Y1>40</Y1>
-  <Depth>12</Depth>
+  <Depth>12.5</Depth>
   <Diameter>35</Diameter>
   <Enable>1</Enable>
   <HoleNo>1</HoleNo>
@@ -31,10 +31,58 @@
  <CAD>
   <TypeNo>1</TypeNo>
   <TypeName>Vertical Hole</TypeName>
-  <X1>22.5</X1>
+  <X1>27</X1>
+  <Y1>16</Y1>
+  <Depth>1</Depth>
+  <Diameter>3</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>1</TypeNo>
+  <TypeName>Vertical Hole</TypeName>
+  <X1>27</X1>
+  <Y1>64</Y1>
+  <Depth>1</Depth>
+  <Diameter>3</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>1</TypeNo>
+  <TypeName>Vertical Hole</TypeName>
+  <X1>21.5</X1>
   <Y1>110</Y1>
-  <Depth>12</Depth>
+  <Depth>12.5</Depth>
   <Diameter>35</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>1</TypeNo>
+  <TypeName>Vertical Hole</TypeName>
+  <X1>27</X1>
+  <Y1>86</Y1>
+  <Depth>1</Depth>
+  <Diameter>3</Diameter>
+  <Enable>1</Enable>
+  <HoleNo>1</HoleNo>
+  <IntervalX>0.00</IntervalX>
+  <IntervalY>0.00</IntervalY>
+ </CAD>
+ <CAD>
+  <TypeNo>1</TypeNo>
+  <TypeName>Vertical Hole</TypeName>
+  <X1>27</X1>
+  <Y1>134</Y1>
+  <Depth>1</Depth>
+  <Diameter>3</Diameter>
   <Enable>1</Enable>
   <HoleNo>1</HoleNo>
   <IntervalX>0.00</IntervalX>

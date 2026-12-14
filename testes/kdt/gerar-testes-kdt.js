@@ -172,10 +172,11 @@ salvar('TESTE-KDT-J-furos-topo-600x400.xml', KDT.gerarKdt({ L: 600, W: 400, T: 1
   [topo('direita', 100), topo('esquerda', 300), topo('cima', 150), topo('baixo', 450)]));
 
 // K e L (14/12/2026): dobradiça e puxador em peça de 200 × 150 × 15 (fácil de conseguir para teste).
-// Valores = padrões atuais do ADM (caneco Ø35 × 12, 22,5 da borda; fixação Ø8 × 10, 45 / 9,5; puxador Ø5 passante).
+// Valores conferidos na máquina em 14/12: caneco Ø35 × 12,5 a 21,5 da borda; 2 furos Ø3 × 1 a 24 para cada lado,
+// a 27 da borda (5,5 para dentro do caneco); puxador Ø5 passante.
 const peca15 = (nome) => ({ L: 200, W: 150, T: 15, nome });
-const dob = (o) => ({ tipo: 'dobradica', borda: 'direita', diam: 35, prof: 12, recuo: 22.5, canto: 40,
-  fixacao: false, fixDiam: 8, fixProf: 10, fixEntre: 45, fixRecuo: 9.5, ...o });
+const dob = (o) => ({ tipo: 'dobradica', borda: 'direita', diam: 35, prof: 12.5, recuo: 21.5, canto: 40,
+  fixacao: true, fixDiam: 3, fixProf: 1, fixEntre: 48, fixRecuo: 5.5, ...o });
 const pux = (o) => ({ tipo: 'puxador', diam: 5, prof: 10, passante: true, direcao: 'x', ...o });
 // K: porta — 2 dobradiças na borda direita (Y 40 e 110) + puxador de 96 na vertical do outro lado (X 170)
 salvar('TESTE-KDT-K-porta-dobradicas-puxador-200x150.xml', KDT.gerarKdt(peca15('TESTE K'), [
@@ -183,5 +184,5 @@ salvar('TESTE-KDT-K-porta-dobradicas-puxador-200x150.xml', KDT.gerarKdt(peca15('
 ]));
 // L: 1 dobradiça com os 2 furos de fixação (meio da borda direita) + puxador de 128 na horizontal
 salvar('TESTE-KDT-L-dobradica-fixacao-puxador-200x150.xml', KDT.gerarKdt(peca15('TESTE L'), [
-  dob({ qtd: 1, fixacao: true }), pux({ x: 110, y: 120, entre: 128 }),
+  dob({ qtd: 1 }), pux({ x: 110, y: 120, entre: 128 }),
 ]));

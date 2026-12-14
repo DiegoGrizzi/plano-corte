@@ -80,7 +80,7 @@ $('addMux').onclick = () => { usinagens.push(novoMux()); selecionar(usinagens.le
 function novaDobradica() {
   const p = peca();
   const u = { id: proxId++, tipo: 'dobradica', borda: 'direita', diam: cfg.usin_dob_diam, prof: cfg.usin_dob_prof, recuo: cfg.usin_dob_recuo, canto: cfg.usin_dob_canto,
-    fixacao: false, fixDiam: cfg.usin_dob_fix_diam, fixProf: cfg.usin_dob_fix_prof, fixEntre: cfg.usin_dob_fix_entre, fixRecuo: cfg.usin_dob_fix_recuo };
+    fixacao: true, fixDiam: cfg.usin_dob_fix_diam, fixProf: cfg.usin_dob_fix_prof, fixEntre: cfg.usin_dob_fix_entre, fixRecuo: cfg.usin_dob_fix_recuo };
   u.qtd = pecaOk(p) ? K.qtdDobradicas(compBorda(u, p)) : 2;
   return u;
 }
@@ -136,7 +136,7 @@ function desenharEditor() {
     ed.innerHTML = `<h2 class="secao">Dobradiça de caneco <span class="dica">furo do caneco na face</span></h2>
       <div class="campo"><label>Borda das dobradiças</label>${segmentos('borda', BORDAS, u.borda)}</div>
       ${campo('eQtd', 'Quantidade', u.qtd)}
-      <label class="check"><input type="checkbox" id="eFix" ${u.fixacao ? 'checked' : ''}> Com 2 furos de fixação <span class="dica">(dobradiça de cavilha / pressão)</span></label>
+      <label class="check"><input type="checkbox" id="eFix" ${u.fixacao ? 'checked' : ''}> Com os 2 furos ao lado do caneco</label>
       ${Array.isArray(u.posicoes) ? '<button type="button" class="pequeno" id="eAutoDob" style="margin:0 0 10px">Voltar à distribuição automática</button>' : ''}
       <p class="dica" style="margin:0" id="eInfoDob"></p>`;
     if ($('eAutoDob')) $('eAutoDob').onclick = () => { u.posicoes = null; desenharEditor(); atualizar(); };
