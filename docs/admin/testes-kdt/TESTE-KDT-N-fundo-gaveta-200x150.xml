@@ -18,7 +18,7 @@
  </PANEL>
  <CAD>
   <TypeNo>3</TypeNo>
-  <TypeName>Line</TypeName>
+  <TypeName>Vertical Line</TypeName>
   <BeginX>13.5</BeginX>
   <BeginY>133</BeginY>
   <EndX>186.5</EndX>
@@ -30,7 +30,7 @@
  </CAD>
  <CAD>
   <TypeNo>3</TypeNo>
-  <TypeName>Line</TypeName>
+  <TypeName>Vertical Line</TypeName>
   <BeginX>13</BeginX>
   <BeginY>15</BeginY>
   <EndX>187</EndX>
@@ -42,7 +42,7 @@
  </CAD>
  <CAD>
   <TypeNo>3</TypeNo>
-  <TypeName>Line</TypeName>
+  <TypeName>Vertical Line</TypeName>
   <BeginX>13</BeginX>
   <BeginY>15.7</BeginY>
   <EndX>187</EndX>

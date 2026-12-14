@@ -228,3 +228,11 @@ salvar('TESTE-KDT-S-led-rasgo-vertical-400x200.xml', KDT.gerarKdt({ L: 400, W: 2
   { tipo: 'led', borda: 'baixo', dist: 30, larg: 11.2, prof: 11, folga: 10, furo: true, furoDist: 25, furoDiam: 10 },
   { tipo: 'fundo', modo: 'rasgo', borda: 'direita', dist: 10, larg: 7, prof: 8, folga: 10 },
 ]));
+
+// T (14/12/2026): face de baixo (TypeNo 13 "Back Vertical Line"), como no arquivo feito na máquina. Abrir no WS_Drill SEM usinar.
+// Peça 200 × 150 × 15. Face de baixo: rasgo 7 × 8 com a beira a 15 da borda de cima (Y 15 a 22).
+// As 2 faces: rasgo 7 × 5 com a beira a 15 da borda de baixo (Y 128 a 135), em cima e embaixo.
+salvar('TESTE-KDT-T-face-de-baixo-200x150.xml', KDT.gerarKdt({ L: 200, W: 150, T: 15, nome: 'TESTE T' }, [
+  { tipo: 'fundo', modo: 'rasgo', borda: 'cima', dist: 15, larg: 7, prof: 8, folga: 10, face: 'inferior' },
+  { tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 15, larg: 7, prof: 5, folga: 10, face: 'ambas' },
+]));

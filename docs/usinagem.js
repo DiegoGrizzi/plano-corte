@@ -18,8 +18,14 @@ const horiz = (c) => c.borda === 'baixo' || c.borda === 'cima';
 const nomeCanto = (c, qual) => horiz(c) ? (qual === 'origem' ? 'Direita' : 'Esquerda') : (qual === 'origem' ? 'Em cima' : 'Embaixo');
 const deOnde = (c) => horiz(c) ? 'a partir da direita' : 'a partir de cima';
 
+const FACES = { frente: 'Face de cima', inferior: 'Face de baixo', ambas: 'As duas faces' };
+const segFace = (u) => `<div class="campo"><label>Em qual face</label>${segmentos('face', FACES, u.face || 'frente')}</div>`;
 function descrever(u) {
   if (u.tipo === 'minifix') return descrever0(u);
+  if ((u.tipo === 'led' || u.tipo === 'fundo') && u.face && u.face !== 'frente') return descrever1(u) + (u.face === 'ambas' ? ' (nas 2 faces)' : ' (face de baixo)');
+  return descrever1(u);
+}
+function descrever1(u) {
   const op = [u.opostoH && 'oposto H', u.opostoV && 'oposto V'].filter(Boolean);
   return descrever0(u) + (op.length ? ` + ${op.join(' e ')}` : '');
 }
@@ -118,7 +124,7 @@ const DIST_FUNDO = { 10: '10 mm', 15: '15 mm' };
 // (lista de pares para manter a ordem: em objeto, o JS poria o "7" antes do "6.7")
 const LARG_FUNDO = [['6.7', '6,7'], ['7', '7'], ['12.7', '12,7'], ['15.7', '15,7'], ['18.7', '18,7']];
 function novoFundo() {
-  return { id: proxId++, tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento };
+  return { id: proxId++, tipo: 'fundo', modo: 'rasgo', borda: 'baixo', dist: 10, larg: 7, prof: cfg.usin_fundo_prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento, face: 'frente' };
 }
 // Minifix: 2 em cada ponta da peça (nas duas pontas). Na peça do tambor: tambor na face + furo de topo; na outra: o furo do parafuso.
 let espLista = [];
@@ -145,7 +151,7 @@ function perfisLed() {
 function novoLed() {
   const pf = perfisLed()[0] || { larg: 11.2, prof: 11 };
   return { id: proxId++, tipo: 'led', borda: 'baixo', dist: 30, larg: pf.larg, prof: pf.prof, folga: cfg.usin_fundo_folga, acab: cfg.usin_acabamento,
-    furo: true, furoDiam: cfg.usin_led_furo_diam, furoDist: cfg.usin_led_furo_dist };
+    furo: true, furoDiam: cfg.usin_led_furo_diam, furoDist: cfg.usin_led_furo_dist, face: 'frente' };
 }
 $('addLed').onclick = () => { usinagens.push(novoLed()); selecionar(usinagens.length - 1); };
 $('addMfx').onclick = () => { usinagens.push(novoMinifix()); selecionar(usinagens.length - 1); };
@@ -239,11 +245,12 @@ function desenharEditor() {
       <div class="campo"><label>Perfil (largura × profundidade)</label>${segmentos('perfil', pfs.map((q, k) => [String(k), `${mm(q.larg)} × ${mm(q.prof)}`]), String(pfs.findIndex(q => q.larg === u.larg && q.prof === u.prof)))}</div>
       <div class="campo"><label>Medir a partir da borda</label>${segmentos('borda', BORDAS, u.borda)}</div>
       ${campo('eDistLed', `Da borda ${nomeB} até o rasgo (mm)`, u.dist, '(até a beira do rasgo)')}
+      ${segFace(u)}
       <label class="check"><input type="checkbox" id="eFuroLed" ${u.furo ? 'checked' : ''}> Furo de ${mm(u.furoDiam)} nas 2 pontas, para o fio (passante)</label>
       <p class="dica" style="margin:0">O rasgo corre junto da borda escolhida e começa e termina antes das pontas, como o de gaveta. Os furos do fio ficam a ${mm(u.furoDist)} mm das pontas, depois da espessura da lateral. Arraste o rasgo com o mouse ou clique 2 vezes nele para digitar a distância.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       if (g.dataset.nome === 'perfil') { const q = pfs[Number(b.dataset.v)]; u.larg = q.larg; u.prof = q.prof; }
-      else u.borda = b.dataset.v;
+      else u[g.dataset.nome] = b.dataset.v;
       desenharEditor(); atualizar();
     }));
   } else if (u.tipo === 'fundo') {
@@ -254,11 +261,12 @@ function desenharEditor() {
       ${reb ? campo('eLargReb', 'Largura do rebaixo (mm)', u.larg, '(encostado na borda)')
         : `<div class="campo"><label>Da borda até o rasgo</label>${segmentos('dist', DIST_FUNDO, String(u.dist))}</div>
       <div class="campo"><label>Largura do rasgo (mm)</label>${segmentos('larg', LARG_FUNDO, String(u.larg))}</div>`}
+      ${segFace(u)}
       <p class="dica" style="margin:0">${reb ? 'O rebaixo' : 'O rasgo'} começa e termina antes das pontas da peça, para não aparecer na borda. Profundidade e distância das pontas seguem o padrão do ADM.</p>`;
     ed.querySelectorAll('.segmentos').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
       const n = g.dataset.nome;
       if (n === 'modo') trocarModoFundo(u, b.dataset.v);
-      else u[n] = n === 'borda' ? b.dataset.v : Number(b.dataset.v);
+      else u[n] = n === 'borda' || n === 'face' ? b.dataset.v : Number(b.dataset.v);
       desenharEditor(); atualizar();
     }));
   } else if (u.tipo === 'recorte') {
@@ -629,7 +637,7 @@ function desenhar(p) {
       if (K.validarLed(u, p).length) return;
       for (const l of K.fundosTodos(u, p)) {
         const ln = el('line', { x1: sx(l.a[0]), y1: l.a[1], x2: sx(l.b[0]), y2: l.b[1], 'stroke-width': l.largura, 'stroke-linecap': 'round',
-          stroke: ativo ? '#b7791f' : '#8a7a5c', 'stroke-opacity': l.copia ? 0.45 : 0.9 }, g);
+          stroke: ativo ? '#b7791f' : '#8a7a5c', 'stroke-opacity': (l.copia ? 0.45 : 0.9) * (u.face === 'inferior' ? 0.55 : 1), ...(u.face === 'inferior' ? { 'stroke-dasharray': `${tr * 6} ${tr * 3}`, 'stroke-linecap': 'butt' } : {}) }, g);
         if (!l.copia) { ln.style.cursor = horiz(u) ? 'ns-resize' : 'ew-resize'; ln.addEventListener('pointerdown', (ev) => arrastarLed(ev, i)); }
       }
       for (const h of K.ledFurosTodos(u, p)) el('circle', { cx: sx(h.x), cy: h.y, r: h.diam / 2, fill: '#1d1d1b', 'fill-opacity': h.copia ? 0.4 : 0.75, stroke: '#fff', 'stroke-width': tr * 0.6, 'pointer-events': 'none' }, g);
@@ -640,7 +648,7 @@ function desenhar(p) {
       if (K.validarFundo(u, p).length) return;
       for (const l of K.fundosTodos(u, p)) {
         const ln = el('line', { x1: sx(l.a[0]), y1: l.a[1], x2: sx(l.b[0]), y2: l.b[1], 'stroke-width': l.largura, 'stroke-linecap': 'round',
-          stroke: ativo ? '#2b6cb0' : '#6b7480', 'stroke-opacity': l.copia ? 0.45 : 0.9 }, g);
+          stroke: ativo ? '#2b6cb0' : '#6b7480', 'stroke-opacity': (l.copia ? 0.45 : 0.9) * (u.face === 'inferior' ? 0.55 : 1), ...(u.face === 'inferior' ? { 'stroke-dasharray': `${tr * 6} ${tr * 3}`, 'stroke-linecap': 'butt' } : {}) }, g);
         if (!ativo) ln.addEventListener('pointerdown', () => selecionar(i));
       }
       if (ativo) depois = () => cotasFundo(u, p, C);
@@ -1033,12 +1041,12 @@ function infoUsinagem(u, p) {
   if (u.tipo === 'muxarabi') return [['Quadrados', `${u.colunas} × ${u.linhas} de ${v(u.lado)}${u.angulo ? ' (losango)' : ''}`], ...(u.modo === 'bloco' ? [['Entre quadrados', v(u.espaco)]] : []), ['Profundidade', `vazado (${v(T + 0.1)})`], ['Fresa', `Ø ${v(u.fresa)}`], ...repete];
   if (u.tipo === 'fundo') {
     const n = K.passadasFundo(u, p).length, fr = K.fresaFundo(u.larg);
-    return [['Tipo', u.modo === 'rebaixo' ? 'rebaixo (encostado na borda)' : 'rasgo'], ['Largura', v(u.larg)], ...(u.modo === 'rebaixo' ? [] : [['Da borda até o rasgo', v(u.dist)]]),
+    return [['Face', FACES[u.face || 'frente']], ['Tipo', u.modo === 'rebaixo' ? 'rebaixo (encostado na borda)' : 'rasgo'], ['Largura', v(u.larg)], ...(u.modo === 'rebaixo' ? [] : [['Da borda até o rasgo', v(u.dist)]]),
       ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)], ...repete];
   }
   if (u.tipo === 'led') {
     const n = K.passadasFundo(u, p).length;
-    return [['Perfil', `${mm(u.larg)} de largura × ${mm(u.prof)} de fundo`], ['Profundidade', n > 1 ? passadas(u.prof) : v(u.prof)],
+    return [['Face', FACES[u.face || 'frente']], ['Perfil', `${mm(u.larg)} de largura × ${mm(u.prof)} de fundo`], ['Profundidade', n > 1 ? passadas(u.prof) : v(u.prof)],
       ['Fresa', `${K.fresaFundo(u.larg)} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)],
       ['Furo do fio', u.furo ? `Ø ${v(u.furoDiam)} passante, a ${v(u.furoDist)} das 2 pontas` : 'sem furo'], ...repete];
   }

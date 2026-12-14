@@ -219,7 +219,7 @@ test('rasgo de fundo de gaveta: 7 (1 passada) e 6,7 (2 passadas com fresa 6), pa
   assert.deepStrictEqual([ps[0].a, ps[0].b, ps[0].largura], [[13.5, 92], [496.5, 92], 7]); // rasgo de 88,5 a 95,5: 10 da borda
   const xml = K.gerarKdt(peca, [u]);
   // no arquivo: linha na borda do rasgo (88,5 = 10 da borda de baixo), Correction 1, como nos arquivos do Cortecloud
-  assert.match(xml, /<TypeNo>3<\/TypeNo>\s*<TypeName>Line<\/TypeName>\s*<BeginX>13.5<\/BeginX>\s*<BeginY>88.5<\/BeginY>\s*<EndX>496.5<\/EndX>\s*<EndY>88.5<\/EndY>\s*<Width>7<\/Width>\s*<Correction>1<\/Correction>\s*<Depth>8<\/Depth>/);
+  assert.match(xml, /<TypeNo>3<\/TypeNo>\s*<TypeName>Vertical Line<\/TypeName>\s*<BeginX>13.5<\/BeginX>\s*<BeginY>88.5<\/BeginY>\s*<EndX>496.5<\/EndX>\s*<EndY>88.5<\/EndY>\s*<Width>7<\/Width>\s*<Correction>1<\/Correction>\s*<Depth>8<\/Depth>/);
   ps = K.passadasFundo({ ...u, larg: 6.7, dist: 15 }, peca);
   assert.deepStrictEqual(ps.map(l => [l.a[1], l.largura]), [[87.5, 6], [86.8, 6]]);       // de 83,8 a 90,5: 15 da borda, 6,7 de largura
   ps = K.passadasFundo({ ...u, borda: 'direita' }, { L: 400, W: 300, T: 15 });
@@ -288,4 +288,14 @@ test('linha do rasgo pela borda (Correction 1) e rasgo para LED com furos do fio
   assert.ok(K.validarLed({ ...led, furoDist: 400 }, peca).length);
   assert.ok(K.validarLed({ ...led, dist: 290 }, peca).length);
   assert.deepStrictEqual(K.colisoes([led, { ...led, dist: 35 }], peca), [[0, 1]]);
+});
+
+test('rasgo na face de baixo (TypeNo 13) e nas 2 faces; colisão só se as profundidades somadas passam da espessura', () => {
+  const p = { L: 200, W: 150, T: 15 };
+  const a = { tipo: 'fundo', borda: 'cima', dist: 15, larg: 7, prof: 8, folga: 10 };
+  assert.deepStrictEqual(K.gerarKdt(p, [{ ...a, face: 'inferior' }]).match(/<TypeNo>[^<]+/g), ['<TypeNo>13']);
+  assert.deepStrictEqual(K.gerarKdt(p, [{ ...a, face: 'ambas' }]).match(/<TypeNo>[^<]+/g), ['<TypeNo>3', '<TypeNo>13']);
+  assert.deepStrictEqual(K.gerarKdt(p, [a]).match(/<TypeName>[^<]+/g), ['<TypeName>Vertical Line']);
+  assert.deepStrictEqual(K.colisoes([{ ...a, face: 'inferior', prof: 5 }, { ...a, prof: 5 }], p), []);
+  assert.deepStrictEqual(K.colisoes([{ ...a, face: 'inferior' }, a], p), [[0, 1]]);
 });

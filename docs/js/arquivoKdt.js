@@ -84,10 +84,12 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
   // Linha reta da fresa (TypeNo 3 "Line", como no arquivo do rasgo de gaveta exportado pela máquina).
   // correcao 1 (como nos arquivos do Cortecloud): a linha é a BORDA do rasgo, e o rasgo fica à esquerda de quem anda
   // de Begin para End (andando em +X, o rasgo vai para +Y). Assim a máquina mostra a medida da borda até o rasgo (regra do usuário).
-  function linha({ a, b, largura, prof, correcao = 0 }) {
+  // Face (arquivo feito na máquina, 14/12/2026): "Frente" = TypeNo 3 "Vertical Line"; "inferior" (face de baixo) = TypeNo 13
+  // "Back Vertical Line", com as mesmas coordenadas; "Frente e inferior" = os dois.
+  function linha({ a, b, largura, prof, correcao = 0, verso = false }) {
     return ` <CAD>
-  <TypeNo>3</TypeNo>
-  <TypeName>Line</TypeName>
+  <TypeNo>${verso ? 13 : 3}</TypeNo>
+  <TypeName>${verso ? 'Back Vertical Line' : 'Vertical Line'}</TypeName>
   <BeginX>${f(a[0])}</BeginX>
   <BeginY>${f(a[1])}</BeginY>
   <EndX>${f(b[0])}</EndX>
@@ -581,9 +583,9 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
       return { ...f, x: X(f.x), y: Y(f.y) };
     };
     const chave = (f) => JSON.stringify(f.t === 'cap' ? [f.t, [f.a, f.b].map(p => p.map(k2)).sort()] : f.t === 'ret' ? [f.t, f.x1, f.y1, f.x2, f.y2].map(n => typeof n === 'number' ? k2(n) : n) : [f.t, k2(f.x), k2(f.y), k2(f.r)]);
-    const vistos = new Set(), todas = [];
+    const vistos = new Set(), todas = [], face = u.face || 'frente';
     copias(u).forEach(([h, v], c) => {
-      for (const f of base) { const g = esp(f, h, v), k = chave(g); if (!vistos.has(k)) { vistos.add(k); todas.push({ ...g, c }); } }
+      for (const f of base) { const g = esp(f, h, v), k = chave(g); if (!vistos.has(k)) { vistos.add(k); todas.push({ face, T: peca.T, ...g, c }); } }
     });
     return todas;
   }
@@ -662,6 +664,9 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
     return pts;
   }
   function batem(f, g) {
+    // uma na face de cima e outra na de baixo: só batem se, somadas, as profundidades passam da espessura
+    const fa = f.topo ? 'ambas' : f.face || 'frente', fb = g.topo ? 'ambas' : g.face || 'frente';
+    if (fa !== fb && fa !== 'ambas' && fb !== 'ambas' && !(f.prof + g.prof > (f.T || g.T || Infinity))) return false;
     // furo de topo só bate com usinagem da face que desce até ele (ou outro furo de topo)
     if (f.topo !== g.topo) { const face = f.topo ? g : f, topo = f.topo ? f : g; if (!(face.prof > topo.zMin)) return false; }
     const A = caixa(f), B = caixa(g);
@@ -717,7 +722,8 @@ ${v('Point', p0)}${resto.map(p => v('Line', p)).join('')}  </Vertexes>
         // rasgo largo (mais de 1 passada) e rebaixo: todas as passadas no desbaste e depois todas no acabamento
         const ls = fundosTodos(u, peca);
         const prof = passadasFundo(u, peca).length > 1 || u.modo === 'rebaixo' ? profundidades(u) : [u.prof];
-        for (const p of prof) for (const l of ls) cads.push(linha({ ...linhaBorda(l), prof: p }));
+        const faces = u.face === 'inferior' ? [true] : u.face === 'ambas' ? [false, true] : [false];
+        for (const verso of faces) for (const p of prof) for (const l of ls) cads.push(linha({ ...linhaBorda(l), prof: p, verso }));
         if (u.tipo === 'led') for (const h of ledFurosTodos(u, peca)) cads.push(furo(h));
       } else if (u.tipo === 'recorte') {
         for (const q of recortesTodos(u, peca))
