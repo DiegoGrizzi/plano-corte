@@ -961,6 +961,36 @@ $('desenho').addEventListener('dblclick', (ev) => {
   editarMedidas(Number(g.dataset.i), dob ? Number(dob.dataset.dob) : null);
 });
 
+// Medidas de cada usinagem (só leitura): diâmetro, profundidade, tamanho... As posições que dá para mudar viram campos.
+function infoUsinagem(u, p) {
+  const v = (n) => `${mm(n)} mm`, T = p.T;
+  const passadas = (prof) => Number(u.acab) > 0 && prof - u.acab > 0.01 ? `${v(prof)} (desbaste a ${mm(prof - u.acab)} + acabamento)` : v(prof);
+  const op = [u.opostoH && 'lado oposto horizontal', u.opostoV && 'lado oposto vertical'].filter(Boolean);
+  const repete = op.length && u.tipo !== 'minifix' ? [['Repete no', op.join(' e ')]] : [];
+  if (u.tipo === 'furos') return [['Diâmetro', v(u.diam)], ['Profundidade', v(u.prof)], ['Quantidade', String(u.qtd)], ...(u.qtd > 1 ? [['Entre furos', `${v(u.espaco)} (centro a centro)`]] : []), ...repete];
+  if (u.tipo === 'topo') return [['Diâmetro', v(u.diam)], ['Profundidade', v(u.prof)], ['Altura', `${v(T / 2)} (meio da espessura)`], ['Quantidade', String(u.qtd)], ...(u.qtd > 1 ? [['Entre furos', v(u.espaco)]] : []), ...repete];
+  if (u.tipo === 'dobradica') return [['Caneco', `Ø ${v(u.diam)}`], ['Profundidade do caneco', v(u.prof)], ['Da borda ao centro do caneco', v(u.recuo)],
+    ...(u.fixacao ? [['2 furos ao lado', `Ø ${v(u.fixDiam)}, ${v(u.fixProf)} de fundo`], ['Entre os 2 furos', v(u.fixEntre)], ['Da borda aos 2 furos', v(u.recuo + u.fixRecuo)]] : []), ...repete];
+  if (u.tipo === 'puxador') return [['Furo', `Ø ${v(u.diam)}`], ['Profundidade', u.passante ? `passante (${v(T + 0.1)})` : v(u.prof)], ['Entre furos', u.entre > 0 ? v(u.entre) : '1 furo só'], ...repete];
+  if (u.tipo === 'recorte') return [['Tamanho', `${mm(u.comp)} × ${v(u.larg)}`], ['Tipo', u.vazado ? 'vazado (atravessa)' : 'rebaixo'], ['Profundidade', u.vazado ? v(T + 0.1) : v(u.prof)], ['Fresa', `Ø ${v(u.fresa)}`], ...repete];
+  if (u.tipo === 'muxarabi') return [['Quadrados', `${u.colunas} × ${u.linhas} de ${v(u.lado)}${u.angulo ? ' (losango)' : ''}`], ...(u.modo === 'bloco' ? [['Entre quadrados', v(u.espaco)]] : []), ['Profundidade', `vazado (${v(T + 0.1)})`], ['Fresa', `Ø ${v(u.fresa)}`], ...repete];
+  if (u.tipo === 'fundo') {
+    const n = K.passadasFundo(u, p).length, fr = K.fresaFundo(u.larg);
+    return [['Tipo', u.modo === 'rebaixo' ? 'rebaixo (encostado na borda)' : 'rasgo'], ['Largura', v(u.larg)], ...(u.modo === 'rebaixo' ? [] : [['Da borda até o rasgo', v(u.dist)]]),
+      ['Profundidade', n > 1 || u.modo === 'rebaixo' ? passadas(u.prof) : v(u.prof)], ['Fresa', `${fr} (${n} passada${n === 1 ? '' : 's'})`], ['Das pontas da peça', v(u.folga)], ...repete];
+  }
+  if (u.tipo === 'minifix') {
+    const pos = K.validarMinifix(u, p).length ? [] : [['Centro dos minifix', `${K.posicoesMinifix(u, p).map(mm).join(' e ')} mm, ${deOnde(u)}`]];
+    return u.lado === 'parafuso'
+      ? [['Furo do parafuso', `Ø ${v(u.parDiam)}`], ['Profundidade', v(u.parProf)], ['Da ponta ao centro', `${v(u.espOutra / 2)} (metade de ${mm(u.espOutra)})`], ...pos]
+      : [['Tambor', `Ø ${v(u.tamDiam)}`], ['Profundidade do tambor', v(u.tamProf)], ['Da ponta ao centro do tambor', v(u.tamRecuo)],
+        ['Furo de topo', `Ø ${v(u.pinoDiam)}, ${v(u.pinoProf)} de fundo, no meio da espessura (${v(T / 2)})`], ...pos];
+  }
+  // cava 45°
+  return [['Fresa', `${K.FRESA_CAVA45.nome} (Ø ${mm(K.FRESA_CAVA45.diametro)})`], ['Profundidade', passadas(u.prof)], ['Da borda ao centro da fresa', v(u.dist)],
+    ['Entra e sai fora da peça', v(u.sobra)], ...(u.forma === 'inteira' ? [['Comprimento', `ponta a ponta (${v(compBorda(u, p))})`]] : [['Comprimento', v(u.comp)]]), ...repete];
+}
+
 function editarMedidas(i, j) {
   const u = usinagens[i], p = peca();
   if (!u || !pecaOk(p)) return;
@@ -994,8 +1024,20 @@ function editarMedidas(i, j) {
     const g = K.gradeMuxarabi(u, p);
     c = { titulo: 'Bloco de muxarabi', pares: bordasXY(g.sobraX[0], g.sobraY[0], g.sobraX[0] + g.sobraX[1], g.sobraY[0] + g.sobraY[1]),
       aplicar: ([dir, cima]) => { u.dx += dir - g.sobraX[0]; u.dy += cima - g.sobraY[0]; } };
+  } else if (u.tipo === 'cava45' && u.forma === 'trecho') {
+    const len = compBorda(u, p), [nA, nB] = horiz(u) ? ['direito', 'esquerdo'] : ['de cima', 'de baixo'];
+    c = { titulo: `Cava 45° · borda ${BORDAS[u.borda].toLowerCase()}`, pares: [{ a: `Do canto ${nA} até a cava`, b: `Do canto ${nB} até a cava`, valor: u.inicio, total: len - u.comp }],
+      aplicar: ([t]) => { u.inicio = t; } };
+  } else if (u.tipo === 'cava45' && u.forma === 'canto') {
+    const len = compBorda(u, p), nome = nomeCanto(u, u.canto).toLowerCase();
+    c = { titulo: `Cava 45° · borda ${BORDAS[u.borda].toLowerCase()}, do canto ${nome}`, pares: [{ a: 'Comprimento da cava', b: 'Sobra até o outro canto', valor: u.comp, total: len }],
+      aplicar: ([t]) => { u.comp = t; } };
+  } else {
+    // sem posição para digitar: só as informações
+    c = { titulo: descrever(u) };
   }
-  if (c) abrirModal(c, () => { desenharEditor(); atualizar(); });
+  c.info = infoUsinagem(u, p);
+  abrirModal(c, () => { desenharEditor(); atualizar(); });
 }
 
 function abrirModal(c, depois) {
@@ -1003,6 +1045,11 @@ function abrirModal(c, depois) {
   const fm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
   const pares = c.pares || [], simples = c.simples || [];
   $('modalTitulo').textContent = c.titulo;
+  const info = c.info || [], soVer = !pares.length && !simples.length;
+  $('modalInfo').innerHTML = info.length ? `<table class="modal-info">${info.map(([r, t]) => `<tr><th>${esc(r)}</th><td>${esc(t)}</td></tr>`).join('')}</table>` : '';
+  $('modalDica').classList.toggle('oculto', !pares.length);
+  $('modalAplicar').classList.toggle('oculto', soVer);
+  $('modalCancelar').textContent = soVer ? 'Fechar' : 'Cancelar';
   $('modalCampos').innerHTML = pares.map((q, k) => `<div class="duas">${campo('mA' + k, q.a, fm(q.valor))}${campo('mB' + k, q.b, fm(q.total - q.valor))}</div>`).join('')
     + simples.map((q, k) => campo('mS' + k, q.rot, fm(q.valor), q.dica || '')).join('');
   pares.forEach((q, k) => { // digitou um lado: o outro lado se ajusta

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usinagem · Flexdrill</title>
-  <link rel="stylesheet" href="estilo.css?v=202612141614">
+  <link rel="stylesheet" href="estilo.css?v=202612141653">
   <style>
     .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
     .lado-esq { display: flex; flex-direction: column; gap: 16px; }
@@ -43,6 +43,10 @@
     .modal h3 { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
     .modal-botoes { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 8px; }
     .modal-botoes #modalExtra { margin-right: auto; }
+    .modal-info { width: 100%; border-collapse: collapse; margin: -4px 0 14px; font-size: 14px; }
+    .modal-info th { text-align: left; font-weight: 500; color: var(--texto2); padding: 4px 10px 4px 0; vertical-align: top; width: 46%; }
+    .modal-info td { padding: 4px 0; font-weight: 600; }
+    .modal-info tr + tr { border-top: 1px solid var(--borda, #e4e2dc); }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
     #vCodigo { font-size: 24px; letter-spacing: 6px; text-align: center; }
     .maquina { font-size: 14px; color: var(--texto2); display: flex; gap: 6px; align-items: center; }
@@ -121,7 +125,7 @@
         <div class="vazio" id="vazio">Informe comprimento e largura da peça e escolha a espessura para começar.</div>
         <div id="area" class="oculto">
           <div class="desenho-wrap" id="desenho"></div>
-          <p class="dica" style="margin:8px 0 0">Como no WS_Drill: origem no canto de cima à direita. Arraste com o mouse para mudar o lugar, ou <b>clique 2 vezes</b> num furo, dobradiça ou bloco para digitar a medida.</p>
+          <p class="dica" style="margin:8px 0 0">Como no WS_Drill: origem no canto de cima à direita. Arraste com o mouse para mudar o lugar, ou <b>clique 2 vezes</b> numa usinagem para ver as medidas (diâmetro, profundidade) e digitar a posição.</p>
           <div class="acoes">
             <span class="dica" id="resumo"></span>
             <button type="button" class="primario" id="btnBaixar">
@@ -135,24 +139,25 @@
     </div>
   </main>
 
-  <!-- Duplo clique numa usinagem do desenho: o operador digita a medida até as bordas -->
+  <!-- Duplo clique numa usinagem do desenho: mostra as medidas e, quando dá, o operador digita a posição até as bordas -->
   <dialog id="modal" class="modal">
     <form id="modalForm" novalidate>
       <h3 id="modalTitulo"></h3>
+      <div id="modalInfo"></div>
       <div id="modalCampos"></div>
-      <p class="dica" style="margin:0 0 10px">Digite um lado ou o outro: o outro se ajusta sozinho.</p>
+      <p class="dica" id="modalDica" style="margin:0 0 10px">Digite um lado ou o outro: o outro se ajusta sozinho.</p>
       <div class="erro" id="modalErro"></div>
       <div class="modal-botoes">
         <span id="modalExtra"></span>
         <button type="button" id="modalCancelar">Cancelar</button>
-        <button class="primario">Aplicar</button>
+        <button class="primario" id="modalAplicar">Aplicar</button>
       </div>
     </form>
   </dialog>
   <script src="vendor/supabase.js"></script>
-  <script src="js/util.js?v=202612141614"></script>
-  <script src="js/banco.js?v=202612141614"></script>
-  <script src="js/arquivoKdt.js?v=202612141614"></script>
-  <script src="usinagem.js?v=202612141614"></script>
+  <script src="js/util.js?v=202612141653"></script>
+  <script src="js/banco.js?v=202612141653"></script>
+  <script src="js/arquivoKdt.js?v=202612141653"></script>
+  <script src="usinagem.js?v=202612141653"></script>
 </body>
 </html>
