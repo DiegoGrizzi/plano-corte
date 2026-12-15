@@ -259,8 +259,15 @@ function tudo(reEditor = true) {
   if (iniciado) desenhar3d();
 }
 
-async function abrir() {
-  if (!iniciado) {
+// abrir a aba de novo enquanto ainda carrega não pode montar um segundo 3D (o primeiro ficava congelado na tela)
+let preparando = null;
+function abrir() {
+  if (!preparando) preparando = preparar();
+  else if (iniciado) ajustarTamanho();
+  return preparando;
+}
+async function preparar() {
+  {
     try { const l = await window.Banco?.espessurasUsinagem?.(); if (Array.isArray(l) && l.length) espLista = l.map(e => Number(e.espessura ?? e)).filter(n => n > 0).sort((a, b) => a - b); } catch { /* fica a lista padrão */ }
     $('ambAdd').innerHTML = Object.entries(TIPOS).map(([k, t]) => `<button data-tipo="${k}">+ ${t.nome}</button>`).join('');
     $('ambAdd').querySelectorAll('button').forEach(b => b.onclick = () => { ambiente.push(novoModulo(b.dataset.tipo)); sel = ambiente.length - 1; tudo(); enquadrar(); });
@@ -270,7 +277,7 @@ async function abrir() {
     iniciar3d();
     tudo();
     enquadrar();
-  } else ajustarTamanho();
+  }
 }
 
 window.Ambiente3D = { abrir, pecasModulo, medidas };
