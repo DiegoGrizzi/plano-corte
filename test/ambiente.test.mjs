@@ -83,7 +83,7 @@ test('erro no vão: avisa, marca o vão e ainda desenha as frentes', () => {
   const m = M.novoModulo('balcaoGav');
   m.vao.gav = 8;
   const r = M.montar(m);
-  assert.ok(r.avisos.some(a => /mínimo do padrão é 45/.test(a)));
+  assert.ok(r.avisos.some(a => /mínimo do padrão para corrediça telescópica é 45/.test(a)));
   assert.deepStrictEqual(r.erros, [m.vao.id]);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Frente de gaveta').length, 8);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral' && !p.so3d).length, 0);   // fora da lista
@@ -103,4 +103,23 @@ test('gaveta baixa: frentes 111 e 94,2 cabem com corrediça de 45', () => {
   const r = M.montar(m);
   assert.deepStrictEqual(r.erros, []);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral' && !p.so3d).length, 4);
+});
+
+test('corrediça oculta pelo manual Blum: 14 embaixo, 7 em cima, fundo a 13, mínimo 68', () => {
+  const pad = { gCorr: 'oculta', gFundoDist: 13, gTraseira: 'sobre' };
+  const m = M.novoModulo('balcaoGav');
+  m.vao.gav = 1;   // uma gaveta só: a caixa encosta no limite de cima (espaço − 21)
+  m.vao.frente = 'gavetas';
+  const { pecas, erros } = M.montar(m, { ...pad, gFolgaAlt: 0 });
+  assert.deepStrictEqual(erros, []);
+  const lat = pecas.find(p => p.nome === 'Gaveta · lateral'), fundo = pecas.find(p => p.nome === 'Gaveta · fundo');
+  const vaoY0 = 100 + 15, vaoY1 = 720 - 15;
+  assert.strictEqual(lat.y0, vaoY0 + 14);
+  assert.strictEqual(lat.y1, vaoY1 - 7);
+  assert.strictEqual(fundo.y0 - lat.y0, 13);
+  const cf = pecas.find(p => p.nome === 'Gaveta · contra fundo');
+  assert.strictEqual(cf.y0, fundo.y1);   // contra fundo apoiado no fundo
+  // gaveta baixa demais para oculta: 7 frentes de ~86 dão caixa de ~46 (< 68)
+  m.vao.gav = 7;
+  assert.ok(M.montar(m, pad).avisos.some(a => /mínimo do padrão para corrediça oculta é 68/.test(a)));
 });

@@ -21,14 +21,17 @@ export const PADRAO = {
   gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira',
   gFundo: 'rasgo', gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40,
   gMinCaixa: 45,             // caixa mais baixa que isso não segura a corrediça (telescópica comum tem 45 de altura)
+  gMinCaixaOc: 68,           // oculta: menor lateral de madeira prática (fundo a 13 + fundo + gancho de trás); Blum usa 68 na gaveta mais baixa
 };
 export const NOMES_PADRAO = {
   montagem: { laterais: 'Laterais por fora', base: 'Base e tampo por fora' },
   fundo: { encaixado: 'Encaixado no rasgo', sobreposto: 'Pregado atrás', sem: 'Sem fundo' },
 };
-// Corrediça oculta (Blum Tandem / Salice Futura): largura interna da gaveta = vão − 42 (laterais de 13 a 16 mm)
-// ou vão − 49 (16 a 19 mm); caixa 10 mm mais curta que a corrediça; fundo pelo menos 13 mm acima da borda de baixo.
-export const OCULTA = { menos16: 42, menos19: 49, encurta: 10, fundoMin: 13 };
+// Corrediça oculta, pelo manual da Blum TANDEM (563H, confere com Salice Unica): largura interna da gaveta = vão − 42
+// (laterais até 16 mm; 16 a 19 mm: linha TANDEM 19, vão − 49); caixa 10 mm mais curta que a corrediça; fundo da
+// gaveta 13 mm acima da borda de baixo da lateral (recuo); a gaveta fica 14 acima do apoio da corrediça e precisa de
+// 7 livres em cima (altura máx. da caixa = espaço − 21); contra fundo apoiado no fundo (ou rasgo 35 × 13 nos cantos).
+export const OCULTA = { menos16: 42, menos19: 49, encurta: 10, fundoMin: 13, folgaBaixo: 14, folgaCima: 7 };
 const G = { folgaFundoCaixa: 10, corrMin: 250, corrMax: 650, folgaBaixo: 5 };
 export const LIMITES = { vaoMin: 50 };
 
@@ -221,15 +224,22 @@ function gavetas(v, rect, capa, ctx, cam) {
   const fl = folgaLado(q), largCx = rect.x1 - rect.x0 - 2 * fl;
   const erro = (t) => { avisar(t, v.id); return true; };
   if (Math.abs(soma - total) > 0.5) { erro(`Gavetas do ${nome}: as frentes somam ${fmt(soma)}; precisam somar ${fmt(total)} (deixe alguma em branco).`); return; }
-  let semCaixa = false;
-  if (corr < G.corrMin) semCaixa = erro(`Gavetas do ${nome}: profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
-  else if (hs.some(h => h - q.gFolgaAlt < q.gMinCaixa)) {
-    const h = Math.min(...hs);
-    semCaixa = erro(`Gavetas do ${nome}: a frente de ${fmt(h)} dá caixa de ${fmt(h - q.gFolgaAlt)}; o mínimo do padrão é ${fmt(q.gMinCaixa)} (altura da corrediça).`);
+  // altura real de cada caixa: frente − folga, limitada ao espaço (oculta: 14 embaixo e 7 em cima, manual Blum)
+  const oc = q.gCorr === 'oculta';
+  const fb = oc ? OCULTA.folgaBaixo : G.folgaBaixo, fc = oc ? OCULTA.folgaCima : G.folgaBaixo, minCx = oc ? q.gMinCaixaOc : q.gMinCaixa;
+  const caixas = [];
+  for (let k = 0, topo = capa.y1 - f / 2; k < n; k++) {
+    const fy1 = topo, fy0 = topo - hs[k]; topo = fy0 - f;
+    const cy0 = Math.max(fy0, rect.y0) + fb, cy1 = Math.min(Math.min(fy1, rect.y1) - fc, cy0 + hs[k] - q.gFolgaAlt);
+    caixas.push({ fy0, fy1, cy0, cy1 });
   }
+  let semCaixa = false;
+  const menor = Math.min(...caixas.map(c => c.cy1 - c.cy0));
+  if (corr < G.corrMin) semCaixa = erro(`Gavetas do ${nome}: profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
+  else if (menor < minCx) semCaixa = erro(`Gavetas do ${nome}: a caixa mais baixa fica com ${fmt(menor)}; o mínimo do padrão para corrediça ${oc ? 'oculta' : 'telescópica'} é ${fmt(minCx)}.`);
   else if (largCx < 2 * g + 50) semCaixa = erro(`Gavetas do ${nome}: vão estreito demais.`);
-  else if (q.gCorr === 'oculta' && g > 19) semCaixa = erro('Corrediça oculta aceita lateral de gaveta de até 19 mm (padrão da fábrica).');
-  else if (q.gCorr === 'oculta' && (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin)) semCaixa = erro(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`);
+  else if (oc && g > 19) semCaixa = erro('Corrediça oculta aceita lateral de gaveta de até 19 mm (padrão da fábrica).');
+  else if (oc && (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin)) semCaixa = erro(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`);
   else if (q.gFundo !== 'pregado' && fe > 18) semCaixa = erro('Fundo de gaveta grosso em rasgo/rebaixo: use fundo pregado (padrão da fábrica).');
 
   // com erro a caixa ainda aparece no 3D (só para visualizar: so3d = fora da lista de peças)
@@ -237,13 +247,9 @@ function gavetas(v, rect, capa, ctx, cam) {
   const profCx = Math.max(100, corr - (q.gCorr === 'oculta' ? OCULTA.encurta : 0));
   const x0 = rect.x0 + fl, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
   const r = q.fundoProf - 1;
-  let topo = capa.y1 - f / 2;
   for (let k = 0; k < n; k++) {
-    const fy1 = topo, fy0 = topo - hs[k];
-    topo = fy0 - f;
+    const { fy0, fy1 } = caixas[k], cy0 = caixas[k].cy0, cy1 = Math.max(cy0 + 30, caixas[k].cy1);
     add('Frente de gaveta', 'porta', capa.x0 + f / 2, capa.x1 - f / 2, fy0, fy1, P, P + m.esp, '4 lados', v.id);
-    const v0 = Math.max(fy0, rect.y0) + G.folgaBaixo, v1 = Math.min(fy1, rect.y1) - G.folgaBaixo;
-    const cy0 = v0, cy1 = Math.max(cy0 + 30, Math.min(v1, cy0 + hs[k] - q.gFolgaAlt));
     let py0 = cy0, fy = null, fz0 = z0 + g - r;
     if (q.gFundo === 'pregado') { addC('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', v.id, fe); py0 = cy0 + fe; }
     else {

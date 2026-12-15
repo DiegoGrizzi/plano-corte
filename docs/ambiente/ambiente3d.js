@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151622';
+import * as M from './modelo.js?v=202612151627';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -243,18 +243,19 @@ function desenharPadrao() {
       ${campo('Contra fundo', sel_(P, 'gTraseira', { inteira: 'Altura toda', sobre: 'Apoiado no fundo' }, q.gTraseira))}
       ${campo('Fundo', sel_(P, 'gFundo', { rasgo: 'Em rasgo', rebaixo: 'Em rebaixo', pregado: 'Pregado embaixo' }, q.gFundo))}
       ${campo('Espessura do fundo', sel_(P, 'gFundoEsp', espF, q.gFundoEsp))}
-      ${q.gFundo === 'rasgo' ? campo('Rasgo: da borda de baixo', sel_(P, 'gFundoDist', { 10: '10 mm', 15: '15 mm' }, q.gFundoDist)) : ''}
+      ${q.gFundo === 'rasgo' ? campo('Rasgo: da borda de baixo', sel_(P, 'gFundoDist', q.gCorr === 'oculta' ? { 13: '13 mm (Blum)', 15: '15 mm' } : { 10: '10 mm', 13: '13 mm', 15: '15 mm' }, q.gFundoDist)) : ''}
       ${campo('Caixa mais baixa que a frente', inp(P, 'gFolgaAlt', q.gFolgaAlt))}
-      ${campo('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
+      ${q.gCorr === 'oculta' ? campo('Altura mínima da caixa', inp(P, 'gMinCaixaOc', q.gMinCaixaOc)) : campo('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
     </div>
-    ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta: largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}, caixa ${M.OCULTA.encurta} mm mais curta que a corrediça, fundo a pelo menos ${M.OCULTA.fundoMin} mm da borda de baixo.</p>` : ''}
+    ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
   const textos = ['montagem', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
     padrao[k] = v;
-    if (k === 'gCorr' && v === 'oculta') { padrao.gFundo = 'rasgo'; if (!((padrao.gFundoDist ?? M.PADRAO.gFundoDist) >= M.OCULTA.fundoMin)) padrao.gFundoDist = 15; }
+    // oculta: já deixa o recomendado pela Blum (fundo em rasgo a 13, contra fundo apoiado no fundo)
+    if (k === 'gCorr' && v === 'oculta') Object.assign(padrao, { gFundo: 'rasgo', gFundoDist: M.OCULTA.fundoMin, gTraseira: 'sobre' });
     if (el.tagName === 'SELECT') desenharPadrao();
     tudo();
   }));
