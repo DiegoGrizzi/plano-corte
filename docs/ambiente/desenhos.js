@@ -229,7 +229,6 @@ const frente1 = () => portaF(9, 5, 42, 34);
 Object.assign(DESENHOS, {
   'abertura:nenhum': svg(frente1(), 'de frente'),
   'abertura:cava': svg(frente1() + `<path d="M15 5 h30 v4 a3 3 0 0 1 -3 3 h-24 a3 3 0 0 1 -3 -3 z" fill="#fff" stroke="${AZL}"/>`, 'de frente'),
-  'abertura:perfil': svg(frente1() + r(9, 3, 42, 4, true), 'de frente'),
   'abertura:travessa': svg(frente1() + r(9, 7, 42, 3, true) + r(9, 5, 2, 5, true) + r(49, 5, 2, 5, true), 'de frente'),
   'abertura:passante': svg(r(9, 5, 42, 28, false, CLARO) + portaF(9, 5, 42, 38) + `<line x1="4" y1="33" x2="56" y2="33" stroke="${AZL}" stroke-dasharray="2 2"/>` + seta(54, 33, 54, 43), 'aéreo de frente'),
   'puxBorda:auto': svg(portaF(6, 4, 22, 16) + r(6, 4, 22, 2.5, true) + portaF(32, 24, 22, 16) + r(32, 37.5, 22, 2.5, true) + `<text x="17" y="30" font-size="6" fill="${AZL}" text-anchor="middle">balcão</text><text x="43" y="20" font-size="6" fill="${AZL}" text-anchor="middle">aéreo</text>`, ''),

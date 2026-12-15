@@ -379,10 +379,10 @@ test('pega das frentes: sem puxador não é pulsador; cava, perfil, travessa e p
   let f = M.ferragens(m);
   assert.ok(!f.some(t => /pulsador|puxador|push/.test(t)));
   assert.ok(f.some(t => /com amortecedor/.test(t)));
-  m.over = { abertura: 'perfil' };
+  m.over = { abertura: 'perfil' };   // nome antigo vira perfil gola
   f = M.ferragens(m);
-  assert.ok(f.some(t => /^perfil puxador de alumínio: 3 peças/.test(t)));
-  assert.ok(M.montar(m).pecas.filter(p => p.cls === 'porta').every(p => /perfil puxador na borda de cima/.test(p.obs)));
+  assert.ok(f.some(t => /^perfil gola 30 mm: 3 peças/.test(t)));
+  assert.ok(M.montar(m).pecas.filter(p => p.cls === 'porta').every(p => /perfil gola 30 mm encaixado na borda de cima/.test(p.obs)));
   // vão com pega própria: gaveta com cava, portas com travessa
   m.over = {};
   m.vao.filhos[0].abertura = 'cava'; m.vao.filhos[1].abertura = 'travessa';

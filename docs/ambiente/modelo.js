@@ -72,7 +72,7 @@ export const NOMES_PADRAO = {
   fixCaixa: { minifix: 'Minifix + cavilha', parafuso: 'Parafuso', parafusoCav: 'Parafuso + cavilha', cavilha: 'Só cavilha', vb: 'VB', sem: 'Sem furação' },
   lateral: { simples: 'Simples', duplada: 'Duplada (2 chapas)' },
   abertura: { puxador: 'Puxador', nenhum: 'Sem puxador', pulsador: 'Fecho toque (pulsador)', cava: 'Cava usinada',
-    perfil: 'Perfil na frente', travessa: 'Puxador travessa (L em MDF)', gola: 'Perfil gola 30 mm', passante: 'Porta passante' },
+    travessa: 'Puxador travessa (L em MDF)', gola: 'Perfil gola 30 mm', passante: 'Porta passante' },
   puxBorda: { auto: 'Automática', cima: 'Em cima', baixo: 'Embaixo', lado: 'No lado' },
   dobAmort: { sim: 'Com amortecedor', nao: 'Sem amortecedor' },
   fixPrat: { pino: 'Pino metálico', cantoneira: 'Cantoneira 2 furos (16 × 16)', vb: 'VB', cadeirinha: 'Suporte em L', parafuso: 'Parafuso' },
@@ -91,6 +91,7 @@ const conv = (o) => o && o.montagem && o.base === undefined
 export const cfg = (m, padrao = {}) => {
   const q = { ...PADRAO, ...conv(padrao), ...conv(m.over || {}) };
   if (q.fixPrat === 'queijinho') q.fixPrat = 'cantoneira';   // nome antigo
+  if (q.abertura === 'perfil') q.abertura = 'gola';          // 'perfil na frente' virou o perfil gola
   return q;
 };
 export function migrarMontagem(o) {
@@ -406,7 +407,7 @@ function vao(v, rect, capa, ctx, cam) {
   const ef = ctx.ef, x0c = capa.x0 + f / 2, x1c = capa.x1 - f / 2;
   let y0c = capa.y0 + f / 2, y1c = capa.y1 - f / 2;
   const c0 = ctx.capa0, dentro = (a, b) => Math.abs(a - b) > 0.01;   // borda que não é a de fora do móvel = meia divisória
-  const aber = v.abertura || q.abertura, borda = bordaPega(q, ctx.m);
+  const aber = pegaVao(v) || q.abertura, borda = bordaPega(q, ctx.m);
   // porta passante: a frente que encosta na borda de fora do móvel passa dela (aéreo embaixo, balcão em cima)
   if (aber === 'passante' && ['porta', '2portas', 'basculante', 'correr'].includes(v.frente)) {
     if (borda === 'baixo' && !dentro(capa.y0, c0.y0)) y0c -= q.passante;
@@ -485,6 +486,7 @@ function forcaTabela(alt, peso) {
   const lin = (r) => F[r][j] + (F[r][j + 1] - F[r][j]) * tj;
   return lin(i) + (lin(i + 1) - lin(i)) * ti;
 }
+const pegaVao = (v) => v.abertura === 'perfil' ? 'gola' : v.abertura;   // nome antigo
 // borda onde fica a pega: automática = balcão/gaveta em cima, aéreo (fora do chão) embaixo
 export function bordaPega(q, m, gaveta = false) {
   if (q.puxBorda !== 'auto') return q.puxBorda;
@@ -497,7 +499,7 @@ function marcarPega(p, aber, borda, q) {
   if (aber === 'passante' && p.nome === 'Frente de gaveta') { p.aber = 'nenhum'; return p; }   // gaveta não passa
   const comp = Math.round(borda === 'lado' ? p.y1 - p.y0 : p.x1 - p.x0);
   p.compPega = comp;
-  const t = { cava: `cava usinada na borda ${NOME_BORDA[borda]}`, perfil: `perfil puxador na borda ${NOME_BORDA[borda]} (${comp} mm)`,
+  const t = { cava: `cava usinada na borda ${NOME_BORDA[borda]}`,
     travessa: `puxador travessa (L em MDF) na borda ${NOME_BORDA[borda]}: frente ${fmt(q.travVao)} mais curta`,
     gola: `perfil gola ${fmt(q.golaAlt)} mm encaixado na borda ${NOME_BORDA[borda]}: chapa ${fmt(q.golaAlt)} mais curta`, passante: `porta passante: passa ${fmt(q.passante)} da caixa ${borda === 'cima' ? 'em cima' : 'embaixo'}` }[aber];
   if (t) p.obs = p.obs ? `${p.obs}; ${t}` : t;
@@ -605,7 +607,7 @@ function gavetas(v, rect, capa, ctx, cam) {
   const oc = q.gCorr === 'oculta';
   const fb = oc ? OCULTA.folgaBaixo : G.folgaBaixo, fc = oc ? OCULTA.folgaCima : G.folgaBaixo, minCx = oc ? q.gMinCaixaOc : q.gMinCaixa;
   const caixas = [];
-  const gAber = v.abertura || q.abertura, gBorda = bordaPega(q, ctx.m, true);
+  const gAber = pegaVao(v) || q.abertura, gBorda = bordaPega(q, ctx.m, true);
   const canal = gAber === 'travessa' ? q.travVao + ctx.ei : 0;   // a gola fica na própria frente
   const cCima = gBorda === 'cima' ? canal : 0, cBaixo = gBorda === 'baixo' ? canal : 0;
   for (let k = 0, topo = capa.y1 - f / 2; k < n; k++) {
@@ -740,10 +742,6 @@ export function ferragens(m, padrao = {}) {
   if (concha) out.push(`${concha} puxador${concha > 1 ? 'es' : ''} concha (porta de correr)`);
   const golas = pecas.filter(p => p.gola);
   if (golas.length) out.push(`perfil gola ${fmt(q.golaAlt)} mm: ${golas.length} peça${golas.length > 1 ? 's' : ''}, ${fmt(golas.reduce((s, p) => s + p.gola, 0) / 1000)} m (${golas.map(p => p.gola).join(' + ')} mm)`);
-  for (const [tipo, nome] of [['perfil', 'perfil puxador de alumínio']]) {
-    const ps = so.filter(p => p.aber === tipo && p.compPega);
-    if (ps.length) out.push(`${nome}: ${ps.length} peça${ps.length > 1 ? 's' : ''}, ${fmt(ps.reduce((s, p) => s + p.compPega, 0) / 1000)} m (${ps.map(p => p.compPega).join(' + ')} mm)`);
-  }
   // internos (cabideiro, sapateira, aramado)
   const ferr = {};
   for (const p of pecas) if (p.ferr) ferr[p.ferr] = (ferr[p.ferr] || 0) + 1;
