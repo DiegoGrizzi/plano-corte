@@ -50,7 +50,7 @@ wooddesigner.org (Polyboard), ajuda do Mozaik.
 - **Depois — Produção**: salvar no banco, plano de corte, .CUT, XML Flexdrill, etiquetas, orçamento.
 
 ## Já decidido (validado com a fábrica)
-- Rodapé: sempre quadro fechado nos 4 lados, por dentro das laterais (por fora só com tamponamento), reforço a cada 600 (mín. 1).
+- Rodapé: sempre quadro fechado nos 4 lados, por dentro das laterais (por fora só com tamponamento), reforço só quando o vão interno passa de 600 (um a cada 600).
 - Gaveta: laterais por fora, contra frente e contra fundo por dentro, frente sobreposta (folga 2); telescópica 12,5 por lado;
   oculta pela regra Blum/Salice (vão − 42 / − 49, caixa − 10, fundo ≥ 13 da borda); corrediças 250–650 de 50 em 50.
 - Pendente: fundo reforçado (15 mm, parafusado/rebaixo).
