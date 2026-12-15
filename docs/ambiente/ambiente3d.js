@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151819';
-import { DESENHOS } from './desenhos.js?v=202612151819';
+import * as M from './modelo.js?v=202612151834';
+import { DESENHOS } from './desenhos.js?v=202612151834';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -290,7 +290,6 @@ function desenharPadrao() {
       Vai sempre o menor número de pistões (1 quando um basta) e a menor força que segura.</p>
     <div class="amb-campos">
       ${cartoes('Ângulo de abertura (padrão)', P, 'pistaoAng', { 75: '75°', 90: '90°', 110: '110°' }, q.pistaoAng)}
-      ${cartoes('Conta da força', P, 'pistaoConta', { tabela: 'Tabela do fabricante', fisica: 'Cálculo pelo peso' }, q.pistaoConta)}
     </div>
     ${tabelaPistao()}
     <div class="amb-campos">
@@ -347,7 +346,7 @@ function desenharPadrao() {
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['pistoes', 'pistaoConta', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -370,7 +369,7 @@ function tabelaPistao() {
     <p class="dica">H: do topo da porta fechada até o furo na lateral. A: da frente da lateral até o furo. L: da borda de cima da porta até o suporte nela. O pistão fica a ${T.lado} da face da lateral.</p>
     <table class="tabela-mini"><tr><th>Altura \ kg</th>${T.pesos.map(p => `<th>${p}</th>`).join('')}</tr>
     ${T.alturas.map((a, i) => `<tr><th>${a}</th>${T.forca[i].map(f => `<td>${f} N</td>`).join('')}</tr>`).join('')}</table>
-    <p class="dica">Entre as linhas a força é interpolada; acima de 600 de altura ou 6 kg vale o cálculo pelo peso (momento ÷ L).</p></details>`;
+    <p class="dica">Entre as linhas a força é interpolada. Porta acima de 600 de altura ou 6 kg dá erro: escolha "Sem pistão" no vão e resolva por fora.</p></details>`;
 }
 
 // folgas e recuos que cada módulo pode trocar
@@ -519,7 +518,8 @@ function desenharVao() {
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
-        ${v.frente === 'basculante' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
+        ${v.frente === 'basculante' ? cartoes('Pistão', V, 'semPistao', { nao: 'Com pistão', sim: 'Sem pistão (resolvo por fora)' }, v.semPistao === 'sim' ? 'sim' : 'nao') : ''}
+        ${v.frente === 'basculante' && v.semPistao !== 'sim' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
         ${v.frente === 'basculante' && M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.n === 1 ? cartoes('Pistão do lado', V, 'ladoPistao', { E: 'Esquerdo', D: 'Direito' }, v.ladoPistao === 'D' ? 'D' : 'E') : ''}
         ${v.frente === 'basculante' ? `<p class="dica largo" style="grid-column:1/-1;margin:0 0 6px">${M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.texto || ''}</p>` : ''}
         ${!gav ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado' }, v.interno || 'nenhum') : ''}
@@ -540,7 +540,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['frente', 'ladoDob', 'ladoPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));

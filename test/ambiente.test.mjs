@@ -277,14 +277,28 @@ test('basculante: força pela tabela do fabricante, 1 pistão quando basta, fura
   assert.strictEqual(Math.round(M.pistao(600, 400, 15, { ...q, pesoPux: 3 - 0.6 * 0.4 * 15 * 0.73 }).precisa), 60);
   // pulsador: sem o peso do puxador
   assert.ok(M.pistao(600, 350, 15, { ...q, abertura: 'pulsador' }).precisa <= a.precisa);
-  // porta pesada (fora da tabela): cálculo pelo peso, 2 pistões
-  const c = M.pistao(800, 600, 18, q);
-  assert.strictEqual(c.n, 2); assert.match(c.texto, /calculado pelo peso/);
+  // fora da tabela (mais alta que 600 ou mais pesada que 6 kg): erro, sem pistão
+  const c = M.pistao(600, 700, 15, q);
+  assert.strictEqual(c.n, 0); assert.match(c.erro, /fora da tabela do pistão/);
+  assert.strictEqual(M.pistao(800, 600, 18, q).n, 0);
+  // 700 de largura × 600 de altura cabe: 1 de 150
+  const d = M.pistao(700, 600, 15, q);
+  assert.strictEqual(d.n, 1); assert.strictEqual(d.F, 150);
+  // no módulo: erro no vão; com "sem pistão" some o erro e não vai pistão nem furo
+  const alta = M.novoModulo('aereo');
+  alta.vao = M.novoVao({ frente: 'basculante' });   // porta de ~696 de altura
+  assert.ok(M.montar(alta).avisos.some(t => /fora da tabela do pistão/.test(t)));
+  alta.vao.semPistao = 'sim';
+  const r2 = M.montar(alta);
+  assert.deepStrictEqual(r2.avisos, []);
+  assert.ok(!M.ferragens(alta).some(t => /pistão|pistões/.test(t)));
+  assert.ok(!r2.pecas.some(p => /furo do pistão/.test(p.obs || '')));
   // larga demais: 2 por causa da torção; desligado: 1
   assert.strictEqual(M.pistao(1000, 300, 15, q).n, 2);
   assert.strictEqual(M.pistao(1000, 300, 15, { ...q, pistaoLarg2: 0 }).n, 1);
   // no módulo: 1 linha de pistão nas ferragens e furo marcado na lateral e na porta
   const m = M.novoModulo('aereo');
+  m.A = 400;
   m.vao = M.novoVao({ frente: 'basculante', pistaoAng: 110 });
   assert.strictEqual(M.ferragens(m).filter(t => /pistão|pistões/.test(t)).length, 1);
   const { pecas } = M.montar(m);

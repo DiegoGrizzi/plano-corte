@@ -43,7 +43,6 @@ export const PADRAO = {
   densidade: 0.73,           // kg por m² por mm de espessura (MDF ≈ 730 kg/m³)
   pesoPux: 0.15,             // kg do puxador (pulsador: 0)
   pistaoAng: 90,             // ângulo de abertura: 75 | 90 | 110
-  pistaoConta: 'tabela',     // tabela (do fabricante) | fisica (momento ÷ L)
   pistoes: '40, 60, 80, 100, 120, 150',   // forças disponíveis (N)
   pistaoMargem: 0,           // % a mais na força (0 = exata)
   pistaoLarg2: 900,          // porta mais larga que isso leva 2 pistões (uma só torce); 0 = nunca obriga
@@ -378,6 +377,7 @@ function vao(v, rect, capa, ctx, cam) {
   } else if (v.frente === 'basculante') {
     const p = add('Porta basculante', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
     dob(p, 'C');
+    if (v.semPistao === 'sim') { p.obs = 'sem pistão (resolvido por fora)'; return; }
     const ps = pistao(p.x1 - p.x0, p.y1 - p.y0, ef, q, CALCO[p.dob] ?? 0, Number(v.pistaoAng) || q.pistaoAng);
     // de que lado(s) vai o pistão: 2 = os dois; 1 = o escolhido (esquerdo por padrão)
     ps.lados = ps.n === 2 ? ['E', 'D'] : ps.n === 1 ? [v.ladoPistao === 'D' ? 'D' : 'E'] : [];
@@ -422,15 +422,19 @@ function forcaTabela(alt, peso) {
   const lin = (r) => F[r][j] + (F[r][j + 1] - F[r][j]) * tj;
   return lin(i) + (lin(i + 1) - lin(i)) * ti;
 }
-// pistão da basculante: força da tabela do fabricante (ou física: momento da porta na horizontal ÷ L);
-// usa o MENOR número de pistões (1 sempre que der) e a menor força que segura. Devolve também a furação.
+// pistão da basculante: força SÓ pela tabela do fabricante. Porta fora da tabela (mais alta ou mais pesada) é erro:
+// o usuário tira o pistão do vão e resolve por fora. Usa o MENOR número de pistões (1 sempre que der) e a menor
+// força que segura. Devolve também a furação.
 export function pistao(larg, alt, esp, q, calco = 0, ang = q.pistaoAng) {
   const peso = (larg / 1000) * (alt / 1000) * esp * q.densidade + (q.abertura === 'pulsador' ? 0 : q.pesoPux);
   const [H, L, A] = (PISTAO.pos[calco] || PISTAO.pos[0])[ang] || PISTAO.pos[0][90];
-  const momento = peso * 9.81 * (alt / 2000);                 // N·m, porta aberta na horizontal
-  const tab = q.pistaoConta === 'fisica' ? null : forcaTabela(alt, peso);
-  const fonte = tab !== null ? 'tabela do fabricante' : q.pistaoConta === 'fisica' ? `momento ${fmt(momento)} N·m ÷ ${L} mm` : `calculado pelo peso, a tabela do fabricante vai até ${PISTAO.alturas.at(-1)} de altura e ${PISTAO.pesos.at(-1)} kg`;
-  const precisa = (tab !== null ? tab : momento / (L / 1000)) * (1 + (q.pistaoMargem || 0) / 100);
+  const tab = forcaTabela(alt, peso);
+  const furo0 = { H, L, A, ang, calco };
+  if (tab === null) return { n: 0, F: 0, precisa: 0, peso, ...furo0, fora: true,
+    erro: `porta de ${fmt(alt)} de altura e ${fmt(peso)} kg está fora da tabela do pistão (até ${PISTAO.alturas.at(-1)} de altura e ${PISTAO.pesos.at(-1)} kg). Escolha "Sem pistão" e resolva o pistão por fora.`,
+    texto: `fora da tabela do pistão (${fmt(alt)} de altura, ${fmt(peso)} kg)` };
+  const fonte = 'tabela do fabricante';
+  const precisa = tab * (1 + (q.pistaoMargem || 0) / 100);
   const forcas = String(q.pistoes).split(/[^\d.]+/).map(Number).filter(n => n > 0).sort((a, b) => a - b);
   const min = q.pistaoLarg2 > 0 && larg > q.pistaoLarg2 ? 2 : 1;
   const base = `porta ${fmt(alt)} de altura e ${fmt(peso)} kg: precisa de ${Math.ceil(precisa)} N, ${fonte}`;

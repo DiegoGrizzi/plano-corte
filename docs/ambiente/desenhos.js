@@ -208,5 +208,7 @@ for (const a of [75, 90, 110]) {
 }
 DESENHOS['ladoPistao:E'] = svg(caixaF() + `<line x1="14" y1="36" x2="14" y2="10" stroke="${AZL}" stroke-width="3"/>`, 'de frente');
 DESENHOS['ladoPistao:D'] = svg(caixaF() + `<line x1="46" y1="36" x2="46" y2="10" stroke="${AZL}" stroke-width="3"/>`, 'de frente');
+DESENHOS['semPistao:nao'] = svg(r(4, 8, 30, 34, false, CLARO) + r(4, 6, 30, 3) + `<line x1="34" y1="9" x2="56" y2="9" stroke="#c7a06a" stroke-width="3"/><line x1="28" y1="30" x2="43" y2="9" stroke="${AZL}" stroke-width="2"/>`, 'de lado');
+DESENHOS['semPistao:sim'] = svg(r(4, 8, 30, 34, false, CLARO) + r(4, 6, 30, 3) + `<line x1="34" y1="9" x2="56" y2="9" stroke="#c7a06a" stroke-width="3"/><path d="M20 18 l14 14 M34 18 l-14 14" stroke="#c0392b" stroke-width="2"/>`, 'de lado');
 DESENHOS['pistaoConta:tabela'] = svg(`<rect x="10" y="8" width="40" height="30" fill="#fff" stroke="${LINHA}"/><path d="M10 16 h40 M10 24 h40 M10 31 h40 M22 8 v30 M36 8 v30" stroke="${LINHA}" stroke-width=".7"/><rect x="36" y="24" width="14" height="7" fill="${AZ}" stroke="${AZL}"/>`, 'altura × peso');
 DESENHOS['pistaoConta:fisica'] = svg(`<line x1="8" y1="14" x2="52" y2="14" stroke="#c7a06a" stroke-width="4"/><path d="M30 18 v14 m-3 -3 l3 3 3 -3" stroke="${AZL}" fill="none"/><text x="30" y="42" font-size="8" fill="${AZL}" text-anchor="middle">kg × g</text>`, 'peso');
