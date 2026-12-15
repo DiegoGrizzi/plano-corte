@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151732';
-import { DESENHOS } from './desenhos.js?v=202612151732';
+import * as M from './modelo.js?v=202612151735';
+import { DESENHOS } from './desenhos.js?v=202612151735';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -12,7 +12,7 @@ const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const num = (t) => Number(String(t ?? '').trim().replace(',', '.'));
 
 let espLista = [15, 18, 25];
-let padrao = lerJson(CHAVE_PADRAO, {});
+let padrao = M.migrarMontagem(lerJson(CHAVE_PADRAO, {})) || {};
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
 let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;
@@ -20,7 +20,7 @@ let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
 function carregar() {
   const v2 = lerJson(CHAVE, null);
-  if (Array.isArray(v2)) return v2;
+  if (Array.isArray(v2)) return v2.map(m => (m.over && (m.over = M.migrarMontagem(m.over)), m));   // montagem antiga → base + topo
   const v1 = lerJson(CHAVE_V1, null);
   if (Array.isArray(v1)) return v1.map(M.migrarV1);
   return [M.novoModulo('balcaoMisto'), M.novoModulo('balcaoGav'), M.novoModulo('torre'), M.novoModulo('aereo')];
@@ -241,16 +241,32 @@ function desenharPadrao() {
   const espF = Object.fromEntries([6, ...espLista].filter((v, i, a) => a.indexOf(v) === i).map(n => [String(n), `${mm(n)} mm`]));
   const P = 'data-pcampo';
   $('ambPadrao').innerHTML = `
-    <p class="dica" style="margin-top:0">Vale para todos os módulos. Cada módulo pode trocar a montagem e o fundo.</p>
+    <p class="dica" style="margin-top:0">Vale para todos os módulos. Cada módulo pode trocar o que quiser no próprio módulo.</p>
     <p class="amb-sec">Caixa</p>
     <div class="amb-campos">
-      ${cartoes('Montagem', P, 'montagem', M.NOMES_PADRAO.montagem, q.montagem)}
+      ${cartoes('Base', P, 'base', M.NOMES_PADRAO.base, q.base)}
+      ${cartoes('Tampo / travessas', P, 'topo', M.NOMES_PADRAO.topo, q.topo)}
+      ${campo('Largura da travessa', inp(P, 'travessa', q.travessa))}
+    </div>
+    <p class="amb-sec">Fundo do móvel</p>
+    <div class="amb-campos">
       ${cartoes('Fundo', P, 'fundo', M.NOMES_PADRAO.fundo, q.fundo)}
       ${campo('Espessura do fundo', sel_(P, 'espFundo', espF, q.espFundo))}
-      ${campo('Rasgo do fundo: da borda de trás', inp(P, 'fundoDist', q.fundoDist))}
-      ${campo('Largura da travessa', inp(P, 'travessa', q.travessa))}
-      ${campo('Folga das portas', inp(P, 'folgaPorta', q.folgaPorta))}
-      ${campo('Frentes abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo))}
+      ${q.fundo === 'encaixado' ? campo('Rasgo: da borda de trás', inp(P, 'fundoDist', q.fundoDist)) : ''}
+      ${q.fundo === 'encaixado' || q.fundo === 'rebaixo' ? campo(q.fundo === 'rebaixo' ? 'Largura do rebaixo' : 'Profundidade do rasgo', inp(P, 'fundoProf', q.fundoProf))
+        + campo('Folga do fundo (por lado)', inp(P, 'folgaFundo', q.folgaFundo)) : ''}
+    </div>
+    <p class="amb-sec">Frentes</p>
+    <div class="amb-campos">
+      ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
+      ${campo('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
+      ${q.frentes === 'embutida' ? campo('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
+        : campo('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campo('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campo('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
+    </div>
+    <p class="amb-sec">Divisões e prateleiras</p>
+    <div class="amb-campos">
+      ${campo('Recuo da divisória', inp(P, 'recuoDiv', q.recuoDiv))}
+      ${campo('Recuo da prateleira fixa', inp(P, 'recuoPratFixa', q.recuoPratFixa))}
       ${campo('Recuo da prateleira solta', inp(P, 'recuoPrat', q.recuoPrat))}
     </div>
     <p class="amb-sec">Rodapé (quadro por dentro das laterais)</p>
@@ -273,7 +289,7 @@ function desenharPadrao() {
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['montagem', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['base', 'topo', 'frentes', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -285,6 +301,11 @@ function desenharPadrao() {
   }));
   $('ambPadraoReset').onclick = () => { if (confirm('Voltar todo o padrão da fábrica para o original?')) { padrao = {}; desenharPadrao(); tudo(); } };
 }
+
+// folgas e recuos que cada módulo pode trocar
+const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima da base', folgaLat: 'Frentes para dentro dos lados',
+  folgaEmb: 'Folga da caixa (embutida)', folgaPorta: 'Folga entre frentes', recuoDiv: 'Recuo da divisória', recuoPratFixa: 'Recuo da prateleira fixa', recuoPrat: 'Recuo da prateleira solta' };
+const NUM_MOD = Object.keys(ROT_NUM);
 
 // ---------- Lista de módulos ----------
 function desenharLista() {
@@ -306,17 +327,26 @@ function desenharEditor() {
     <div class="amb-campos">
       ${campo('Largura (mm)', inp(D, 'L', m.L))}${campo('Altura (mm)', inp(D, 'A', m.A))}
       ${campo('Profundidade (mm)', inp(D, 'P', m.P))}${campo('Altura do chão (mm)', inp(D, 'chao', m.chao))}
-      ${campo('Espessura', sel_(D, 'esp', espOpc(), m.esp))}
+      ${campo('Espessura da caixa', sel_(D, 'esp', espOpc(), m.esp))}
+      ${campo('Divisões e prateleiras', sel_(D, 'espInt', { 0: 'Igual à caixa', ...espOpc() }, m.espInt || 0))}
+      ${campo('Frentes', sel_(D, 'espFrente', { 0: 'Igual à caixa', ...espOpc() }, m.espFrente || 0))}
       ${campo('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
       ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo)}
       ${m.tampo === 'travessas' ? cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
         + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada') : ''}
-      ${campo('Frentes abaixo do topo (mm)', inp(D, 'o_folgaTopo', m.over?.folgaTopo ?? '', `${mm(pq.folgaTopo)} (padrão)`))}
       ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
-      ${cartoes('Montagem', D, 'o_montagem', comPadrao('montagem'), m.over?.montagem || '', 'montagem', pq.montagem)}
+      ${cartoes('Base', D, 'o_base', comPadrao('base'), m.over?.base || '', 'base', pq.base)}
+      ${cartoes('Tampo / travessas', D, 'o_topo', comPadrao('topo'), m.over?.topo || '', 'topo', pq.topo)}
       ${cartoes('Fundo', D, 'o_fundo', comPadrao('fundo'), m.over?.fundo || '', 'fundo', pq.fundo)}
+      ${cartoes('Frentes', D, 'o_frentes', comPadrao('frentes'), m.over?.frentes || '', 'frentes', pq.frentes)}
     </div>
+    <details class="amb-mais"${Object.keys(m.over || {}).some(k => NUM_MOD.includes(k)) ? ' open' : ''}><summary>Folgas e recuos deste módulo</summary>
+      <div class="amb-campos">
+        ${NUM_MOD.filter(k => q.frentes === 'embutida' ? !['folgaTopo', 'folgaBase', 'folgaLat'].includes(k) : k !== 'folgaEmb')
+          .map(k => campo(ROT_NUM[k], inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`))).join('')}
+      </div>
+    </details>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
       <button id="ambEsq" class="pequeno" title="Mover para a esquerda">←</button><button id="ambDir" class="pequeno" title="Mover para a direita">→</button>
       <button id="ambDup" class="pequeno">Duplicar</button><button id="ambDel" class="pequeno perigo">Remover</button>
@@ -331,6 +361,7 @@ function desenharEditor() {
       if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
     else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD'].includes(k) ? el.value : num(el.value);
+    if ((k === 'espInt' || k === 'espFrente') && !m[k]) delete m[k];
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };

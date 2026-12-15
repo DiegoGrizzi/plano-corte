@@ -16,7 +16,16 @@ export const DESENHOS = {
   // montagem da caixa (de frente)
   'montagem:laterais': svg(r(8, 4, 4, 36, true) + r(48, 4, 4, 36, true) + r(12, 4, 36, 4) + r(12, 36, 36, 4), 'de frente'),
   'montagem:base': svg(r(8, 4, 44, 4, true) + r(8, 36, 44, 4, true) + r(8, 8, 4, 28) + r(48, 8, 4, 28), 'de frente'),
+  // base e topo (de frente): peça que muda em azul
+  'base:dentro': svg(r(8, 4, 4, 40) + r(48, 4, 4, 40) + r(12, 34, 36, 4, true) + r(12, 4, 36, 4), 'de frente'),
+  'base:baixo': svg(r(8, 4, 4, 30) + r(48, 4, 4, 30) + r(8, 34, 44, 4, true) + r(12, 4, 36, 4), 'de frente'),
+  'topo:dentro': svg(r(8, 4, 4, 36) + r(48, 4, 4, 36) + r(12, 4, 36, 4, true) + r(12, 36, 36, 4), 'de frente'),
+  'topo:cima': svg(r(8, 8, 4, 32) + r(48, 8, 4, 32) + r(8, 4, 44, 4, true) + r(12, 36, 36, 4), 'de frente'),
+  // frentes (de lado, frente à direita)
+  'frentes:sobrepor': svg(lado().replace('width="44"', 'width="40"') + r(48, 4, 4, 36, true), 'de lado'),
+  'frentes:embutida': svg(r(8, 4, 44, 4) + r(8, 36, 44, 4) + r(8, 8, 3, 28) + r(48, 9, 3, 26, true), 'de lado'),
   // fundo do móvel (de cima, parede em cima)
+  'fundo:rebaixo': svg(r(8, 4, 4, 34) + r(48, 4, 4, 34) + r(10, 4, 40, 2, true) + `<rect x="8" y="4" width="2" height="2" fill="#fff"/><rect x="50" y="4" width="2" height="2" fill="#fff"/>`, 'de cima'),
   'fundo:encaixado': svg(cimaLat() + r(10, 9, 40, 2, true), 'de cima'),
   'fundo:sobreposto': svg(r(8, 6, 4, 32) + r(48, 6, 4, 32) + r(8, 3, 44, 2.5, true), 'de cima'),
   'fundo:sem': svg(cimaLat() + tr(12, 8, 48, 8), 'de cima'),
