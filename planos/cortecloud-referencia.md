@@ -90,3 +90,100 @@ Chapas e fitas → Quantidade.
 9. Frentes que juntam vãos ("inferior + meio"): uma porta cobrindo mais de um vão.
 10. Chapa e fita por grupo (corpo, prateleira, fundo, frentes), puxando do cadastro de chapas do sistema.
 11. Informações do módulo: largura interna e profundidade interna, sempre à vista.
+
+---
+
+# Marcenaria Diferente (app.marcenariadiferente.com): o que vimos
+
+Levantado em 15/12/2026 na conta do Diego. Só observação: nada foi escolhido nem alterado; o desfazer seguiu vazio.
+
+## Como é organizado
+- **Preferências de Construção** da conta, que valem para todos os módulos, em 7 grupos: Estrutura, Fundos,
+  Portas/Frentes, Máquina, Estoque, Furações e "Itens alterados".
+- **Modelos padrão:**
+  - de móveis: Aéreos, Armários/Roupeiros, Balcões, Camas, Mesas, Painéis/Cabeceiras, Torres, cada grupo com 2 a 8;
+  - de partes avulsas: Estrutura (7), Gaveteiro/Gavetas (14), Portas (19);
+  - "Modelos adicionais" criados pelo usuário.
+- **Cada módulo pode ficar "Customizado – diferente do padrão da conta"**, igual ao nosso Padrão (X).
+- **Editor do módulo em 3 abas:**
+  1. **Divisões:** clica no vão e escolhe Em pé (divisória), Deitada (prateleira), Ajustar ou Remover. É o mesmo
+     modelo de vão que já temos.
+  2. **Internos:** gaveta, aramado...
+  3. **Portas:** giro, correr, basculante...
+- **Ambiente 3D completo:** cômodo com piso, mover, girar e redimensionar, cotas e guias, colisão que dá para
+  desligar segurando Ctrl, raio-x, ocultar portas e frentes de gaveta, arestas, peças removidas, distâncias de
+  proximidade, explosão 3D e salvamento automático.
+- **Saídas:**
+  - plano de corte otimizado;
+  - lista detalhada com ferragens, parafusos, puxadores, serviços (furação, filetamento, rasgo) e tapa-furo;
+  - orçamento em PDF e contrato de venda;
+  - planilhas para Corte Cloud e Leo Plan;
+  - SketchUp (DAE), DXF e G-code para CNC;
+  - etiquetas.
+
+## Preferências da conta (exemplos de valores)
+- **Estrutura:**
+  - afastamento da régua da base;
+  - largura do afastador de gaveta interna (45);
+  - profundidade fixa de gaveta;
+  - folga de profundidade do tamponamento (4);
+  - largura das travessas de reforço e "mão amiga" (100);
+  - régua da base do guarda-roupa com porta de correr (85);
+  - largura padrão das réguas (85);
+  - recuo do rodapé (20);
+  - encaixe do fundo da gaveta telescópica (nos 4 lados);
+  - "dente" na contra frente e na traseira da gaveta.
+- **Fundos:**
+  - profundidade do rasgo (5);
+  - folga do fundo no módulo (0,5);
+  - vão do rasgo do fundo do móvel (1);
+  - vão do rasgo do fundo da gaveta (1);
+  - altura do rasgo do fundo na gaveta (12);
+  - recuo do início do rasgo.
+- **Portas/Frentes:**
+  - descontos no topo, na base, nas laterais e entre vãos (todos 3);
+  - desconto para frentes embutidas (3);
+  - **folga do topo para régua superior em pé**;
+  - furo do caneco da dobradiça (4,5 da borda) e marcação (24);
+  - veio contínuo nas frentes.
+- **Furações:** diâmetro da marcação, tipo de minifix, e manter/remover estes furos: fixação da frente de gaveta,
+  marcação da corrediça, marcação da dobradiça, caneco Ø35, cavilha lateral↔frente.
+- **Máquina:** cadastro de máquinas, margem em peças engrossadas.
+- **Estoque:** rolo de fita (20 m), precificação do corte, unidade das chapas.
+
+## Preferências por módulo (todas com desenho)
+- **Posição da base:** por dentro ou por baixo da lateral.
+- **Posição do topo:** por dentro ou por cima da lateral.
+- **Tipo das laterais:** simples ou duplada (engrossada nos 4 lados).
+- **Fundo:** externo (por fora); fundo inteiriço, dividido entre divisórias, ou dividido entre divisórias e
+  prateleiras.
+- **Réguas de reforço** (atrás):
+  - posição: sem, horizontais paralelas, só em cima, só embaixo, verticais paralelas;
+  - altura: 50;
+  - com divisória: régua inteiriça por trás do fundo, uma régua por vão, ou régua inteiriça que atravessa as
+    divisórias com usinagem (rasgo na divisória).
+- **Mão amiga / régua facão** (travessa da frente): com ou sem, largura 100.
+- **Portas/Frentes:** sobrepor ou embutida; transpasse entre portas de correr (20).
+- **Gaveta:**
+  - fundo: interno com rasgo, interno sem rasgo, externo (por fora) ou rebaixo em L;
+  - afastamento da gaveta até o fundo do móvel (15).
+- **Recuo da divisão:** em pé e deitada (prateleira).
+- **Fixação**, separada para a caixa, os módulos internos e as prateleiras:
+  - método: minifix e cavilha, parafuso, parafuso e cavilha, cavilha, VB, VB duplo ou sem;
+  - tipo de parafuso;
+  - suporte de prateleira: queijinho, VB Zamac 15/18, pino metal, cadeirinha, VB, VB duplo, parafuso.
+- **Filetamento:** padrão (lados visíveis) ou premium (todos os lados).
+- **Adicionar tamponamento/acabamento.**
+- **Espessuras do MDF:** externas, internas, divisões, cada uma separada.
+
+## O que trazer dos dois (prioridade sugerida)
+1. **Montagem da caixa separada:** base por dentro ou por baixo; topo por dentro ou por cima; lateral simples ou
+   duplada.
+2. **Espessura por grupo:** caixa, divisões, prateleiras, frentes, fundo.
+3. **Fundo:** inteiriço ou dividido por divisória, mais tipos (rebaixo, externo, sem), folga e recuo.
+4. **Réguas/travessas de reforço atrás:** posição, altura e passagem pela divisória com rasgo. Combina com a
+   travessa em pé que já fizemos.
+5. **Frentes sobrepostas ou embutidas** e as folgas separadas (topo feito; faltam base, laterais e entre vãos).
+6. **Fixação e fita por grupo de peça.** Alimenta a furação/Flexdrill e o orçamento depois.
+7. **Gaveta:** fundo em rebaixo em L ou externo, e gaveta interna atrás da porta (com afastador).
+8. **Recuo de divisória e prateleira** por vão.
