@@ -19,10 +19,23 @@ const TIPOS = {
 // Construção padrão (por enquanto fixa aqui; depois pode ir para o ADM → Usinagem)
 const C = { espFundo: 6, fundoDist: 10, fundoProf: 8, folgaPorta: 2, travessa: 100, recuoRodape: 50, recuoPrat: 20, folgaPrat: 1,
   vaoReforco: 600 };   // rodapé: um reforço a cada 600 mm de largura (mínimo 1)
-// Gaveta (padrão provisório, a confirmar com a fábrica): corrediça telescópica com 12,5 de folga por lado,
-// laterais da gaveta por fora, fundo de 6 encaixado em rasgo a 10 da borda de baixo, caixa 40 mais baixa que a frente
-// e no comprimento de corrediça (múltiplo de 50) que cabe na profundidade.
-const G = { folgaCorr: 12.5, esp: 15, fundoDist: 10, fundoProf: 8, folgaAlt: 40, folgaFundoCaixa: 10, corrMin: 250, corrMax: 650 };
+// Gaveta (confirmado com a fábrica 15/12): laterais por fora, contra frente e contra fundo (traseira) por dentro,
+// frente de gaveta sobreposta por fora (folga 2). Corrediça (telescópica/oculta, abertura total/parcial) com 12,5 de folga
+// por lado, comprimentos de 50 em 50. O operador escolhe: espessura da caixa, traseira inteira ou sobre o fundo, fundo
+// em rasgo (a 10 ou 15 da borda de baixo, rasgo de 8) / pregado embaixo / rebaixo, espessura do fundo e altura das frentes.
+const G = { fundoProf: 8, folgaFundoCaixa: 10, corrMin: 250, corrMax: 650, folgaBaixo: 5, minCaixa: 60 };
+const PADRAO_GAV = { gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira', gFundo: 'rasgo',
+  gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40, gAlturas: '' };
+const gcfg = (m) => ({ ...PADRAO_GAV, ...Object.fromEntries(Object.entries(m).filter(([k, v]) => k in PADRAO_GAV && v !== undefined && v !== null)) });
+// alturas das frentes, de cima para baixo: valores digitados fixos, o resto dividido por igual ('' = todas iguais)
+function alturasFrentes(m, n) {
+  const total = m.A - (m.rodape > 0 ? m.rodape : 0) - C.folgaPorta * n;
+  const dig = String(gcfg(m).gAlturas || '').split(/[;,]/).map(t => Number(t.trim().replace(',', '.')));
+  const hs = Array.from({ length: n }, (_, k) => (dig[k] > 0 ? dig[k] : null));
+  const fixo = hs.reduce((a, h) => a + (h || 0), 0), livres = hs.filter(h => h === null).length;
+  const auto = livres ? (total - fixo) / livres : 0;
+  return { hs: hs.map(h => h ?? auto), total, soma: livres ? total : fixo };
+}
 
 let espLista = [15, 18, 25];
 let ambiente = carregar();
@@ -108,23 +121,34 @@ function pecasModulo(m) {
 }
 
 // Gavetas: frentes sobrepostas divididas por igual na altura; atrás de cada frente, uma caixa de gaveta.
-function gavetas(m, n, { R, xi0, xi1, yi0, yi1, zf }, add) {
-  const { L, A, P } = m, f = C.folgaPorta, g = G.esp;
-  const hF = (A - R - f * n) / n;                         // altura de cada frente
-  const largCx = xi1 - xi0 - 2 * G.folgaCorr;             // largura externa da caixa da gaveta
+function gavetas(m, n, { R, xi0, xi1, yi0, yi1 }, add) {
+  const { L, A, P } = m, f = C.folgaPorta, q = gcfg(m), g = q.gEsp, fe = q.gFundoEsp;
+  const { hs } = alturasFrentes(m, n);
+  const largCx = xi1 - xi0 - 2 * q.gFolga;                // largura externa da caixa da gaveta
   const profCx = corredica(m);
-  const x0 = xi0 + G.folgaCorr, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
-  const r = G.fundoProf - 1;
-  for (let k = 0; k < n; k++) {
-    const fy0 = R + f / 2 + k * (hF + f);
-    add('Frente de gaveta', 'porta', f / 2, L - f / 2, fy0, fy0 + hF, P, P + m.esp, '4 lados');
-    // caixa: começa logo acima do vão de baixo e fica G.folgaAlt mais baixa que a frente
-    const cy0 = Math.max(fy0 + 5, yi0 + 5), cy1 = Math.min(cy0 + hF - G.folgaAlt, yi1 - 5);
-    add('Gaveta · lateral', 'gaveta', x0, x0 + g, cy0, cy1, z0, z1, '1 comprimento', g);
-    add('Gaveta · lateral', 'gaveta', x1 - g, x1, cy0, cy1, z0, z1, '1 comprimento', g);
-    add('Gaveta · frente interna', 'gaveta', x0 + g, x1 - g, cy0, cy1, z1 - g, z1, '1 comprimento', g);
-    add('Gaveta · traseira', 'gaveta', x0 + g, x1 - g, cy0, cy1, z0, z0 + g, '1 comprimento', g);
-    add('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, cy0 + G.fundoDist, cy0 + G.fundoDist + C.espFundo, z0 + g - r, z1 - g + r, '', C.espFundo);
+  const x0 = xi0 + q.gFolga, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
+  const r = G.fundoProf - 1;                              // o fundo entra no rasgo/rebaixo com 1 mm de folga
+  let topo = A - f / 2;
+  for (let k = 0; k < n; k++) {                           // de cima para baixo
+    const fy1 = topo, fy0 = topo - hs[k];
+    topo = fy0 - f;
+    add('Frente de gaveta', 'porta', f / 2, L - f / 2, fy0, fy1, P, P + m.esp, '4 lados');
+    // caixa: no espaço que cabe atrás da frente (dentro da caixa do móvel), gFolgaAlt mais baixa que a frente
+    const v0 = Math.max(fy0, yi0) + G.folgaBaixo, v1 = Math.min(fy1, yi1) - G.folgaBaixo;
+    const cy0 = v0, cy1 = Math.min(v1, cy0 + hs[k] - q.gFolgaAlt);
+    // fundo
+    let py0 = cy0, fy = null, fz0 = z0 + g - r;           // py0 = onde começam as peças da caixa
+    if (q.gFundo === 'pregado') { add('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', fe); py0 = cy0 + fe; }
+    else {
+      fy = q.gFundo === 'rebaixo' ? cy0 : cy0 + q.gFundoDist;
+      if (q.gTraseira === 'sobre') fz0 = z0;               // traseira apoiada no fundo: o fundo vai até atrás
+      add('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, fy, fy + fe, fz0, z1 - g + r, '', fe);
+    }
+    const ty0 = q.gTraseira === 'sobre' && fy !== null ? fy + fe : py0;
+    add('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', g);
+    add('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', g);
+    add('Gaveta · contra frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '', g);
+    add('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, ty0, cy1, z0, z0 + g, '', g);
   }
 }
 // comprimento da corrediça (= profundidade da caixa da gaveta): o maior múltiplo de 50 que cabe no vão
@@ -151,9 +175,12 @@ function problemas(m) {
     if (m.tampo === 'travessas' && m.P < 2 * C.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
     const ng = Math.floor(m.gavetas || 0);
     if (ng > 0) {
+      const q = gcfg(m), { hs, total, soma } = alturasFrentes(m, ng);
       if (corredica(m) < G.corrMin) e.push(`Profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
-      if ((m.A - (m.rodape || 0)) / ng - G.folgaAlt < 60) e.push('Gavetas demais para essa altura.');
-      if (m.L - 2 * m.esp - 2 * G.folgaCorr < 2 * G.esp + 50) e.push('Largura pequena demais para gaveta.');
+      if (Math.abs(soma - total) > 0.5) e.push(`As alturas das frentes somam ${mm(soma)}; precisam somar ${mm(total)} (ou deixe alguma em branco para o sistema calcular).`);
+      else if (hs.some(h => h - q.gFolgaAlt < G.minCaixa)) e.push('Frente de gaveta baixa demais para a caixa (gavetas demais ou altura pequena).');
+      if (m.L - 2 * m.esp - 2 * q.gFolga < 2 * q.gEsp + 50) e.push('Largura pequena demais para gaveta.');
+      if (q.gFundo !== 'pregado' && q.gFundoEsp > G.fundoProf + 10) e.push('Fundo grosso em rasgo/rebaixo: use fundo pregado (o fundo reforçado ainda vamos combinar).');
     }
   }
   return e;
@@ -293,6 +320,29 @@ function desenharLista() {
   $('ambLista').querySelectorAll('button').forEach(b => b.onclick = () => { sel = Number(b.dataset.i); tudo(); });
 }
 
+function editorGavetas(m) {
+  const q = gcfg(m), esp = Object.fromEntries(espLista.map(n => [String(n), `${mm(n)} mm`]));
+  const espF = Object.fromEntries([6, ...espLista].filter((v, i, a) => a.indexOf(v) === i).map(n => [String(n), `${mm(n)} mm`]));
+  const { hs } = alturasFrentes(m, Math.floor(m.gavetas));
+  return `<h3 class="amb-tit" style="margin-top:8px">Gavetas</h3>
+    <p class="dica" style="margin-top:0">O módulo vira gaveteiro: portas e prateleiras não entram.</p>
+    <div class="amb-campos">
+      <div class="campo"><label>Corrediça</label>${opcoes('gCorr', { telescopica: 'Telescópica', oculta: 'Oculta' }, q.gCorr)}</div>
+      <div class="campo"><label>Abertura</label>${opcoes('gAbertura', { total: 'Total', parcial: 'Parcial' }, q.gAbertura)}</div>
+      ${campoNum('gFolga', 'Folga por lado (mm)', q.gFolga)}
+      <div class="campo"><label>Comprimento</label><input value="${corredica(m)} mm" disabled></div>
+      <div class="campo"><label>Espessura da caixa</label>${opcoes('gEsp', esp, q.gEsp)}</div>
+      <div class="campo"><label>Contra fundo</label>${opcoes('gTraseira', { inteira: 'Altura toda', sobre: 'Apoiado no fundo' }, q.gTraseira)}</div>
+      <div class="campo"><label>Fundo</label>${opcoes('gFundo', { rasgo: 'Em rasgo', rebaixo: 'Em rebaixo', pregado: 'Pregado embaixo' }, q.gFundo)}</div>
+      <div class="campo"><label>Espessura do fundo</label>${opcoes('gFundoEsp', espF, q.gFundoEsp)}</div>
+      ${q.gFundo === 'rasgo' ? `<div class="campo"><label>Rasgo: da borda de baixo</label>${opcoes('gFundoDist', { 10: '10 mm', 15: '15 mm' }, q.gFundoDist)}</div>` : ''}
+      ${campoNum('gFolgaAlt', 'Caixa mais baixa que a frente (mm)', q.gFolgaAlt)}
+    </div>
+    <div class="campo"><label>Altura das frentes, de cima para baixo (mm)</label>
+      <input data-campo="gAlturas" value="${q.gAlturas}" placeholder="em branco = todas iguais (ex.: 150, , )"></div>
+    <p class="dica" style="margin-top:-6px">Agora: ${hs.map(h => mm(h)).join(' · ')}. Deixe uma posição vazia para o sistema calcular.</p>`;
+}
+
 function desenharEditor() {
   const m = ambiente[sel];
   if (!m) { $('ambEditor').innerHTML = ''; return; }
@@ -312,7 +362,7 @@ function desenharEditor() {
       <div class="campo"><label>Portas</label>${opcoes('portas', { 0: 'Sem porta', 1: '1 porta', 2: '2 portas' }, m.portas)}</div>
       ${campoNum('gavetas', 'Gavetas (0 = sem)', m.gavetas || 0)}
     </div>
-    ${m.gavetas > 0 ? `<p class="dica">Com gavetas, o módulo vira gaveteiro: portas e prateleiras não entram. Corrediça de ${corredica(m)} mm.</p>` : ''}
+    ${m.gavetas > 0 ? editorGavetas(m) : ''}
     <p class="erro" id="ambErro"></p>
     <div class="acoes" style="justify-content:flex-start">
       <button id="ambEsq" title="Mover para a esquerda">←</button><button id="ambDir" title="Mover para a direita">→</button>
@@ -320,9 +370,11 @@ function desenharEditor() {
     </div>`;
   $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.campo, txt = String(el.value).trim().replace(',', '.');
-    m[k] = ['montagem', 'tampo', 'fundo'].includes(k) ? el.value : Number(txt);
-    tudo(k === 'gavetas');   // gavetas muda o aviso do editor
+    m[k] = ['montagem', 'tampo', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo', 'gAlturas'].includes(k) ? el.value : Number(txt);
+    // campos que mudam o próprio editor: redesenha (os de digitar só quando saem do campo, para não perder o foco)
+    tudo(['gavetas', 'gFundo'].includes(k) || el.tagName === 'SELECT');
   }));
+  $('ambEditor').querySelector('[data-campo=gAlturas]')?.addEventListener('change', () => tudo());
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);
@@ -331,7 +383,7 @@ function desenharEditor() {
 }
 
 function desenharPecas() {
-  const linhas = [], area = {};
+  const linhas = [], area = {}, ferr = [];
   ambiente.forEach((m, i) => {
     if (problemas(m).length) { linhas.push(`<tr><td>${i + 1} · ${TIPOS[m.tipo].nome}</td><td colspan="5" class="erro">${problemas(m).join(' ')}</td></tr>`); return; }
     const grupos = new Map();
@@ -341,12 +393,15 @@ function desenharPecas() {
       g.qtd++; grupos.set(k, g);
       area[p.esp] = (area[p.esp] || 0) + (c * l) / 1e6;
     }
+    const ng = Math.floor(m.gavetas || 0);
+    if (ng > 0) { const q = gcfg(m); ferr.push(`${i + 1} · ${TIPOS[m.tipo].nome}: ${ng} par${ng > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} ${corredica(m)} mm, abertura ${q.gAbertura}`); }
     [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : `${i + 1} · ${TIPOS[m.tipo].nome}`}</td><td>${g.nome}</td><td class="num">${g.qtd}</td>
       <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.fita || '—'}</td></tr>`));
   });
   $('ambPecas').innerHTML = `<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Fita de borda</th></tr></thead>
     <tbody>${linhas.join('')}</tbody></table>
-    <p class="dica">Área de chapa: ${Object.entries(area).sort((a, b) => a[0] - b[0]).map(([e, a]) => `${mm(Number(e))} mm = ${a.toFixed(2).replace('.', ',')} m²`).join(' · ') || '—'}</p>`;
+    <p class="dica">Área de chapa: ${Object.entries(area).sort((a, b) => a[0] - b[0]).map(([e, a]) => `${mm(Number(e))} mm = ${a.toFixed(2).replace('.', ',')} m²`).join(' · ') || '—'}</p>
+    ${ferr.length ? `<h3 class="amb-tit" style="margin-top:14px">Ferragens</h3><ul class="dica" style="margin:0;padding-left:18px">${ferr.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`;
 }
 
 // reEditor = false quando a mudança veio do próprio editor (não redesenha os campos, para não perder o foco)
