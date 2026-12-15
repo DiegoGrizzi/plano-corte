@@ -43,7 +43,7 @@ wooddesigner.org (Polyboard), ajuda do Mozaik.
    prateleira longa demais sem apoio (flecha).
 
 ## Fases
-- **A — Fundação**: padrão de construção da fábrica + motor de vãos (dividir e preencher) + editar vão clicando no 3D.
+- **A — Fundação** (FEITA 15/12): padrão da fábrica + motor de vãos (dividir e preencher) + editar vão clicando no 3D. Motor em docs/ambiente/modelo.js, testes em test/ambiente.test.mjs.
 - **B — Ambiente**: paredes, arrastar/encaixar/girar módulos, colisão.
 - **C — Biblioteca**: modelos prontos, salvar meus modelos, tamponamento, porta de correr, cabideiro, basculante.
 - **D — Conferência**: vista frontal 2D com cotas, PDF, validações de chapa e máquina.
