@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151845';
-import { DESENHOS } from './desenhos.js?v=202612151845';
+import * as M from './modelo.js?v=202612151847';
+import { DESENHOS } from './desenhos.js?v=202612151847';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -13,6 +13,7 @@ const num = (t) => Number(String(t ?? '').trim().replace(',', '.'));
 
 let espLista = [15, 18, 25];
 let padrao = M.migrarMontagem(lerJson(CHAVE_PADRAO, {})) || {};
+if (padrao.fixPrat === 'queijinho') padrao.fixPrat = 'cantoneira';   // nome antigo
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
 let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;

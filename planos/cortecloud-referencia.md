@@ -171,7 +171,7 @@ Levantado em 15/12/2026 na conta do Diego. Só observação: nada foi escolhido 
 - **Fixação**, separada para a caixa, os módulos internos e as prateleiras:
   - método: minifix e cavilha, parafuso, parafuso e cavilha, cavilha, VB, VB duplo ou sem;
   - tipo de parafuso;
-  - suporte de prateleira: queijinho, VB Zamac 15/18, pino metal, cadeirinha, VB, VB duplo, parafuso.
+  - suporte de prateleira: queijinho (para nós: cantoneira 2 furos 16 × 16), VB Zamac 15/18, pino metal, cadeirinha, VB, VB duplo, parafuso.
 - **Filetamento:** padrão (lados visíveis) ou premium (todos os lados).
 - **Adicionar tamponamento/acabamento.**
 - **Espessuras do MDF:** externas, internas, divisões, cada uma separada.

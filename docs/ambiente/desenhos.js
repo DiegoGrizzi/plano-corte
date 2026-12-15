@@ -67,7 +67,8 @@ export const DESENHOS = {
   'fixCaixa:sem': svg(canto(), 'canto'),
   // suporte da prateleira solta (de frente)
   'fixPrat:pino': svg(prat() + r(12, 23, 3, 2, true) + r(45, 23, 3, 2, true), 'de frente'),
-  'fixPrat:queijinho': svg(prat() + r(12, 23, 4, 4, true) + r(44, 23, 4, 4, true), 'de frente'),
+  'fixPrat:cantoneira': svg(prat() + `<path d="M12 23 h6 v1.5 h-4.5 v5.5 h-1.5 z M48 23 h-6 v1.5 h4.5 v5.5 h1.5 z" fill="${AZ}" stroke="${AZL}" stroke-width=".8"/>`
+    + `<circle cx="15.5" cy="23.8" r=".7" fill="${AZL}"/><circle cx="12.8" cy="27" r=".7" fill="${AZL}"/><circle cx="44.5" cy="23.8" r=".7" fill="${AZL}"/><circle cx="47.2" cy="27" r=".7" fill="${AZL}"/>`, 'de frente'),
   'fixPrat:vb': svg(prat() + r(12, 16, 5, 4, true) + r(43, 16, 5, 4, true), 'de frente'),
   'fixPrat:cadeirinha': svg(prat() + `<path d="M12 23 h5 v6 h-2 v-4 h-3 z M48 23 h-5 v6 h2 v-4 h3 z" fill="${AZ}" stroke="${AZL}"/>`, 'de frente'),
   'fixPrat:parafuso': svg(prat() + paraf(2, 21.5).replace(/x2="18"/, 'x2="18"'), 'de frente'),

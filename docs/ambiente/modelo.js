@@ -26,7 +26,7 @@ export const PADRAO = {
   reguaDiv: 'rasgo',         // com divisória: rasgo (régua inteira, divisória com recorte) | porVao (uma régua em cada vão)
   fita: 'padrao',            // padrao (só lados que aparecem) | premium (todos os lados)
   fixCaixa: 'minifix',       // minifix (minifix + cavilha) | parafuso | parafusoCav | cavilha | vb | sem
-  fixPrat: 'pino',           // suporte da prateleira solta: pino | queijinho | vb | cadeirinha | parafuso
+  fixPrat: 'pino',           // suporte da prateleira solta: pino | cantoneira | vb | cadeirinha | parafuso
   travessa: 100, recuoRodape: 50, vaoReforco: 600,
   folgaPorta: 2, recuoPrat: 20, folgaPrat: 1,
   folgaTopo: 3,              // frentes de cima ficam 3 abaixo do topo do móvel (não bate no mármore/tampo na instalação)
@@ -72,7 +72,7 @@ export const NOMES_PADRAO = {
     perfil: 'Perfil de alumínio', travessa: 'Puxador travessa', passante: 'Porta passante' },
   puxBorda: { auto: 'Automática', cima: 'Em cima', baixo: 'Embaixo', lado: 'No lado' },
   dobAmort: { sim: 'Com amortecedor', nao: 'Sem amortecedor' },
-  fixPrat: { pino: 'Pino metálico', queijinho: 'Queijinho', vb: 'VB', cadeirinha: 'Suporte em L', parafuso: 'Parafuso' },
+  fixPrat: { pino: 'Pino metálico', cantoneira: 'Cantoneira 2 furos (16 × 16)', vb: 'VB', cadeirinha: 'Suporte em L', parafuso: 'Parafuso' },
 };
 // Corrediça oculta, pelo manual da Blum TANDEM (563H, confere com Salice Unica): largura interna da gaveta = vão − 42
 // (laterais até 16 mm; 16 a 19 mm: linha TANDEM 19, vão − 49); caixa 10 mm mais curta que a corrediça; fundo da
@@ -85,7 +85,11 @@ export const LIMITES = { vaoMin: 50 };
 // "montagem" antiga (laterais | base) vira base + topo
 const conv = (o) => o && o.montagem && o.base === undefined
   ? { ...o, base: o.montagem === 'base' ? 'baixo' : 'dentro', topo: o.montagem === 'base' ? 'cima' : 'dentro' } : o;
-export const cfg = (m, padrao = {}) => ({ ...PADRAO, ...conv(padrao), ...conv(m.over || {}) });
+export const cfg = (m, padrao = {}) => {
+  const q = { ...PADRAO, ...conv(padrao), ...conv(m.over || {}) };
+  if (q.fixPrat === 'queijinho') q.fixPrat = 'cantoneira';   // nome antigo
+  return q;
+};
 export function migrarMontagem(o) {
   if (!o || !o.montagem) return o;
   const c = conv(o); delete c.montagem; return c;
@@ -720,6 +724,6 @@ export function ferragens(m, padrao = {}) {
     for (const t of tipos) out.push(`${pontos} ${t}`);
   }
   const soltas = conta(/^Prateleira$/);
-  if (soltas) out.push(`${soltas * 4} suportes de prateleira (${NOMES_PADRAO.fixPrat[q.fixPrat].toLowerCase()})`);
+  if (soltas) out.push(`${soltas * 4} suportes de prateleira: ${NOMES_PADRAO.fixPrat[q.fixPrat].toLowerCase()}`);
   return out;
 }

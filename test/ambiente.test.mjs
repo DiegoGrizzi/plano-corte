@@ -235,7 +235,7 @@ test('ferragens: dobradiças, puxadores, fixação e suportes; fita premium', ()
   assert.ok(f.includes('4 dobradiças retas com amortecedor, calço único (caneco 35)'));
   assert.ok(f.includes('2 puxadores'));
   assert.ok(f.some(t => /parafusos 4,0 × 40/.test(t)) && f.some(t => /cavilha/.test(t)));
-  assert.ok(f.includes('4 suportes de prateleira (pino metálico)'));
+  assert.ok(f.includes('4 suportes de prateleira: pino metálico'));
   assert.ok(M.montar(m).pecas.filter(p => p.cls === 'caixa').every(p => p.fita === '4 lados'));
 });
 
