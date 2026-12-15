@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151735';
-import { DESENHOS } from './desenhos.js?v=202612151735';
+import * as M from './modelo.js?v=202612151744';
+import { DESENHOS } from './desenhos.js?v=202612151744';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -263,6 +263,18 @@ function desenharPadrao() {
       ${q.frentes === 'embutida' ? campo('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
         : campo('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campo('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campo('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
     </div>
+    <p class="amb-sec">Réguas de reforço (atrás)</p>
+    <div class="amb-campos">
+      ${cartoes('Réguas', P, 'reguas', M.NOMES_PADRAO.reguas, q.reguas)}
+      ${q.reguas !== 'sem' ? campo('Largura da régua', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
+      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) ? cartoes('Quando tem divisória', P, 'reguaDiv', M.NOMES_PADRAO.reguaDiv, q.reguaDiv) : ''}
+    </div>
+    <p class="amb-sec">Fita e fixação</p>
+    <div class="amb-campos">
+      ${cartoes('Fita de borda', P, 'fita', M.NOMES_PADRAO.fita, q.fita)}
+      ${cartoes('Fixação da caixa', P, 'fixCaixa', M.NOMES_PADRAO.fixCaixa, q.fixCaixa)}
+      ${cartoes('Suporte da prateleira solta', P, 'fixPrat', M.NOMES_PADRAO.fixPrat, q.fixPrat)}
+    </div>
     <p class="amb-sec">Divisões e prateleiras</p>
     <div class="amb-campos">
       ${campo('Recuo da divisória', inp(P, 'recuoDiv', q.recuoDiv))}
@@ -285,11 +297,14 @@ function desenharPadrao() {
       ${campo('Espessura do fundo', sel_(P, 'gFundoEsp', espF, q.gFundoEsp))}
       ${q.gFundo === 'rasgo' ? campo('Rasgo: da borda de baixo', sel_(P, 'gFundoDist', q.gCorr === 'oculta' ? { 13: '13 mm (Blum)', 15: '15 mm' } : { 10: '10 mm', 13: '13 mm', 15: '15 mm' }, q.gFundoDist)) : ''}
       ${campo('Caixa mais baixa que a frente', inp(P, 'gFolgaAlt', q.gFolgaAlt))}
+      ${campo('Gaveta interna: altura', inp(P, 'gIntAlt', q.gIntAlt))}
+      ${campo('Afastador: espessura (0 = sem)', inp(P, 'afastEsp', q.afastEsp))}
+      ${campo('Afastador: largura', inp(P, 'afastAlt', q.afastAlt))}
       ${q.gCorr === 'oculta' ? campo('Altura mínima da caixa', inp(P, 'gMinCaixaOc', q.gMinCaixaOc)) : campo('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['base', 'topo', 'frentes', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -304,7 +319,7 @@ function desenharPadrao() {
 
 // folgas e recuos que cada módulo pode trocar
 const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima da base', folgaLat: 'Frentes para dentro dos lados',
-  folgaEmb: 'Folga da caixa (embutida)', folgaPorta: 'Folga entre frentes', recuoDiv: 'Recuo da divisória', recuoPratFixa: 'Recuo da prateleira fixa', recuoPrat: 'Recuo da prateleira solta' };
+  folgaEmb: 'Folga da caixa (embutida)', reguaAlt: 'Largura da régua de reforço', folgaPorta: 'Folga entre frentes', recuoDiv: 'Recuo da divisória', recuoPratFixa: 'Recuo da prateleira fixa', recuoPrat: 'Recuo da prateleira solta' };
 const NUM_MOD = Object.keys(ROT_NUM);
 
 // ---------- Lista de módulos ----------
@@ -324,22 +339,40 @@ function desenharEditor() {
   const comPadrao = (k) => ({ '': `Padrão (${M.NOMES_PADRAO[k][pq[k]]})`, ...M.NOMES_PADRAO[k] });
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
+    <p class="amb-sec">Medidas (mm)</p>
     <div class="amb-campos">
-      ${campo('Largura (mm)', inp(D, 'L', m.L))}${campo('Altura (mm)', inp(D, 'A', m.A))}
-      ${campo('Profundidade (mm)', inp(D, 'P', m.P))}${campo('Altura do chão (mm)', inp(D, 'chao', m.chao))}
-      ${campo('Espessura da caixa', sel_(D, 'esp', espOpc(), m.esp))}
+      ${campo('Largura', inp(D, 'L', m.L))}${campo('Altura', inp(D, 'A', m.A))}
+      ${campo('Profundidade', inp(D, 'P', m.P))}${campo('Altura do chão', inp(D, 'chao', m.chao))}
+      ${campo('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
+    </div>
+    <p class="amb-sec">Espessuras</p>
+    <div class="amb-campos">
+      ${campo('Caixa', sel_(D, 'esp', espOpc(), m.esp))}
       ${campo('Divisões e prateleiras', sel_(D, 'espInt', { 0: 'Igual à caixa', ...espOpc() }, m.espInt || 0))}
       ${campo('Frentes', sel_(D, 'espFrente', { 0: 'Igual à caixa', ...espOpc() }, m.espFrente || 0))}
-      ${campo('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
+    </div>
+    <p class="amb-sec">Caixa</p>
+    <div class="amb-campos">
       ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo)}
       ${m.tampo === 'travessas' ? cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
         + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada') : ''}
-      ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
-      ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
       ${cartoes('Base', D, 'o_base', comPadrao('base'), m.over?.base || '', 'base', pq.base)}
       ${cartoes('Tampo / travessas', D, 'o_topo', comPadrao('topo'), m.over?.topo || '', 'topo', pq.topo)}
       ${cartoes('Fundo', D, 'o_fundo', comPadrao('fundo'), m.over?.fundo || '', 'fundo', pq.fundo)}
+    </div>
+    <p class="amb-sec">Laterais e frentes</p>
+    <div class="amb-campos">
+      ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
+      ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
       ${cartoes('Frentes', D, 'o_frentes', comPadrao('frentes'), m.over?.frentes || '', 'frentes', pq.frentes)}
+    </div>
+    <p class="amb-sec">Reforço, fita e fixação</p>
+    <div class="amb-campos">
+      ${cartoes('Réguas de reforço (atrás)', D, 'o_reguas', comPadrao('reguas'), m.over?.reguas || '', 'reguas', pq.reguas)}
+      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && JSON.stringify(m.vao).includes('"div":"v"')
+        ? cartoes('Régua com divisória', D, 'o_reguaDiv', comPadrao('reguaDiv'), m.over?.reguaDiv || '', 'reguaDiv', pq.reguaDiv) : ''}
+      ${cartoes('Fita de borda', D, 'o_fita', comPadrao('fita'), m.over?.fita || '', 'fita', pq.fita)}
+      ${cartoes('Fixação da caixa', D, 'o_fixCaixa', comPadrao('fixCaixa'), m.over?.fixCaixa || '', 'fixCaixa', pq.fixCaixa)}
     </div>
     <details class="amb-mais"${Object.keys(m.over || {}).some(k => NUM_MOD.includes(k)) ? ' open' : ''}><summary>Folgas e recuos deste módulo</summary>
       <div class="amb-campos">
@@ -417,6 +450,7 @@ function desenharVao() {
       <div class="amb-campos">
         ${cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas' }, v.frente)}
         ${gav ? campo('Quantas gavetas', inp(V, 'gav', v.gav)) : campo('Prateleiras soltas', inp(V, 'prat', v.prat))}
+        ${v.frente === 'porta' || v.frente === '2portas' ? campo(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
       </div>${alturas}`;
   }
   box.innerHTML = `<div class="amb-vao-cab"><b>${titulo}</b><span class="dica">${tam}</span></div>
@@ -440,8 +474,8 @@ function desenharVao() {
   const fazerDiv = (d) => {
     const n = Number(box.querySelector('#vN').value);
     // o conteúdo atual vai para a 1ª parte; as outras começam vazias
-    const primeiro = M.novoVao({ prat: v.prat, frente: v.frente, gav: v.gav, gAlturas: v.gAlturas });
-    Object.assign(v, { div: d, filhos: [primeiro, ...Array.from({ length: n - 1 }, () => M.novoVao())], tam: [], prat: 0, frente: 'nenhuma' });
+    const primeiro = M.novoVao({ prat: v.prat, frente: v.frente, gav: v.gav, gAlturas: v.gAlturas, gInt: v.gInt });
+    Object.assign(v, { div: d, filhos: [primeiro, ...Array.from({ length: n - 1 }, () => M.novoVao())], tam: [], prat: 0, frente: 'nenhuma', gInt: 0 });
     selVao = v.id; redesenha();
   };
   box.querySelector('#vAlt')?.addEventListener('click', () => fazerDiv('h'));
@@ -509,6 +543,20 @@ async function preparar() {
   $('ambVista').onclick = enquadrar;
   $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; selVao = null; tudo(); } };
   // cada grupo do menu lembra se ficou aberto ou fechado
+  // largura do menu: arrasta a barra entre o menu e o 3D (fica salva)
+  const tela = $('ambTela'), bar = $('ambArrasta');
+  const largura = (w) => { w = Math.max(320, Math.min(w, window.innerWidth * 0.6)); tela.style.setProperty('--lado', w + 'px'); return w; };
+  largura(lerJson('ambiente3d.lado', 460));
+  bar.addEventListener('pointerdown', (ev) => {
+    bar.setPointerCapture(ev.pointerId); bar.classList.add('ativo');
+    const ini = ev.clientX, w0 = tela.querySelector('.amb-lado').offsetWidth;
+    const mov = (e) => largura(w0 + e.clientX - ini);
+    bar.addEventListener('pointermove', mov);
+    bar.addEventListener('pointerup', () => {
+      bar.removeEventListener('pointermove', mov); bar.classList.remove('ativo');
+      localStorage.setItem('ambiente3d.lado', JSON.stringify(tela.querySelector('.amb-lado').offsetWidth));
+    }, { once: true });
+  });
   const abertos = lerJson('ambiente3d.grupos', {});
   document.querySelectorAll('.amb-grupo').forEach(d => {
     if (d.dataset.grupo in abertos) d.open = abertos[d.dataset.grupo];

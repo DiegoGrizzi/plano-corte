@@ -12,7 +12,40 @@ const cimaLat = (yf = 38) => r(8, 4, 4, yf - 4) + r(48, 4, 4, yf - 4);
 // vista de lado: lateral clara (frente à direita)
 const lado = () => r(8, 4, 44, 36, false, CLARO);
 
+// caixa vista de frente, sem frentes (fundo claro atrás)
+const caixaF = () => r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 4, 36, 4) + r(12, 38, 36, 4) + r(12, 8, 36, 30, false, CLARO);
+// canto da caixa de frente (lateral + base) para mostrar a fixação
+const canto = () => r(10, 6, 8, 34) + r(18, 32, 34, 8);
+const cav = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="${AZL}" stroke-width="1"/>`;
+const paraf = (x, y) => `<line x1="${x}" y1="${y}" x2="${x + 16}" y2="${y}" stroke="${AZL}" stroke-width="2"/><line x1="${x}" y1="${y - 3}" x2="${x}" y2="${y + 3}" stroke="${AZL}" stroke-width="2"/>`;
+const minifix = (x, y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="${AZL}" stroke-width="1.2"/><line x1="${x - 8}" y1="${y}" x2="${x - 3}" y2="${y}" stroke="${AZL}" stroke-width="1.5"/>`;
+const prat = () => r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(13, 20, 34, 3);
+
 export const DESENHOS = {
+  // réguas de reforço (de frente, sem frentes): régua em azul na frente do fundo
+  'reguas:sem': svg(caixaF(), 'de frente'),
+  'reguas:cima': svg(caixaF() + r(12, 8, 36, 6, true), 'de frente'),
+  'reguas:baixo': svg(caixaF() + r(12, 32, 36, 6, true), 'de frente'),
+  'reguas:paralelas': svg(caixaF() + r(12, 8, 36, 6, true) + r(12, 32, 36, 6, true), 'de frente'),
+  'reguas:verticais': svg(caixaF() + r(12, 8, 6, 30, true) + r(42, 8, 6, 30, true), 'de frente'),
+  'reguaDiv:rasgo': svg(caixaF() + r(12, 8, 36, 6, true) + r(28.5, 14, 3, 24) + `<rect x="28.5" y="8" width="3" height="6" fill="none" stroke="${LINHA}" stroke-dasharray="1 1"/>`, 'de frente'),
+  'reguaDiv:porVao': svg(caixaF() + r(12, 8, 16.5, 6, true) + r(31.5, 8, 16.5, 6, true) + r(28.5, 8, 3, 30), 'de frente'),
+  // fita: bordas com fita em azul grosso
+  'fita:padrao': svg(r(10, 10, 40, 26) + `<line x1="10" y1="36" x2="50" y2="36" stroke="${AZL}" stroke-width="3"/>`, 'frente embaixo'),
+  'fita:premium': svg(r(10, 10, 40, 26) + `<rect x="10" y="10" width="40" height="26" fill="none" stroke="${AZL}" stroke-width="3"/>`, 'frente embaixo'),
+  // fixação da caixa (canto lateral + base, de frente)
+  'fixCaixa:minifix': svg(canto() + minifix(30, 36) + cav(10, 34.5, 14, 3), 'canto'),
+  'fixCaixa:parafuso': svg(canto() + paraf(6, 36), 'canto'),
+  'fixCaixa:parafusoCav': svg(canto() + paraf(6, 34) + cav(10, 37, 14, 2.5), 'canto'),
+  'fixCaixa:cavilha': svg(canto() + cav(10, 34.5, 14, 3), 'canto'),
+  'fixCaixa:vb': svg(canto() + `<rect x="18" y="26" width="8" height="6" rx="1.5" fill="${AZ}" stroke="${AZL}"/><circle cx="22" cy="29" r="1.5" fill="${AZL}"/>`, 'canto'),
+  'fixCaixa:sem': svg(canto(), 'canto'),
+  // suporte da prateleira solta (de frente)
+  'fixPrat:pino': svg(prat() + r(12, 23, 3, 2, true) + r(45, 23, 3, 2, true), 'de frente'),
+  'fixPrat:queijinho': svg(prat() + r(12, 23, 4, 4, true) + r(44, 23, 4, 4, true), 'de frente'),
+  'fixPrat:vb': svg(prat() + r(12, 16, 5, 4, true) + r(43, 16, 5, 4, true), 'de frente'),
+  'fixPrat:cadeirinha': svg(prat() + `<path d="M12 23 h5 v6 h-2 v-4 h-3 z M48 23 h-5 v6 h2 v-4 h3 z" fill="${AZ}" stroke="${AZL}"/>`, 'de frente'),
+  'fixPrat:parafuso': svg(prat() + paraf(2, 21.5).replace(/x2="18"/, 'x2="18"'), 'de frente'),
   // montagem da caixa (de frente)
   'montagem:laterais': svg(r(8, 4, 4, 36, true) + r(48, 4, 4, 36, true) + r(12, 4, 36, 4) + r(12, 36, 36, 4), 'de frente'),
   'montagem:base': svg(r(8, 4, 44, 4, true) + r(8, 36, 44, 4, true) + r(8, 8, 4, 28) + r(48, 8, 4, 28), 'de frente'),

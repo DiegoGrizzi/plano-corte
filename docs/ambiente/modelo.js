@@ -21,19 +21,32 @@ export const PADRAO = {
   folgaEmb: 3,               // embutida: folga entre a frente e a caixa
   folgaBase: 1, folgaLat: 1, // sobreposta: frentes acima da borda de baixo e para dentro das bordas dos lados
   recuoDiv: 0, recuoPratFixa: 0,   // divisória e prateleira fixa recuadas da frente
+  reguas: 'sem',             // réguas de reforço atrás (na frente do fundo): sem | cima | baixo | paralelas (cima e baixo) | verticais
+  reguaAlt: 85,              // largura da régua
+  reguaDiv: 'rasgo',         // com divisória: rasgo (régua inteira, divisória com recorte) | porVao (uma régua em cada vão)
+  fita: 'padrao',            // padrao (só lados que aparecem) | premium (todos os lados)
+  fixCaixa: 'minifix',       // minifix (minifix + cavilha) | parafuso | parafusoCav | cavilha | vb | sem
+  fixPrat: 'pino',           // suporte da prateleira solta: pino | queijinho | vb | cadeirinha | parafuso
   travessa: 100, recuoRodape: 50, vaoReforco: 600,
   folgaPorta: 2, recuoPrat: 20, folgaPrat: 1,
   folgaTopo: 3,              // frentes de cima ficam 3 abaixo do topo do móvel (não bate no mármore/tampo na instalação)
   gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira',
   gFundo: 'rasgo', gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40,
   gMinCaixa: 45,             // caixa mais baixa que isso não segura a corrediça (telescópica comum tem 45 de altura)
-  gMinCaixaOc: 68,           // oculta: menor lateral de madeira prática (fundo a 13 + fundo + gancho de trás); Blum usa 68 na gaveta mais baixa
+  gMinCaixaOc: 68,
+  gIntAlt: 150,              // gaveta interna (atrás da porta): altura de cada uma
+  afastEsp: 15, afastAlt: 45,      // afastador na lateral para a gaveta interna passar pela dobradiça (0 = sem)           // oculta: menor lateral de madeira prática (fundo a 13 + fundo + gancho de trás); Blum usa 68 na gaveta mais baixa
 };
 export const NOMES_PADRAO = {
   base: { dentro: 'Por dentro das laterais', baixo: 'Por baixo das laterais' },
   topo: { dentro: 'Por dentro das laterais', cima: 'Por cima das laterais' },
   fundo: { encaixado: 'Encaixado no rasgo', rebaixo: 'No rebaixo', sobreposto: 'Pregado atrás', sem: 'Sem fundo' },
   frentes: { sobrepor: 'Sobrepostas', embutida: 'Embutidas' },
+  reguas: { sem: 'Sem réguas', cima: 'Só em cima', baixo: 'Só embaixo', paralelas: 'Em cima e embaixo', verticais: 'Verticais nos lados' },
+  reguaDiv: { rasgo: 'Inteira, divisória com rasgo', porVao: 'Uma em cada vão' },
+  fita: { padrao: 'Só os lados que aparecem', premium: 'Todos os lados (premium)' },
+  fixCaixa: { minifix: 'Minifix + cavilha', parafuso: 'Parafuso', parafusoCav: 'Parafuso + cavilha', cavilha: 'Só cavilha', vb: 'VB', sem: 'Sem furação' },
+  fixPrat: { pino: 'Pino metálico', queijinho: 'Queijinho', vb: 'VB', cadeirinha: 'Suporte em L', parafuso: 'Parafuso' },
 };
 // Corrediça oculta, pelo manual da Blum TANDEM (563H, confere com Salice Unica): largura interna da gaveta = vão − 42
 // (laterais até 16 mm; 16 a 19 mm: linha TANDEM 19, vão − 49); caixa 10 mm mais curta que a corrediça; fundo da
@@ -176,25 +189,55 @@ export function montar(m, padrao = {}) {
   // capa = área que as frentes cobrem; a frente é a capa menos meia folga de cada lado
   const ge = q.folgaEmb - f / 2;
   const capaEmb = (r) => ({ x0: r.x0 + ge, x1: r.x1 - ge, y0: r.y0 + ge, y1: r.y1 - ge });
-  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, add, regioes, avisar, capaEmb };
+  const temReg = q.reguas !== 'sem';
+  const zc = temReg ? zf + e : zf;      // gavetas e prateleiras soltas ficam na frente das réguas
+  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb };
   const rect0 = { x0: xi0, x1: xi1, y0: yi0, y1: yi1 };
   const capa0 = emb ? capaEmb(rect0) : {
     x0: passaE ? e + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - e - f / 2 : L - q.folgaLat + f / 2,
     y0: R + q.folgaBase - f / 2, y1: A - q.folgaTopo + f / 2 };
   vao(raiz, rect0, capa0, ctx, []);
+  // réguas de reforço atrás, na frente do fundo
+  const ra = q.reguaAlt, hor = [], ver = [];
+  if (q.reguas === 'cima' || q.reguas === 'paralelas') { if (tT !== 'empe') hor.push([yi1 - ra, yi1]); }   // travessa de trás em pé já faz esse papel
+  if (q.reguas === 'baixo' || q.reguas === 'paralelas') hor.push([yi0, yi0 + ra]);
+  if (q.reguas === 'verticais') ver.push([xi0, xi0 + ra], [xi1 - ra, xi1]);
+  if (hor.length === 2 && hor[0][0] < hor[1][1] + 50) avisar('As réguas de cima e de baixo se encostam: altura pequena para as duas.');
+  const divs = pecas.filter(p => p.nome === 'Divisória'), fixas = pecas.filter(p => p.nome === 'Prateleira fixa');
+  // corta [a, b] nos intervalos ocupados
+  const cortar = (a, b, ocup) => {
+    const out = []; let ini = a;
+    for (const [o0, o1] of ocup.filter(([o0, o1]) => o1 > a && o0 < b).sort((u, w) => u[0] - w[0])) { if (o0 > ini + 1) out.push([ini, o0]); ini = Math.max(ini, o1); }
+    if (b > ini + 1) out.push([ini, b]); return out;
+  };
+  const regRasgo = [];
+  for (const [y0, y1] of hor) {
+    const cruza = divs.filter(d => d.y0 < y1 && d.y1 > y0);
+    if (q.reguaDiv === 'porVao') for (const [a, b] of cortar(xi0, xi1, cruza.map(d => [d.x0, d.x1]))) add('Régua de reforço', 'caixa', a, b, y0, y1, zf, zf + e, '', raiz.id);
+    else { add('Régua de reforço', 'caixa', xi0, xi1, y0, y1, zf, zf + e, '', raiz.id); cruza.forEach(d => regRasgo.push([d, y0, y1])); }
+  }
+  for (const [x0, x1] of ver) {
+    const cruza = fixas.filter(p => p.x0 < x1 && p.x1 > x0);
+    for (const [a, b] of cortar(yi0, yTopo, cruza.map(p => [p.y0, p.y1]))) add('Régua de reforço', 'caixa', x0, x1, a, b, zf, zf + e, '', raiz.id);
+  }
   // divisórias que chegam lá em cima: sobem até o topo e ganham recorte onde passa a travessa em pé
   for (const p of pecas) {
-    if (p.nome !== 'Divisória' || p.y1 < yi1 - 0.01) continue;
-    p.y1 = yTopo;
+    if (p.nome !== 'Divisória') continue;
     const rec = [];
-    if (tF === 'empe') rec.push({ y0: topoV - tw, y1: yTopo, z0: P - e, z1: P });
-    if (tT === 'empe') rec.push({ y0: topoV - tw, y1: yTopo, z0: zf, z1: zf + e });
+    if (p.y1 >= yi1 - 0.01) {
+      p.y1 = yTopo;
+      if (tF === 'empe') rec.push({ y0: topoV - tw, y1: yTopo, z0: P - e, z1: P });
+      if (tT === 'empe') rec.push({ y0: topoV - tw, y1: yTopo, z0: zf, z1: zf + e });
+    }
+    for (const [d, y0, y1] of regRasgo) if (d === p) rec.push({ y0, y1, z0: zf, z1: zf + e });
     if (rec.length) {
       p.recortes = rec;
       p.nome = 'Divisória com recorte';
-      p.obs = rec.map(c => `recorte ${fmt(c.z1 - c.z0)} × ${fmt(c.y1 - c.y0)} ${c.z1 === P ? 'na frente' : 'atrás'}, em cima`).join('; ');
+      p.obs = rec.map(c => `recorte ${fmt(c.z1 - c.z0)} × ${fmt(c.y1 - c.y0)} ${c.z1 === P ? 'na frente' : 'atrás'}, ${c.y1 >= p.y1 - 0.01 ? 'em cima' : c.y0 <= p.y0 + 0.01 ? 'embaixo' : `a ${fmt(c.y0 - p.y0)} de baixo`}`).join('; ');
     }
   }
+  // fita premium: todas as bordas das peças da caixa
+  if (q.fita === 'premium') for (const p of pecas) if (p.cls === 'caixa' || p.cls === 'rodape') p.fita = '4 lados';
   return { pecas, regioes, avisos, erros };
 }
 
@@ -203,7 +246,7 @@ const nomeVao = (cam) => cam.length ? `vão ${cam.join('.')}` : 'vão';
 // rect = espaço interno do vão; capa = área que a frente cobre (vai até o meio das prateleiras fixas/divisórias
 // vizinhas e até a borda de fora do móvel)
 function vao(v, rect, capa, ctx, cam) {
-  const { ei: e, P, Pf, zf, add, regioes, avisar, q, emb, capaEmb } = ctx;
+  const { ei: e, P, Pf, zf, zc, add, regioes, avisar, q, emb, capaEmb } = ctx;
   const reg = { id: v.id, ...rect, z0: zf, z1: P, folha: !v.div, cam, alturas: [[rect.y0, rect.y1]] };
   regioes.push(reg);
   const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
@@ -242,15 +285,21 @@ function vao(v, rect, capa, ctx, cam) {
   // vão final: prateleiras soltas + frente
   const f = q.folgaPorta;
   if (v.frente === 'gavetas') { gavetas(v, rect, capa, ctx, cam); return; }
+  const np0 = v.frente === '2portas' || v.frente === 'porta';
+  const ni0 = np0 ? Math.max(0, Math.floor(v.gInt || 0)) : 0;
+  const yb = rect.y0 + ni0 * q.gIntAlt;          // prateleiras soltas ficam acima das gavetas internas
   const n = Math.max(0, Math.floor(v.prat || 0));
-  const passo = (h - n * e) / (n + 1);
+  const passo = (rect.y1 - yb - n * e) / (n + 1);
   reg.alturas = [];   // espaços livres entre as prateleiras (para as medidas internas)
-  for (let k = 0; k <= n; k++) reg.alturas.push([rect.y0 + k * (passo + e), rect.y0 + k * (passo + e) + passo]);
+  for (let k = 0; k <= n; k++) reg.alturas.push([yb + k * (passo + e), yb + k * (passo + e) + passo]);
   for (let k = 0; k < n; k++) {
-    const y0 = rect.y0 + passo * (k + 1) + e * k;
-    add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zf, Pf - q.recuoPrat, '1 comprimento', v.id, e);
+    const y0 = yb + passo * (k + 1) + e * k;
+    add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zc, Pf - q.recuoPrat, '1 comprimento', v.id, e);
   }
   const np = v.frente === '2portas' ? 2 : v.frente === 'porta' ? 1 : 0;
+  const ni = np ? Math.max(0, Math.floor(v.gInt || 0)) : 0;
+  let yPrat = rect.y0;
+  if (ni) yPrat = gavetasInternas(v, rect, ni, ctx, cam);
   if (np) {
     const pw = (capa.x1 - capa.x0 - f * np) / np;
     for (let k = 0; k < np; k++) {
@@ -272,7 +321,7 @@ export function alturasFrentes(v, capaH, f) {
 export function corredica(P, zf) { return Math.min(G.corrMax, Math.floor((P - zf - G.folgaFundoCaixa) / 50) * 50); }
 
 function gavetas(v, rect, capa, ctx, cam) {
-  const { q, Pf: P, zf, add, avisar, ef } = ctx, f = q.folgaPorta, g = q.gEsp, fe = q.gFundoEsp;
+  const { q, Pf: P, zc: zf, add, avisar, ef } = ctx, f = q.folgaPorta, g = q.gEsp, fe = q.gFundoEsp;
   const n = Math.max(1, Math.floor(v.gav || 1));
   const { hs, total, soma } = alturasFrentes(v, capa.y1 - capa.y0, f);
   const nome = nomeVao(cam);
@@ -321,6 +370,43 @@ function gavetas(v, rect, capa, ctx, cam) {
   }
 }
 
+// gavetas internas (atrás da porta): sem frente de fora; a contra frente é a frente; afastadores nas laterais do vão
+// para a gaveta passar pela dobradiça. Ficam embaixo, uma em cima da outra.
+function gavetasInternas(v, rect, ni, ctx, cam) {
+  const { q, Pf, zc, add, avisar } = ctx, g = q.gEsp, fe = q.gFundoEsp;
+  const nome = nomeVao(cam), af = q.afastEsp > 0 ? q.afastEsp : 0;
+  const zFrente = Pf - 5;                                   // 5 atrás da porta
+  const corr = corredica(zFrente, zc);
+  const fl = folgaLado(q), largCx = rect.x1 - rect.x0 - 2 * af - 2 * fl;
+  const hCx = q.gIntAlt - 30;                               // 30 livres para tirar a gaveta
+  let so = false;
+  const erro = (t) => { avisar(t, v.id); so = true; };
+  if (ni * q.gIntAlt > rect.y1 - rect.y0) erro(`Gavetas internas do ${nome}: não cabem ${ni} de ${fmt(q.gIntAlt)} no vão.`);
+  else if (corr < G.corrMin) erro(`Gavetas internas do ${nome}: profundidade pequena demais para corrediça.`);
+  else if (hCx < (q.gCorr === 'oculta' ? q.gMinCaixaOc : q.gMinCaixa)) erro(`Gavetas internas do ${nome}: altura pequena demais para a caixa.`);
+  else if (largCx < 2 * g + 50) erro(`Gavetas internas do ${nome}: vão estreito demais.`);
+  const addC = (...a) => { const p = add(...a); if (so) p.so3d = true; return p; };
+  const z1 = zFrente, z0 = z1 - Math.max(100, corr - (q.gCorr === 'oculta' ? OCULTA.encurta : 0));
+  const x0 = rect.x0 + af + fl, x1 = x0 + largCx, r = q.fundoProf - 1;
+  for (let k = 0; k < ni; k++) {
+    const cy0 = rect.y0 + k * q.gIntAlt + G.folgaBaixo, cy1 = cy0 + hCx;
+    if (af && q.afastAlt > 0) {
+      const ay = cy0 + Math.max(0, (hCx - q.afastAlt) / 2);
+      addC('Afastador', 'caixa', rect.x0, rect.x0 + af, ay, ay + q.afastAlt, z0, z1, '', v.id, af);
+      addC('Afastador', 'caixa', rect.x1 - af, rect.x1, ay, ay + q.afastAlt, z0, z1, '', v.id, af);
+    }
+    const fy = q.gFundo === 'pregado' ? cy0 : q.gFundo === 'rebaixo' ? cy0 : cy0 + q.gFundoDist;
+    const py0 = q.gFundo === 'pregado' ? cy0 + fe : cy0;
+    if (q.gFundo === 'pregado') addC('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', v.id, fe);
+    else addC('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, fy, fy + fe, z0 + g - r, z1 - g + r, '', v.id, fe);
+    addC('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', v.id, g);
+    addC('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', v.id, g);
+    addC('Gaveta interna · frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '1 comprimento', v.id, g);
+    addC('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, py0, cy1, z0, z0 + g, '', v.id, g);
+  }
+  return rect.y0 + ni * q.gIntAlt;
+}
+
 // avisos do módulo inteiro (medidas básicas + o que a montagem encontrou)
 export function problemas(m, padrao = {}) {
   const e = [], ok = (v) => Number.isFinite(v) && v > 0, q = cfg(m, padrao);
@@ -345,11 +431,28 @@ export function medidas(p) {
 // ferragens do módulo: um par de corrediça por gaveta
 export function ferragens(m, padrao = {}) {
   const q = cfg(m, padrao), { pecas } = montar(m, padrao), out = [];
-  const frentes = pecas.filter(p => p.nome === 'Frente de gaveta').length;
-  if (frentes) {
-    const zf = q.fundo === 'encaixado' ? q.fundoDist + q.espFundo : q.fundo === 'sobreposto' || q.fundo === 'rebaixo' ? q.espFundo : 0;
-    const Pf = q.frentes === 'embutida' ? m.P - (m.espFrente > 0 ? m.espFrente : m.esp) : m.P;
-    out.push(`${frentes} par${frentes > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} ${corredica(Pf, zf)} mm, abertura ${q.gAbertura}`);
+  const so = pecas.filter(p => !p.so3d), conta = (re) => so.filter(p => re.test(p.nome)).length;
+  const frentes = conta(/^Frente de gaveta/), internas = conta(/^Gaveta interna · frente/);
+  const lat = so.find(p => p.nome === 'Gaveta · lateral');
+  if (internas && lat) out.push(`${internas} par${internas > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} para gaveta interna`);
+  if (frentes && lat) out.push(`${frentes} par${frentes > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} ${Math.round((lat.z1 - lat.z0 + (q.gCorr === 'oculta' ? OCULTA.encurta : 0)) / 50) * 50} mm, abertura ${q.gAbertura}`);
+  // dobradiças: 2 até 900 de altura, 3 até 1600, 4 acima
+  const dob = so.filter(p => p.nome === 'Porta').reduce((s, p) => { const h = p.y1 - p.y0; return s + (h <= 900 ? 2 : h <= 1600 ? 3 : 4); }, 0);
+  if (dob) out.push(`${dob} dobradiças (caneco 35)`);
+  const puxa = conta(/^Porta$|^Frente de gaveta/);
+  if (puxa) out.push(`${puxa} puxador${puxa > 1 ? 'es' : ''}`);
+  // fixação da caixa: cada encontro de peça com a lateral/divisória leva 2 pontos (3 se tiver mais de 400 de fundo)
+  if (q.fixCaixa !== 'sem') {
+    let pontos = 0;
+    for (const p of so) {
+      if (!/^(Base|Tampo|Travessa|Divisória|Prateleira fixa|Régua de reforço)/.test(p.nome)) continue;
+      const prof = /Travessa|Régua/.test(p.nome) ? Math.min(p.z1 - p.z0, p.y1 - p.y0) : p.z1 - p.z0;
+      pontos += 2 * (prof > 400 ? 3 : prof > 150 ? 2 : 1);
+    }
+    const tipos = { minifix: ['minifix', 'cavilha 8 × 30'], parafuso: ['parafuso 4,0 × 40'], parafusoCav: ['parafuso 4,0 × 40', 'cavilha 8 × 30'], cavilha: ['cavilha 8 × 30'], vb: ['VB'] }[q.fixCaixa];
+    for (const t of tipos) out.push(`${pontos} ${t}`);
   }
+  const soltas = conta(/^Prateleira$/);
+  if (soltas) out.push(`${soltas * 4} suportes de prateleira (${NOMES_PADRAO.fixPrat[q.fixPrat].toLowerCase()})`);
   return out;
 }

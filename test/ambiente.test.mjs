@@ -206,3 +206,48 @@ test('fundo no rebaixo, recuo da divisória e folgas das frentes', () => {
   const portas = pecas.filter(x => x.nome === 'Porta').sort((a, b) => a.x0 - b.x0);
   assert.strictEqual(portas[0].x0, 3); assert.strictEqual(portas[1].x1, 797); assert.strictEqual(portas[0].y0, 105);
 });
+
+test('réguas de reforço: inteira com rasgo na divisória ou uma por vão', () => {
+  const m = M.novoModulo('balcao');   // 800 x 720, esp 15, rodapé 100, fundo encaixado a 10 (zf 16)
+  m.tampo = 'inteiro';
+  m.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ frente: 'porta', prat: 1 }), M.novoVao({ frente: 'porta' })] });
+  m.over = { reguas: 'paralelas', reguaAlt: 85 };
+  let { pecas } = M.montar(m);
+  let r = pecas.filter(p => p.nome === 'Régua de reforço');
+  assert.strictEqual(r.length, 2);
+  assert.deepStrictEqual([r[0].x0, r[0].x1, r[0].z0, r[0].z1], [15, 785, 16, 31]);
+  const d = pecas.find(p => p.nome === 'Divisória com recorte');
+  assert.strictEqual(d.recortes.length, 2);
+  assert.match(d.obs, /recorte 15 × 85 atrás, em cima; recorte 15 × 85 atrás, embaixo/);
+  assert.strictEqual(pecas.find(p => p.nome === 'Prateleira').z0, 31);   // solta na frente da régua
+  m.over.reguaDiv = 'porVao';
+  ({ pecas } = M.montar(m));
+  r = pecas.filter(p => p.nome === 'Régua de reforço');
+  assert.strictEqual(r.length, 4);
+  assert.ok(pecas.some(p => p.nome === 'Divisória') && !pecas.some(p => p.nome === 'Divisória com recorte'));
+});
+
+test('ferragens: dobradiças, puxadores, fixação e suportes; fita premium', () => {
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ frente: '2portas', prat: 1 });
+  m.over = { fita: 'premium', fixCaixa: 'parafusoCav' };
+  const f = M.ferragens(m);
+  assert.ok(f.includes('4 dobradiças (caneco 35)'));
+  assert.ok(f.includes('2 puxadores'));
+  assert.ok(f.some(t => /parafuso 4,0 × 40/.test(t)) && f.some(t => /cavilha/.test(t)));
+  assert.ok(f.includes('4 suportes de prateleira (pino metálico)'));
+  assert.ok(M.montar(m).pecas.filter(p => p.cls === 'caixa').every(p => p.fita === '4 lados'));
+});
+
+test('gaveta interna atrás da porta, com afastador; prateleira solta fica acima', () => {
+  const m = M.novoModulo('balcao');   // vão interno 770 de largura, 115..705 de altura
+  m.vao = M.novoVao({ frente: 'porta', prat: 1, gInt: 2 });
+  const { pecas, avisos } = M.montar(m);
+  assert.deepStrictEqual(avisos, []);
+  assert.strictEqual(pecas.filter(p => p.nome === 'Gaveta interna · frente').length, 2);
+  assert.strictEqual(pecas.filter(p => p.nome === 'Afastador').length, 4);
+  const lat = pecas.filter(p => p.nome === 'Gaveta · lateral').sort((a, b) => a.x0 - b.x0)[0];
+  assert.strictEqual(lat.x0, 15 + 15 + 12.5);              // lateral + afastador + folga da corrediça
+  assert.ok(pecas.find(p => p.nome === 'Prateleira').y0 > 115 + 300);
+  assert.ok(M.ferragens(m).some(t => /2 pares de corrediça .* gaveta interna/.test(t)));
+});
