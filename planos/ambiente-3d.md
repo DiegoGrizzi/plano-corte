@@ -44,7 +44,7 @@ wooddesigner.org (Polyboard), ajuda do Mozaik.
 
 ## Fases
 - **A — Fundação** (FEITA 15/12): padrão da fábrica + motor de vãos (dividir e preencher) + editar vão clicando no 3D. Motor em docs/ambiente/modelo.js, testes em test/ambiente.test.mjs.
-- **B — Ambiente**: paredes, arrastar/encaixar/girar módulos, colisão.
+- **B — Ambiente** (ADIADA a pedido, 15/12: prioridade é mais opções nos módulos): paredes, arrastar/encaixar/girar módulos, colisão.
 - **C — Biblioteca**: modelos prontos, salvar meus modelos, tamponamento, porta de correr, cabideiro, basculante.
 - **D — Conferência**: vista frontal 2D com cotas, PDF, validações de chapa e máquina.
 - **Depois — Produção**: salvar no banco, plano de corte, .CUT, XML Flexdrill, etiquetas, orçamento.

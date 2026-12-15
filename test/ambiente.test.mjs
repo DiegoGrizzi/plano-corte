@@ -123,3 +123,30 @@ test('corrediça oculta pelo manual Blum: 14 embaixo, 7 em cima, fundo a 13, mí
   m.vao.gav = 7;
   assert.ok(M.montar(m, pad).avisos.some(a => /mínimo do padrão para corrediça oculta é 68/.test(a)));
 });
+
+test('travessa da frente em pé: divisória sobe até o topo com recorte; só a travessa da frente', () => {
+  const m = M.novoModulo('balcao');   // 800 x 720, rodapé 100, travessas
+  m.travF = 'empe'; m.travT = 'sem';
+  m.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ frente: 'gavetas', gav: 2 }), M.novoVao({ frente: 'porta' })] });
+  const { pecas, avisos } = M.montar(m);
+  assert.deepStrictEqual(avisos, []);
+  const tr = pecas.filter(p => p.nome.startsWith('Travessa'));
+  assert.strictEqual(tr.length, 1);
+  assert.deepStrictEqual([tr[0].nome, tr[0].x0, tr[0].x1, tr[0].y0, tr[0].y1, tr[0].z0, tr[0].z1], ['Travessa em pé', 15, 785, 620, 720, 535, 550]);
+  const d = pecas.find(p => p.nome === 'Divisória com recorte');
+  assert.strictEqual(d.y1, 720);   // sem peça deitada em cima: vai até o topo
+  assert.deepStrictEqual(d.recortes, [{ y0: 620, y1: 720, z0: 535, z1: 550 }]);
+  // gaveta de cima fica abaixo da travessa
+  const lat = pecas.filter(p => p.nome === 'Gaveta · lateral');
+  assert.ok(Math.max(...lat.map(p => p.y1)) <= 620);
+});
+
+test('lateral que passa das frentes: avança a espessura da porta e a porta fica por dentro', () => {
+  const m = M.novoModulo('balcao');
+  m.latE = 'frente';
+  const { pecas } = M.montar(m);
+  const le = pecas.filter(p => p.nome === 'Lateral').sort((a, b) => a.x0 - b.x0)[0];
+  assert.strictEqual(le.z1, 550 + 15);
+  const pe = pecas.filter(p => p.nome === 'Porta').sort((a, b) => a.x0 - b.x0)[0];
+  assert.strictEqual(pe.x0, 15 + 2);   // folga cheia contra a lateral
+});

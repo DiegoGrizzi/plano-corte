@@ -107,14 +107,22 @@ export function montar(m, padrao = {}) {
   const lat = q.montagem === 'laterais';
 
   // caixa
-  const yl0 = lat ? 0 : R + e, yl1 = lat ? A : A - e;   // laterais por fora descem até o chão, com o rodapé por dentro
-  add('Lateral', 'caixa', 0, e, yl0, yl1, zb, P, '1 comprimento', raiz.id);
-  add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, P, '1 comprimento', raiz.id);
+  // travessas: cada uma deitada (horizontal) ou em pé (vertical, sempre por dentro, entre as laterais); a de trás pode não ter
+  const trav = m.tampo === 'travessas', tw = q.travessa;
+  const tF = trav ? (m.travF || 'deitada') : null, tT = trav ? (m.travT || 'deitada') : null;
+  const temTopo = !trav || tF === 'deitada' || tT === 'deitada';          // tem peça deitada em cima
+  const yl0 = lat ? 0 : R + e, yl1 = lat || !temTopo ? A : A - e;         // laterais por fora descem até o chão, com o rodapé por dentro
+  // lateral que passa das frentes: avança a espessura da porta e as frentes daquele lado ficam por dentro dela
+  const passaE = m.latE === 'frente', passaD = m.latD === 'frente';
+  add('Lateral', 'caixa', 0, e, yl0, yl1, zb, passaE ? P + e : P, '1 comprimento', raiz.id);
+  add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, passaD ? P + e : P, '1 comprimento', raiz.id);
   const xa = lat ? e : 0, xb = lat ? L - e : L;
   add('Base', 'caixa', xa, xb, R, R + e, zb, P, '1 comprimento', raiz.id);
-  if (m.tampo === 'travessas') {
-    add('Travessa', 'caixa', xa, xb, A - e, A, P - q.travessa, P, '1 comprimento', raiz.id);
-    add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + q.travessa, '', raiz.id);
+  const yTopo = temTopo ? A - e : A;     // até onde vão as divisórias
+  const topoV = lat ? A : yl1;           // em cima da travessa em pé
+  if (trav) {
+    if (tF === 'deitada') add('Travessa', 'caixa', xa, xb, A - e, A, P - tw, P, '1 comprimento', raiz.id);
+    else add('Travessa em pé', 'caixa', e, L - e, topoV - tw, topoV, P - e, P, '1 comprimento', raiz.id);
   } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento', raiz.id);
   if (R > 0) {
     // rodapé: quadro fechado nos 4 lados, por dentro das laterais, com reforço(s) no meio
@@ -128,17 +136,36 @@ export function montar(m, padrao = {}) {
     const vr = (ix1 - ix0 - nr * e) / (nr + 1);
     for (let k = 0; k < nr; k++) { const x0 = ix0 + vr * (k + 1) + e * k; add('Rodapé · reforço', 'rodape', x0, x0 + e, 0, R, zb + e, z1 - e, '', raiz.id); }
   }
-  const yi0 = R + e, yi1 = A - e, xi0 = e, xi1 = L - e;
+  // o vão vai até embaixo da travessa da frente quando ela está em pé (é o que dá para usar na frente)
+  const yi0 = R + e, yi1 = tF === 'empe' ? topoV - tw : yTopo, xi0 = e, xi1 = L - e;
   let zf = zb;
   if (q.fundo === 'encaixado') {
     const r = q.fundoProf - 1;
-    add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, yi1 + r, q.fundoDist, q.fundoDist + fe, '', raiz.id, fe);
+    add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, Math.min(yTopo + r, A), q.fundoDist, q.fundoDist + fe, '', raiz.id, fe);
     zf = q.fundoDist + fe;
   } else if (q.fundo === 'sobreposto') add('Fundo', 'fundo', 0, L, R, A, 0, fe, '', raiz.id, fe);
+  if (trav && tT !== 'sem') {
+    if (tT === 'deitada') add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + tw, '', raiz.id);
+    else add('Travessa em pé', 'caixa', e, L - e, topoV - tw, topoV, zf, zf + e, '', raiz.id);
+  }
 
   const avisar = (texto, id) => { avisos.push(texto); if (id && !erros.includes(id)) erros.push(id); };
   const ctx = { m, q, e, P, zf, add, regioes, avisar };
-  vao(raiz, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, { x0: 0, x1: L, y0: R, y1: A }, ctx, []);
+  const f = q.folgaPorta;
+  vao(raiz, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, { x0: passaE ? e + f / 2 : 0, x1: passaD ? L - e - f / 2 : L, y0: R, y1: A }, ctx, []);
+  // divisórias que chegam lá em cima: sobem até o topo e ganham recorte onde passa a travessa em pé
+  for (const p of pecas) {
+    if (p.nome !== 'Divisória' || p.y1 < yi1 - 0.01) continue;
+    p.y1 = yTopo;
+    const rec = [];
+    if (tF === 'empe') rec.push({ y0: topoV - tw, y1: yTopo, z0: P - e, z1: P });
+    if (tT === 'empe') rec.push({ y0: topoV - tw, y1: yTopo, z0: zf, z1: zf + e });
+    if (rec.length) {
+      p.recortes = rec;
+      p.nome = 'Divisória com recorte';
+      p.obs = rec.map(c => `recorte ${fmt(c.z1 - c.z0)} × ${fmt(c.y1 - c.y0)} ${c.z1 === P ? 'na frente' : 'atrás'}, em cima`).join('; ');
+    }
+  }
   return { pecas, regioes, avisos, erros };
 }
 
@@ -272,7 +299,8 @@ export function problemas(m, padrao = {}) {
   if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
   if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
   if (m.P < q.travessa + 50) e.push('Profundidade pequena demais.');
-  if (m.tampo === 'travessas' && m.P < 2 * q.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
+  if (m.tampo === 'travessas' && (m.travF || 'deitada') === 'deitada' && (m.travT || 'deitada') === 'deitada' && m.P < 2 * q.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
+  if (m.tampo === 'travessas' && m.travF === 'empe' && m.A < (m.rodape || 0) + m.esp + q.travessa + 50) e.push('Altura pequena demais para a travessa em pé.');
   if (e.length) return e;
   return montar(m, padrao).avisos;
 }

@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151633';
+import * as M from './modelo.js?v=202612151649';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -97,11 +97,13 @@ function desenhar3d() {
         const opac = !raioX || p.cls === 'gaveta' ? 1 : p.cls === 'porta' ? 0.12 : 0.3;
         const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
           transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
-        const mesh = caixa3d(x + p.x0, x + p.x1, m.chao + p.y0, m.chao + p.y1, p.z0, p.z1, mat);
-        mesh.userData = { mod: i, vao: p.vao };
-        const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
-        linhas.position.copy(mesh.position);
-        grupo.add(mesh, linhas);
+        for (const b of pedacos(p)) {
+          const mesh = caixa3d(x + b.x0, x + b.x1, m.chao + b.y0, m.chao + b.y1, b.z0, b.z1, mat);
+          mesh.userData = { mod: i, vao: p.vao };
+          const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
+          linhas.position.copy(mesh.position);
+          grupo.add(mesh, linhas);
+        }
       }
       // áreas dos vãos finais: invisíveis, só para dar para clicar num vão vazio
       for (const r of regioes) {
@@ -132,6 +134,20 @@ function desenhar3d() {
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + 2000, 3000), new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
   chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, -1, 1500 - 300);
   grupo.add(chao);
+}
+
+// peça com recortes (cantos tirados em y × z): fatia na altura e tira da profundidade o que o recorte ocupa
+function pedacos(p) {
+  if (!p.recortes?.length) return [p];
+  const ys = [...new Set([p.y0, p.y1, ...p.recortes.flatMap(c => [c.y0, c.y1])])].filter(y => y >= p.y0 && y <= p.y1).sort((a, b) => a - b);
+  const out = [];
+  for (let k = 0; k < ys.length - 1; k++) {
+    const y0 = ys[k], y1 = ys[k + 1], ym = (y0 + y1) / 2;
+    let z0 = p.z0, z1 = p.z1;
+    for (const c of p.recortes) if (ym > c.y0 && ym < c.y1) { if (c.z1 >= z1 - 0.01) z1 = Math.min(z1, c.z0); else if (c.z0 <= z0 + 0.01) z0 = Math.max(z0, c.z1); }
+    if (z1 > z0) out.push({ ...p, y0, y1, z0, z1 });
+  }
+  return out;
 }
 
 function realcar(x, m, r, cor, opac) {
@@ -284,7 +300,11 @@ function desenharEditor() {
       ${campo('Profundidade (mm)', inp(D, 'P', m.P))}${campo('Altura do chão (mm)', inp(D, 'chao', m.chao))}
       ${campo('Espessura', sel_(D, 'esp', espOpc(), m.esp))}
       ${campo('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
-      ${campo('Tampo', sel_(D, 'tampo', { inteiro: 'Inteiro', travessas: `2 travessas de ${q.travessa}` }, m.tampo))}
+      ${campo('Tampo', sel_(D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo))}
+      ${m.tampo === 'travessas' ? campo('Travessa da frente', sel_(D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada'))
+        + campo('Travessa de trás', sel_(D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada')) : ''}
+      ${campo('Lateral esquerda', sel_(D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal'))}
+      ${campo('Lateral direita', sel_(D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal'))}
       ${campo('Montagem', sel_(D, 'o_montagem', comPadrao('montagem'), m.over?.montagem || ''))}
       ${campo('Fundo', sel_(D, 'o_fundo', comPadrao('fundo'), m.over?.fundo || ''))}
     </div>
@@ -298,8 +318,8 @@ function desenharEditor() {
     const k = el.dataset.campo;
     if (k === 'nome') { m.nome = el.value.trim() || 'Módulo'; salvar(); desenharLista(); return; }
     if (k.startsWith('o_')) { m.over = { ...(m.over || {}) }; const c = k.slice(2); if (el.value) m.over[c] = el.value; else delete m.over[c]; }
-    else m[k] = k === 'tampo' ? el.value : num(el.value);
-    tudo(false);
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD'].includes(k) ? el.value : num(el.value);
+    tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
   $('ambEsq').onclick = () => mover(-1);
@@ -400,13 +420,13 @@ function desenharPecas() {
     if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="5" class="erro">${pr.join(' ')}</td></tr>`); return; }
     const grupos = new Map();
     for (const p of M.montar(m, padrao).pecas.filter(p => !p.so3d)) {
-      const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.fita].join('|');
+      const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.fita, p.obs || ''].join('|');
       const g = grupos.get(k) || { ...p, c, l, qtd: 0 };
       g.qtd++; grupos.set(k, g);
       area[p.esp] = (area[p.esp] || 0) + (c * l) / 1e6;
     }
     M.ferragens(m, padrao).forEach(t => ferr.push(`${nome}: ${t}`));
-    [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : nome}</td><td>${g.nome}</td><td class="num">${g.qtd}</td>
+    [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : nome}</td><td>${g.nome}${g.obs ? `<br><span class="dica">${g.obs}</span>` : ''}</td><td class="num">${g.qtd}</td>
       <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.fita || '—'}</td></tr>`));
   });
   $('ambPecas').innerHTML = `<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Fita de borda</th></tr></thead>
