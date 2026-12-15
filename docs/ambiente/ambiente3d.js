@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151801';
-import { DESENHOS } from './desenhos.js?v=202612151801';
+import * as M from './modelo.js?v=202612151802';
+import { DESENHOS } from './desenhos.js?v=202612151802';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -351,7 +351,7 @@ function desenharPadrao() {
     if (el.tagName === 'SELECT') desenharPadrao();
     tudo();
   }));
-  $('ambPadraoReset').onclick = () => { if (confirm('Voltar todo o padrão da fábrica para o original?')) { padrao = {}; desenharPadrao(); tudo(); } };
+  $('ambPadraoReset').onclick = async () => { if (await confirmar('Todas as medidas e opções do padrão da fábrica voltam para as originais. Os módulos que trocaram algo por conta própria continuam como estão.', { titulo: 'Voltar ao padrão original?', ok: 'Voltar ao original', perigo: true })) { padrao = {}; desenharPadrao(); tudo(); } };
 }
 
 // folgas e recuos que cada módulo pode trocar
@@ -535,8 +535,8 @@ function desenharVao() {
   box.querySelector('#vLarg')?.addEventListener('click', () => fazerDiv('v'));
   box.querySelector('#vMais')?.addEventListener('click', () => { v.filhos.push(M.novoVao()); redesenha(); });
   box.querySelector('#vMenos')?.addEventListener('click', () => { v.filhos.pop(); v.tam = v.tam.slice(0, v.filhos.length); redesenha(); });
-  box.querySelector('#vJuntar')?.addEventListener('click', () => {
-    if (!confirm('Desfazer a divisão? O que estiver dentro das partes some.')) return;
+  box.querySelector('#vJuntar')?.addEventListener('click', async () => {
+    if (!(await confirmar('O vão volta a ser um só. O que estiver dentro das partes (prateleiras, frentes, gavetas) some.', { titulo: 'Desfazer a divisão?', ok: 'Desfazer', perigo: true }))) return;
     Object.assign(v, { div: null, filhos: [], tam: [] }); redesenha();
   });
 }
@@ -594,7 +594,7 @@ async function preparar() {
   $('ambRaioX').onchange = (ev) => { raioX = ev.target.checked; desenhar3d(); };
   $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
-  $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; selVao = null; tudo(); } };
+  $('ambLimpar').onclick = async () => { if (await confirmar(`Os ${ambiente.length} módulos do ambiente são apagados. Não dá para desfazer.`, { titulo: 'Limpar o ambiente?', ok: 'Apagar tudo', perigo: true })) { ambiente = []; sel = 0; selVao = null; tudo(); } };
   // cada grupo do menu lembra se ficou aberto ou fechado
   // largura do menu: arrasta a barra entre o menu e o 3D (fica salva)
   const tela = $('ambTela'), bar = $('ambArrasta');
