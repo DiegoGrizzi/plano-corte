@@ -53,7 +53,7 @@ function pecasModulo(m) {
   const lat = m.montagem === 'laterais';           // laterais por fora (base e tampo entre elas) ou base e tampo por fora
 
   // laterais
-  const yl0 = lat ? R : R + e, yl1 = lat ? A : A - e;   // as laterais apoiam em cima do rodapé (quadro próprio)
+  const yl0 = lat ? 0 : R + e, yl1 = lat ? A : A - e;   // laterais por fora descem até o chão, com o rodapé por dentro
   add('Lateral', 'caixa', 0, e, yl0, yl1, zb, P, '1 comprimento');
   add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, P, '1 comprimento');
   const xa = lat ? e : 0, xb = lat ? L - e : L;     // base e tampo
@@ -63,15 +63,15 @@ function pecasModulo(m) {
     add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + C.travessa, '');
   } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento');
   if (R > 0) {
-    // Rodapé é sempre um quadro fechado nos 4 lados (frente recuada, traseira, 2 laterais), com reforço(s) no meio;
-    // o móvel apoia em cima dele.
-    const z1 = P - C.recuoRodape;
-    add('Rodapé · frente', 'rodape', 0, L, 0, R, z1 - e, z1, '1 comprimento');
-    add('Rodapé · traseira', 'rodape', 0, L, 0, R, zb, zb + e, '');
-    add('Rodapé · lateral', 'rodape', 0, e, 0, R, zb + e, z1 - e, '1 comprimento');
-    add('Rodapé · lateral', 'rodape', L - e, L, 0, R, zb + e, z1 - e, '1 comprimento');
+    // Rodapé é sempre um quadro fechado nos 4 lados (frente recuada, traseira, 2 laterais), com reforço(s) no meio.
+    // Fica POR DENTRO das laterais do móvel (não aparece do lado); só ficaria por fora com tamponamento (ainda não há).
+    const z1 = P - C.recuoRodape, q0 = e, q1 = L - e;
+    add('Rodapé · frente', 'rodape', q0, q1, 0, R, z1 - e, z1, '1 comprimento');
+    add('Rodapé · traseira', 'rodape', q0, q1, 0, R, zb, zb + e, '');
+    add('Rodapé · lateral', 'rodape', q0, q0 + e, 0, R, zb + e, z1 - e, '');
+    add('Rodapé · lateral', 'rodape', q1 - e, q1, 0, R, zb + e, z1 - e, '');
     // reforços: pelo menos 1, e mais um a cada C.vaoReforco de largura, divididos por igual
-    const ix0 = e, ix1 = L - e, nr = Math.max(1, Math.ceil((ix1 - ix0) / C.vaoReforco) - 1);
+    const ix0 = q0 + e, ix1 = q1 - e, nr = Math.max(1, Math.ceil((ix1 - ix0) / C.vaoReforco) - 1);
     const vr = (ix1 - ix0 - nr * e) / (nr + 1);
     for (let k = 0; k < nr; k++) {
       const x0 = ix0 + vr * (k + 1) + e * k;
