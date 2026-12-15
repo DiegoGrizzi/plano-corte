@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambiente 3D · Plano de corte</title>
+  <link rel="stylesheet" href="../estilo.css?v=202612151335">
+  <style>
+    /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    header.topo { flex: none; }
+    .tag { font-size: 12px; font-weight: 500; color: var(--texto2); background: var(--bg); border: 1px solid var(--borda); border-radius: 999px; padding: 1px 8px; }
+    .amb { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+    .amb-lado { background: var(--card); border-right: 1px solid var(--borda); overflow-y: auto; padding: 16px 18px 24px; }
+    .amb-centro { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .amb-3d { flex: 1; min-height: 0; position: relative; }
+    #amb3d { position: absolute; inset: 0; background: #f4f2ee; }
+    #amb3d canvas { display: block; touch-action: none; cursor: grab; }
+    #amb3d canvas:active { cursor: grabbing; }
+    .amb-barra { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: none; }
+    .amb-barra > * { pointer-events: auto; }
+    .amb-barra label { display: flex; gap: 6px; align-items: center; font-size: 13px; background: rgba(255,255,255,.92); border: 1px solid var(--borda); border-radius: var(--raio); padding: 5px 10px; }
+    .amb-barra input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
+    .amb-barra button { height: 32px; padding: 0 12px; font-size: 13px; }
+    .amb-ajuda { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--texto2); background: rgba(255,255,255,.85); border-radius: 6px; padding: 3px 8px; pointer-events: none; }
+    .amb-pecas { flex: none; background: var(--card); border-top: 1px solid var(--borda); display: flex; flex-direction: column; max-height: 45%; }
+    .amb-pecas > button { border: none; border-radius: 0; justify-content: space-between; width: 100%; height: 40px; font-weight: 600; background: var(--card); }
+    #ambPecas { overflow: auto; padding: 0 18px 16px; }
+    .amb-pecas.fechado #ambPecas { display: none; }
+    #ambPecas td.num, #ambPecas th.num { text-align: right; white-space: nowrap; }
+    .amb-add, .amb-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .amb-add button, .amb-lista button { height: 32px; padding: 0 10px; font-size: 13px; }
+    .amb-lista button.ativo { background: var(--primaria); color: #fff; border-color: var(--primaria); }
+    .amb-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+    .amb-campos .campo select, .amb-campos .campo input { width: 100%; }
+    .amb-tit { font-size: 15px; font-weight: 600; margin: 4px 0 10px; }
+    .amb-sec { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto2); margin: 0 0 8px; }
+    #semLogin { margin: 60px auto; max-width: 420px; text-align: center; }
+    @media (max-width: 900px) {
+      body { overflow: auto; height: auto; }
+      .amb { grid-template-columns: 1fr; }
+      .amb-lado { border-right: none; border-bottom: 1px solid var(--borda); }
+      .amb-3d { height: 60vh; flex: none; }
+      .amb-pecas { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <h1>Ambiente 3D <span class="tag">experimental</span></h1>
+    <div style="display:flex; gap:16px; align-items:center">
+      <a href="../admin/">Área do ADM</a>
+      <a href="../">Tela do operador</a>
+    </div>
+  </header>
+
+  <div id="semLogin" class="card oculto">
+    <h2 style="margin:0 0 8px; font-size:18px">Entre pelo ADM</h2>
+    <p class="dica">O Ambiente 3D é só para quem tem acesso de ADM.</p>
+    <a class="botao primario" href="../admin/">Ir para a Área do ADM</a>
+  </div>
+
+  <div class="amb oculto" id="ambTela">
+    <aside class="amb-lado">
+      <p class="amb-sec">Adicionar módulo</p>
+      <div class="amb-add" id="ambAdd"></div>
+      <p class="amb-sec">Módulos do ambiente</p>
+      <div class="amb-lista" id="ambLista"></div>
+      <div id="ambEditor"></div>
+    </aside>
+    <section class="amb-centro">
+      <div class="amb-3d">
+        <div id="amb3d"></div>
+        <div class="amb-barra">
+          <label><input type="checkbox" id="ambPortas" checked> Portas</label>
+          <label><input type="checkbox" id="ambMedidas" checked> Medidas</label>
+          <span style="flex:1"></span>
+          <button id="ambVista">Enquadrar</button>
+          <button id="ambLimpar" class="perigo">Limpar ambiente</button>
+        </div>
+        <div class="amb-ajuda">Arraste para girar · roda do mouse para aproximar · botão direito para mover · clique num móvel para editar</div>
+      </div>
+      <div class="amb-pecas fechado" id="ambPecasBox">
+        <button id="ambPecasBtn"><span>Lista de peças e ferragens</span><span id="ambPecasSeta">▲</span></button>
+        <div id="ambPecas"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="../vendor/supabase.js"></script>
+  <script src="../js/util.js?v=202612151335"></script>
+  <script src="../js/banco.js?v=202612151335"></script>
+  <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
+  <script type="module" src="ambiente3d.js?v=202612151335"></script>
+</body>
+</html>

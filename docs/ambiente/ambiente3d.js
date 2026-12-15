@@ -1,6 +1,6 @@
-// Aba "Ambiente 3D" do ADM (experimental, 15/12/2026): monta móveis por módulos com medidas (como a modulação do
-// Cortecloud) e mostra em 3D, com a lista de peças. Tudo desta aba fica neste arquivo, na <section id="aba-ambiente">,
-// no botão do menu e em docs/vendor/three. Para tirar a aba, apague esses quatro e a linha 'ambiente' do abrirAba.
+// Página "Ambiente 3D" (experimental, 15/12/2026): monta móveis por módulos com medidas (como a modulação do
+// Cortecloud) e mostra em 3D, com a lista de peças. Fica toda em docs/ambiente/ (esta página + este arquivo) e usa
+// docs/vendor/three; o link está no topo do ADM. Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 
@@ -461,3 +461,16 @@ async function preparar() {
 }
 
 window.Ambiente3D = { abrir, pecasModulo, medidas };
+
+// Só para quem entrou no ADM (a sessão do Supabase fica guardada no navegador)
+(async function iniciarPagina() {
+  let ok = false;
+  try { ok = !!(await window.Banco?.sessao?.()); } catch { /* sem conexão: trata como sem login */ }
+  if (!ok) { $('semLogin').classList.remove('oculto'); return; }
+  $('ambTela').classList.remove('oculto');
+  $('ambPecasBtn').onclick = () => {
+    const box = $('ambPecasBox'), fechado = box.classList.toggle('fechado');
+    $('ambPecasSeta').textContent = fechado ? '▲' : '▼';
+  };
+  abrir();
+})();

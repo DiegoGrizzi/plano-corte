@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612151313">
+  <link rel="stylesheet" href="../estilo.css?v=202612151335">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -27,21 +27,6 @@
     .ok { color: var(--sucesso); font-size: 14px; margin-top: 10px; }
     .ok:empty { display: none; }
     td input { height: 34px; font-size: 14px; }
-    .amb { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
-    .amb-add, .amb-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .amb-add button, .amb-lista button { height: 32px; padding: 0 10px; font-size: 13px; }
-    .amb-lista button.ativo { background: var(--primaria); color: #fff; border-color: var(--primaria); }
-    .amb-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-    .amb-campos .campo select, .amb-campos .campo input { width: 100%; }
-    .amb-tit { font-size: 15px; font-weight: 600; margin: 4px 0 10px; }
-    #amb3d { height: 480px; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; background: #f4f2ee; }
-    #amb3d canvas { display: block; touch-action: none; cursor: grab; }
-    #amb3d canvas:active { cursor: grabbing; }
-    .amb-barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
-    .amb-barra label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
-    .amb-barra input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
-    #ambPecas td.num, #ambPecas th.num { text-align: right; white-space: nowrap; }
-    @media (max-width: 1100px) { .amb { grid-template-columns: 1fr; } #amb3d { height: 380px; } }
     @media (max-width: 860px) { .adm { grid-template-columns: 1fr; } nav.menu { flex-direction: row; flex-wrap: wrap; } }
     /* computador: topo e menu ficam parados, só o quadro do meio rola */
     @media (min-width: 861px) {
@@ -58,6 +43,7 @@
     <div style="display:flex; gap:16px; align-items:center">
       <a href="../">Tela do operador</a>
       <a href="../usinagem.html" id="linkUsin" class="oculto">Tela de usinagem</a>
+      <a href="../ambiente/" id="linkAmb" class="oculto">Ambiente 3D</a>
       <a href="#" id="sair" class="oculto">Sair</a>
     </div>
   </header>
@@ -102,7 +88,6 @@
         <button data-aba="seccionadoras">Máquinas</button>
         <button data-aba="config">Serra e refilo</button>
         <button data-aba="usinagem">Usinagem</button>
-        <button data-aba="ambiente">Ambiente 3D</button>
         <button data-aba="conta">Conta</button>
       </nav>
 
@@ -405,31 +390,7 @@
           Faça também uma cava reta escolhendo a fresa certa e salve. Com esses 2 arquivos eu vejo como a máquina grava o caminho e a fresa.</p>
       </section>
 
-      <!-- Aba experimental: Ambiente 3D (código todo em ambiente3d.js + vendor/three) -->
-      <section class="card oculto" id="aba-ambiente">
-        <h2 class="secao">Ambiente 3D <span class="dica" style="font-weight:400">(experimental)</span></h2>
-        <div class="amb">
-          <div class="amb-lado">
-            <div class="amb-add" id="ambAdd"></div>
-            <div class="amb-lista" id="ambLista"></div>
-            <div id="ambEditor"></div>
-          </div>
-          <div>
-            <div id="amb3d"></div>
-            <div class="amb-barra">
-              <label class="check"><input type="checkbox" id="ambPortas" checked> Mostrar portas</label>
-              <label class="check"><input type="checkbox" id="ambMedidas" checked> Mostrar medidas</label>
-              <span class="dica">Arraste para girar, roda do mouse para aproximar, botão direito para mover. Clique num móvel para editar.</span>
-              <span style="flex:1"></span>
-              <button id="ambVista">Enquadrar</button><button id="ambLimpar" class="perigo">Limpar ambiente</button>
-            </div>
-          </div>
-        </div>
-        <h3 class="amb-tit" style="margin-top:20px">Peças do ambiente</h3>
-        <div id="ambPecas"></div>
-      </section>
-
-      <section class="card oculto" id="aba-conta">
+<section class="card oculto" id="aba-conta">
         <h2 class="secao">Trocar senha</h2>
         <form id="formSenha" novalidate style="max-width:320px">
           <div class="campo"><label for="sNova">Nova senha (mín. 6 caracteres)</label><input id="sNova" type="password" autocomplete="new-password"></div>
@@ -458,12 +419,10 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612151313"></script>
-  <script src="../js/banco.js?v=202612151313"></script>
-  <script src="../js/relatorios.js?v=202612151313"></script>
-  <script src="../desenho.js?v=202612151313"></script>
-  <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612151313"></script>
-  <script src="admin.js?v=202612151313"></script>
+  <script src="../js/util.js?v=202612151335"></script>
+  <script src="../js/banco.js?v=202612151335"></script>
+  <script src="../js/relatorios.js?v=202612151335"></script>
+  <script src="../desenho.js?v=202612151335"></script>
+  <script src="admin.js?v=202612151335"></script>
 </body>
 </html>

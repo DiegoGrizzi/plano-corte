@@ -5,6 +5,7 @@ function mostrarTela(qual) {
   ['telaLogin', 'telaEsqueci', 'telaNovaSenha', 'painel'].forEach(t => $(t).classList.toggle('oculto', t !== qual));
   $('sair').classList.toggle('oculto', qual !== 'painel');
   $('linkUsin').classList.toggle('oculto', qual !== 'painel');
+  $('linkAmb').classList.toggle('oculto', qual !== 'painel');
 }
 
 // Chegada pelo link do e-mail de redefinição de senha (#...type=recovery) ou link vencido (#error=...)
@@ -94,13 +95,12 @@ document.querySelectorAll('nav.menu button').forEach(b => b.addEventListener('cl
 
 function abrirAba(aba) {
   document.querySelectorAll('nav.menu button').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
-  ['medidas', 'historico', 'seccionadoras', 'config', 'usinagem', 'ambiente', 'conta'].forEach(a => $('aba-' + a)?.classList.toggle('oculto', a !== aba));
+  ['medidas', 'historico', 'seccionadoras', 'config', 'usinagem', 'conta'].forEach(a => $('aba-' + a).classList.toggle('oculto', a !== aba));
   if (aba === 'medidas') carregarMedidas();
   if (aba === 'historico') { preencherEspessurasHist(); preencherSeccionadorasHist(); carregarHistorico(1); }
   if (aba === 'seccionadoras') carregarSeccionadoras();
   if (aba === 'config') carregarConfig();
   if (aba === 'usinagem') carregarUsinagem();
-  if (aba === 'ambiente') window.Ambiente3D?.abrir(); // aba experimental (ambiente3d.js)
 }
 
 // ---------- Medidas ----------

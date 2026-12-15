@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const v = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
-for (const f of ['docs/index.html', 'docs/usinagem.html', 'docs/admin/index.html']) {
+for (const f of ['docs/index.html', 'docs/usinagem.html', 'docs/admin/index.html', 'docs/ambiente/index.html']) {
   const p = path.join(__dirname, f);
   const s = fs.readFileSync(p, 'utf8').replace(/((?:src|href)="(?!https?:|vendor\/|\.\.\/vendor\/)[^"]+\.(?:js|css))(\?v=\d+)?"/g, `$1?v=${v}"`);
   fs.writeFileSync(p, s);
