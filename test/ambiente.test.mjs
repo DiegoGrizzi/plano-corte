@@ -388,7 +388,8 @@ test('pega das frentes: sem puxador não é pulsador; cava, perfil, travessa e p
   m.vao.filhos[0].abertura = 'cava'; m.vao.filhos[1].abertura = 'travessa';
   const pe = M.montar(m).pecas;
   assert.match(pe.find(p => p.nome === 'Frente de gaveta').obs, /cava usinada na borda de cima/);
-  assert.ok(M.ferragens(m).some(t => /^puxador travessa: 2 peças/.test(t)));
+  assert.ok(pe.some(p => p.nome === 'Travessa puxador'));
+
 });
 
 test('porta passante: aéreo passa embaixo da caixa', () => {
@@ -402,4 +403,22 @@ test('porta passante: aéreo passa embaixo da caixa', () => {
   assert.match(p.obs, /passa 25 da caixa embaixo/);
   assert.deepStrictEqual(r.avisos, []);
   assert.ok(!M.ferragens(m).some(t => /puxador/.test(t)));
+});
+
+test('puxador travessa (L em MDF) e perfil gola: frente mais curta, L na caixa, gaveta abaixo do L', () => {
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao({ frente: 'gavetas', gav: 2 }), M.novoVao({ frente: '2portas' })], tam: [300] });
+  const antes = M.montar(m).pecas.filter(p => p.cls === 'porta').map(p => p.y1 - p.y0);
+  m.over = { abertura: 'travessa' };
+  const r = M.montar(m), fr = r.pecas.filter(p => p.cls === 'porta');
+  assert.deepStrictEqual(fr.map(p => p.y1 - p.y0), antes.map(h => h - 30));
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Travessa puxador').length, 3);   // 2 gavetas + 1 para as 2 portas
+  assert.deepStrictEqual(r.avisos, []);
+  // a caixa da gaveta fica abaixo do L
+  const L = r.pecas.filter(p => p.nome === 'Travessa puxador');
+  for (const lat of r.pecas.filter(p => p.nome === 'Gaveta · lateral')) assert.ok(L.every(l => lat.y1 <= l.y0 + 0.01 || lat.y0 >= l.y1 - 0.01));
+  m.over = { abertura: 'gola' };
+  const f = M.ferragens(m);
+  assert.ok(f.some(t => /^perfil gola 30 mm: 3 peças/.test(t)));
+  assert.ok(!M.montar(m).pecas.some(p => p.nome === 'Perfil gola' && !p.so3d));
 });

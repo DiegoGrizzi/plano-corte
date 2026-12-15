@@ -238,3 +238,14 @@ Object.assign(DESENHOS, {
   'puxBorda:lado': svg(frente1() + r(47, 5, 4, 34, true) + r(10, 10, 3, 5, false, '#fff') + r(10, 29, 3, 5, false, '#fff'), 'de frente'),
   'med:passante': med(r(9, 5, 42, 26, false, CLARO) + portaF(9, 5, 42, 34) + seta(54, 31, 54, 39), 'aéreo de frente'),
 });
+
+// puxador travessa (L em MDF) e perfil gola: corte de lado (frente à direita): tampo, L e a porta mais curta
+const ladoL = (cor, e) => r(8, 4, 34, 3, false, CLARO) + r(8, 7, 3, 33, false, CLARO)
+  + r(30, 7, e, 10, true, cor) + r(30, 17 - e, 12, e, true, cor) + portaF(42, 17, 4, 23)
+  + `<path d="M50 9 q-6 2 -7 6" fill="none" stroke="${AZL}" stroke-width="1" marker-end="url(#s)"/>`;
+Object.assign(DESENHOS, {
+  'abertura:travessa': med(ladoL(AZ, 3), 'corte de lado'),
+  'abertura:gola': med(ladoL('#c9ced6', 1.5), 'corte de lado'),
+  'med:travVao': med(ladoL(AZ, 3) + seta(50, 7, 50, 17), 'corte de lado'),
+  'med:travFundo': med(ladoL(AZ, 3) + seta(30, 22, 42, 22), 'corte de lado'),
+});

@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151847';
-import { DESENHOS } from './desenhos.js?v=202612151847';
+import * as M from './modelo.js?v=202612151858';
+import { DESENHOS } from './desenhos.js?v=202612151858';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -275,8 +275,9 @@ function desenharPadrao() {
     <div class="amb-campos">
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
       ${cartoes('Pega das frentes', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
-      ${['cava', 'perfil', 'travessa', 'passante'].includes(q.abertura) ? cartoes('Borda da pega', P, 'puxBorda', M.NOMES_PADRAO.puxBorda, q.puxBorda) : ''}
+      ${['cava', 'perfil', 'travessa', 'gola', 'passante'].includes(q.abertura) ? cartoes('Borda da pega', P, 'puxBorda', M.NOMES_PADRAO.puxBorda, q.puxBorda) : ''}
       ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(P, 'passante', q.passante)) : ''}
+      ${q.abertura === 'travessa' ? campoD('Travessa: vão da mão', inp(P, 'travVao', q.travVao)) + campoD('Travessa: recuo do espelho', inp(P, 'travFundo', q.travFundo)) : ''}
       ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
     </div>
     <p class="amb-sec">Furação da dobradiça (calço único)</p>
@@ -431,7 +432,7 @@ function desenharEditor() {
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
       ${escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
       ${escolha('Pega das frentes', 'abertura', m.over?.abertura, pq.abertura)}
-      ${['cava', 'perfil', 'travessa', 'passante'].includes(q.abertura) ? escolha('Borda da pega', 'puxBorda', m.over?.puxBorda, pq.puxBorda) : ''}
+      ${['cava', 'perfil', 'travessa', 'gola', 'passante'].includes(q.abertura) ? escolha('Borda da pega', 'puxBorda', m.over?.puxBorda, pq.puxBorda) : ''}
       ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(D, 'o_passante', m.over?.passante ?? '', `${mm(pq.passante)} (padrão)`)) : ''}
       ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
     </div>
