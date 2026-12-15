@@ -53,7 +53,7 @@ function pecasModulo(m) {
   const lat = m.montagem === 'laterais';           // laterais por fora (base e tampo entre elas) ou base e tampo por fora
 
   // laterais
-  const yl0 = lat ? 0 : R + e, yl1 = lat ? A : A - e;
+  const yl0 = lat ? R : R + e, yl1 = lat ? A : A - e;   // as laterais apoiam em cima do rodapé (quadro próprio)
   add('Lateral', 'caixa', 0, e, yl0, yl1, zb, P, '1 comprimento');
   add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, P, '1 comprimento');
   const xa = lat ? e : 0, xb = lat ? L - e : L;     // base e tampo
@@ -63,16 +63,13 @@ function pecasModulo(m) {
     add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + C.travessa, '');
   } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento');
   if (R > 0) {
-    // Rodapé é sempre um quadro: frente (recuada), traseira e os 2 lados, com reforço(s) no meio.
-    // Laterais por fora: as laterais do móvel descem até o chão e fazem os lados do quadro.
-    // Base por fora: o quadro tem as suas próprias laterais.
-    const z1 = P - C.recuoRodape, rx0 = lat ? e : 0, rx1 = lat ? L - e : L;
-    add('Rodapé · frente', 'rodape', rx0, rx1, 0, R, z1 - e, z1, '1 comprimento');
-    add('Rodapé · traseira', 'rodape', rx0, rx1, 0, R, zb, zb + e, '');
-    if (!lat) {
-      add('Rodapé · lateral', 'rodape', 0, e, 0, R, zb + e, z1 - e, '1 comprimento');
-      add('Rodapé · lateral', 'rodape', L - e, L, 0, R, zb + e, z1 - e, '1 comprimento');
-    }
+    // Rodapé é sempre um quadro fechado nos 4 lados (frente recuada, traseira, 2 laterais), com reforço(s) no meio;
+    // o móvel apoia em cima dele.
+    const z1 = P - C.recuoRodape;
+    add('Rodapé · frente', 'rodape', 0, L, 0, R, z1 - e, z1, '1 comprimento');
+    add('Rodapé · traseira', 'rodape', 0, L, 0, R, zb, zb + e, '');
+    add('Rodapé · lateral', 'rodape', 0, e, 0, R, zb + e, z1 - e, '1 comprimento');
+    add('Rodapé · lateral', 'rodape', L - e, L, 0, R, zb + e, z1 - e, '1 comprimento');
     // reforços: pelo menos 1, e mais um a cada C.vaoReforco de largura, divididos por igual
     const ix0 = e, ix1 = L - e, nr = Math.max(1, Math.ceil((ix1 - ix0) / C.vaoReforco) - 1);
     const vr = (ix1 - ix0 - nr * e) / (nr + 1);
