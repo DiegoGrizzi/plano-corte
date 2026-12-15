@@ -252,9 +252,9 @@ function cotas(xs, total) {
     if (problemas(m).length) return;
     const x = xs[i], z = m.P + m.esp + 30, yT = m.chao + m.A;
     topo = Math.max(topo, yT);
-    // de cada módulo: largura (em cima), altura e altura do chão (na frente, junto da borda esquerda), profundidade (em cima, à direita)
+    // de cada módulo: largura (em cima), altura e altura do chão (na frente, junto da borda direita), profundidade (em cima, à direita)
     cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);
-    const xa = x + Math.min(70, m.L / 4);
+    const xa = x + m.L - Math.min(70, m.L / 4);
     cota([xa, m.chao, z], [xa, yT, z], [25, 0, 0]);
     if (m.chao > 0) cota([xa, 0, z], [xa, m.chao, z], [25, 0, 0]);
     const xp = x + m.L - Math.min(70, m.L / 4);
