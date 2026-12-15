@@ -21,9 +21,9 @@ export const PADRAO = {
   folgaEmb: 3,               // embutida: folga entre a frente e a caixa
   folgaBase: 1, folgaLat: 1, // sobreposta: frentes acima da borda de baixo e para dentro das bordas dos lados
   recuoDiv: 0, recuoPratFixa: 0,   // divisória e prateleira fixa recuadas da frente
-  reguas: 'sem',             // réguas de reforço atrás (na frente do fundo): sem | cima | baixo | paralelas (cima e baixo) | verticais
+  reguas: 'sem',             // travessas de reforço atrás, por fora (atrás do fundo): sem | cima | baixo | paralelas (cima e baixo) | verticais
   reguaAlt: 85,              // largura da régua
-  reguaDiv: 'rasgo',         // com divisória: rasgo (régua inteira, divisória com recorte) | porVao (uma régua em cada vão)
+  reguaDiv: 'rasgo',         // só com fundo pregado atrás (a travessa fica por dentro), com divisória: rasgo (régua inteira, divisória com recorte) | porVao (uma régua em cada vão)
   fita: 'padrao',            // padrao (só lados que aparecem) | premium (todos os lados)
   fixCaixa: 'minifix',       // minifix (minifix + cavilha) | parafuso | parafusoCav | cavilha | vb | sem
   fixPrat: 'pino',           // suporte da prateleira solta: pino | cantoneira | vb | cadeirinha | parafuso
@@ -66,7 +66,7 @@ export const NOMES_PADRAO = {
   topo: { dentro: 'Por dentro das laterais', cima: 'Por cima das laterais' },
   fundo: { encaixado: 'Encaixado no rasgo', rebaixo: 'No rebaixo', sobreposto: 'Pregado atrás', sem: 'Sem fundo' },
   frentes: { sobrepor: 'Sobrepostas', embutida: 'Embutidas' },
-  reguas: { sem: 'Sem réguas', cima: 'Só em cima', baixo: 'Só embaixo', paralelas: 'Em cima e embaixo', verticais: 'Verticais nos lados' },
+  reguas: { sem: 'Sem travessas', cima: 'Só em cima', baixo: 'Só embaixo', paralelas: 'Em cima e embaixo', verticais: 'Verticais nos lados' },
   reguaDiv: { rasgo: 'Inteira, divisória com rasgo', porVao: 'Uma em cada vão' },
   fita: { padrao: 'Só os lados que aparecem', premium: 'Todos os lados (premium)' },
   fixCaixa: { minifix: 'Minifix + cavilha', parafuso: 'Parafuso', parafusoCav: 'Parafuso + cavilha', cavilha: 'Só cavilha', vb: 'VB', sem: 'Sem furação' },
@@ -227,10 +227,12 @@ function montarCaixa(m, padrao = {}) {
   // o vão vai até embaixo da travessa da frente quando ela está em pé (é o que dá para usar na frente)
   const yi0 = R + e, yi1 = tF === 'empe' ? topoV - tw : yTopo, xi0 = el, xi1 = L - el;
   let zf = zb;
-  if (q.fundo === 'encaixado') {
-    const r = q.fundoProf - q.folgaFundo;
-    add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, Math.min(yTopo + r, A), q.fundoDist, q.fundoDist + fe, '', raiz.id, fe);
-    zf = q.fundoDist + fe;
+  // travessas de reforço ficam por fora, atrás do fundo: o fundo vai em rasgo logo na frente delas
+  const temReg = q.reguas !== 'sem', regFora = temReg && q.fundo !== 'sobreposto';
+  if (q.fundo === 'encaixado' || regFora) {
+    const r = q.fundoProf - q.folgaFundo, d = regFora ? Math.max(q.fundo === 'encaixado' ? q.fundoDist : 0, zb + e) : q.fundoDist;
+    add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, Math.min(yTopo + r, A), d, d + fe, '', raiz.id, fe);
+    zf = d + fe;
   } else if (q.fundo === 'rebaixo') {
     // rebaixo na borda de trás das laterais, base e tampo: o fundo fica rente atrás
     const r = q.fundoProf - q.folgaFundo;
@@ -247,20 +249,19 @@ function montarCaixa(m, padrao = {}) {
   // capa = área que as frentes cobrem; a frente é a capa menos meia folga de cada lado
   const ge = q.folgaEmb - f / 2;
   const capaEmb = (r) => ({ x0: r.x0 + ge, x1: r.x1 - ge, y0: r.y0 + ge, y1: r.y1 - ge });
-  const temReg = q.reguas !== 'sem';
-  const zc = temReg ? zf + e : zf;      // gavetas e prateleiras soltas ficam na frente das réguas
+  const zc = temReg && !regFora ? zf + e : zf;      // fundo pregado: a travessa fica por dentro, o conteúdo na frente dela
   const rect0 = { x0: xi0, x1: xi1, y0: yi0, y1: yi1 };
   const capa0 = emb ? capaEmb(rect0) : {
     x0: passaE ? el + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - el - f / 2 : L - q.folgaLat + f / 2,
     y0: R + q.folgaBase - f / 2, y1: A - q.folgaTopo + f / 2 };
   const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0 };
   vao(raiz, rect0, capa0, ctx, []);
-  // réguas de reforço atrás, na frente do fundo
+  // travessas de reforço atrás (por fora do fundo; com fundo pregado, por dentro)
   const ra = q.reguaAlt, hor = [], ver = [];
   if (q.reguas === 'cima' || q.reguas === 'paralelas') { if (tT !== 'empe') hor.push([yi1 - ra, yi1]); }   // travessa de trás em pé já faz esse papel
   if (q.reguas === 'baixo' || q.reguas === 'paralelas') hor.push([yi0, yi0 + ra]);
   if (q.reguas === 'verticais') ver.push([xi0, xi0 + ra], [xi1 - ra, xi1]);
-  if (hor.length === 2 && hor[0][0] < hor[1][1] + 50) avisar('As réguas de cima e de baixo se encostam: altura pequena para as duas.');
+  if (hor.length === 2 && hor[0][0] < hor[1][1] + 50) avisar('As travessas de reforço de cima e de baixo se encostam: altura pequena para as duas.');
   const divs = pecas.filter(p => p.nome === 'Divisória'), fixas = pecas.filter(p => p.nome === 'Prateleira fixa');
   // corta [a, b] nos intervalos ocupados
   const cortar = (a, b, ocup) => {
@@ -271,12 +272,14 @@ function montarCaixa(m, padrao = {}) {
   const regRasgo = [];
   for (const [y0, y1] of hor) {
     const cruza = divs.filter(d => d.y0 < y1 && d.y1 > y0);
-    if (q.reguaDiv === 'porVao') for (const [a, b] of cortar(xi0, xi1, cruza.map(d => [d.x0, d.x1]))) add('Régua de reforço', 'caixa', a, b, y0, y1, zf, zf + e, '', raiz.id);
-    else { add('Régua de reforço', 'caixa', xi0, xi1, y0, y1, zf, zf + e, '', raiz.id); cruza.forEach(d => regRasgo.push([d, y0, y1])); }
+    if (regFora) add('Travessa de reforço', 'caixa', xi0, xi1, y0, y1, zb, zb + e, '', raiz.id);   // atrás do fundo: inteira, nada a cortar
+    else if (q.reguaDiv === 'porVao') for (const [a, b] of cortar(xi0, xi1, cruza.map(d => [d.x0, d.x1]))) add('Travessa de reforço', 'caixa', a, b, y0, y1, zf, zf + e, '', raiz.id);
+    else { add('Travessa de reforço', 'caixa', xi0, xi1, y0, y1, zf, zf + e, '', raiz.id); cruza.forEach(d => regRasgo.push([d, y0, y1])); }
   }
   for (const [x0, x1] of ver) {
     const cruza = fixas.filter(p => p.x0 < x1 && p.x1 > x0);
-    for (const [a, b] of cortar(yi0, yTopo, cruza.map(p => [p.y0, p.y1]))) add('Régua de reforço', 'caixa', x0, x1, a, b, zf, zf + e, '', raiz.id);
+    if (regFora) { add('Travessa de reforço', 'caixa', x0, x1, yi0, yTopo, zb, zb + e, '', raiz.id); continue; }
+    for (const [a, b] of cortar(yi0, yTopo, cruza.map(p => [p.y0, p.y1]))) add('Travessa de reforço', 'caixa', x0, x1, a, b, zf, zf + e, '', raiz.id);
   }
   // divisórias que chegam lá em cima: sobem até o topo e ganham recorte onde passa a travessa em pé
   for (const p of pecas) {
@@ -750,8 +753,8 @@ export function ferragens(m, padrao = {}) {
   if (q.fixCaixa !== 'sem') {
     let pontos = 0;
     for (const p of so) {
-      if (!/^(Base|Tampo|Travessa|Divisória|Prateleira fixa|Régua de reforço)/.test(p.nome)) continue;
-      const prof = /Travessa|Régua/.test(p.nome) ? Math.min(p.z1 - p.z0, p.y1 - p.y0) : p.z1 - p.z0;
+      if (!/^(Base|Tampo|Travessa|Divisória|Prateleira fixa|Travessa de reforço)/.test(p.nome)) continue;
+      const prof = /Travessa/.test(p.nome) ? Math.min(p.z1 - p.z0, p.y1 - p.y0) : p.z1 - p.z0;
       pontos += 2 * (prof > 400 ? 3 : prof > 150 ? 2 : 1);
     }
     const tipos = { minifix: ['minifix', 'cavilhas 8 × 30'], parafuso: ['parafusos 4,0 × 40'], parafusoCav: ['parafusos 4,0 × 40', 'cavilhas 8 × 30'], cavilha: ['cavilhas 8 × 30'], vb: ['VB'] }[q.fixCaixa];

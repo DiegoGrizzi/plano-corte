@@ -47,12 +47,12 @@ export const DESENHOS = {
   'interno:cabideiro': svg(caixaF() + `<rect x="12" y="13" width="36" height="2.5" rx="1" fill="${AZL}"/><path d="M22 15 v3 l-5 6 h10 z M34 15 v3 l-5 6 h10 z" fill="none" stroke="${AZL}"/>`, 'de frente'),
   'interno:sapateira': svg(caixaF() + `<path d="M12 22 L48 16 M12 34 L48 28" stroke="${AZL}" stroke-width="2"/>`, 'de lado'),
   'interno:aramado': svg(caixaF() + `<rect x="14" y="26" width="32" height="10" fill="none" stroke="${AZL}"/><path d="M18 26 v10 M22 26 v10 M26 26 v10 M30 26 v10 M34 26 v10 M38 26 v10 M42 26 v10" stroke="${AZL}" stroke-width=".6"/>`, 'de frente'),
-  // réguas de reforço (de frente, sem frentes): régua em azul na frente do fundo
-  'reguas:sem': svg(caixaF(), 'de frente'),
-  'reguas:cima': svg(caixaF() + r(12, 8, 36, 6, true), 'de frente'),
-  'reguas:baixo': svg(caixaF() + r(12, 32, 36, 6, true), 'de frente'),
-  'reguas:paralelas': svg(caixaF() + r(12, 8, 36, 6, true) + r(12, 32, 36, 6, true), 'de frente'),
-  'reguas:verticais': svg(caixaF() + r(12, 8, 6, 30, true) + r(42, 8, 6, 30, true), 'de frente'),
+  // travessas de reforço (vistas de trás): travessa em azul, por fora do fundo
+  'reguas:sem': svg(caixaF(), 'de trás'),
+  'reguas:cima': svg(caixaF() + r(12, 8, 36, 6, true), 'de trás'),
+  'reguas:baixo': svg(caixaF() + r(12, 32, 36, 6, true), 'de trás'),
+  'reguas:paralelas': svg(caixaF() + r(12, 8, 36, 6, true) + r(12, 32, 36, 6, true), 'de trás'),
+  'reguas:verticais': svg(caixaF() + r(12, 8, 6, 30, true) + r(42, 8, 6, 30, true), 'de trás'),
   'reguaDiv:rasgo': svg(caixaF() + r(12, 8, 36, 6, true) + r(28.5, 14, 3, 24) + `<rect x="28.5" y="8" width="3" height="6" fill="none" stroke="${LINHA}" stroke-dasharray="1 1"/>`, 'de frente'),
   'reguaDiv:porVao': svg(caixaF() + r(12, 8, 16.5, 6, true) + r(31.5, 8, 16.5, 6, true) + r(28.5, 8, 3, 30), 'de frente'),
   // fita: bordas com fita em azul grosso

@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151906';
-import { DESENHOS } from './desenhos.js?v=202612151906';
+import * as M from './modelo.js?v=202612151908';
+import { DESENHOS } from './desenhos.js?v=202612151908';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -317,11 +317,11 @@ function desenharPadrao() {
       ${campoD('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
       ${campoD('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
     </div>
-    <p class="amb-sec">Réguas de reforço (atrás)</p>
+    <p class="amb-sec">Travessas de reforço (atrás do fundo)</p>
     <div class="amb-campos">
-      ${cartoes('Réguas', P, 'reguas', M.NOMES_PADRAO.reguas, q.reguas)}
-      ${q.reguas !== 'sem' ? campoD('Largura da régua', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
-      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) ? cartoes('Quando tem divisória', P, 'reguaDiv', M.NOMES_PADRAO.reguaDiv, q.reguaDiv) : ''}
+      ${cartoes('Travessas', P, 'reguas', M.NOMES_PADRAO.reguas, q.reguas)}
+      ${q.reguas !== 'sem' ? campoD('Largura da travessa', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
+      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && q.fundo === 'sobreposto' ? cartoes('Fundo pregado com divisória', P, 'reguaDiv', M.NOMES_PADRAO.reguaDiv, q.reguaDiv) : ''}
     </div>
     <p class="amb-sec">Fita e fixação</p>
     <div class="amb-campos">
@@ -386,7 +386,7 @@ function tabelaPistao() {
 
 // folgas e recuos que cada módulo pode trocar
 const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima da base', folgaLat: 'Frentes para dentro dos lados',
-  folgaEmb: 'Folga da caixa (embutida)', reguaAlt: 'Largura da régua de reforço', folgaPorta: 'Folga entre frentes', recuoDiv: 'Recuo da divisória', recuoPratFixa: 'Recuo da prateleira fixa', recuoPrat: 'Recuo da prateleira solta' };
+  folgaEmb: 'Folga da caixa (embutida)', reguaAlt: 'Largura da travessa de reforço', folgaPorta: 'Folga entre frentes', recuoDiv: 'Recuo da divisória', recuoPratFixa: 'Recuo da prateleira fixa', recuoPrat: 'Recuo da prateleira solta' };
 const NUM_MOD = Object.keys(ROT_NUM);
 
 // ---------- Lista de módulos ----------
@@ -446,9 +446,9 @@ function desenharEditor() {
     </div>
     <p class="amb-sec">Reforço, fita e fixação</p>
     <div class="amb-campos">
-      ${escolha('Réguas de reforço (atrás)', 'reguas', m.over?.reguas, pq.reguas)}
-      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && JSON.stringify(m.vao).includes('"div":"v"')
-        ? escolha('Régua com divisória', 'reguaDiv', m.over?.reguaDiv, pq.reguaDiv) : ''}
+      ${escolha('Travessas de reforço (atrás do fundo)', 'reguas', m.over?.reguas, pq.reguas)}
+      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && q.fundo === 'sobreposto' && JSON.stringify(m.vao).includes('"div":"v"')
+        ? escolha('Fundo pregado com divisória', 'reguaDiv', m.over?.reguaDiv, pq.reguaDiv) : ''}
       ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
       ${escolha('Fixação da caixa', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa)}
     </div>

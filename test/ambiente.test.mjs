@@ -207,24 +207,26 @@ test('fundo no rebaixo, recuo da divisória e folgas das frentes', () => {
   assert.strictEqual(portas[0].x0, 3); assert.strictEqual(portas[1].x1, 797); assert.strictEqual(portas[0].y0, 105);
 });
 
-test('réguas de reforço: inteira com rasgo na divisória ou uma por vão', () => {
-  const m = M.novoModulo('balcao');   // 800 x 720, esp 15, rodapé 100, fundo encaixado a 10 (zf 16)
+test('travessas de reforço por fora, atrás do fundo; com fundo pregado ficam por dentro', () => {
+  const m = M.novoModulo('balcao');   // 800 x 720, esp 15, rodapé 100, fundo encaixado a 10
   m.tampo = 'inteiro';
   m.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ frente: 'porta', prat: 1 }), M.novoVao({ frente: 'porta' })] });
   m.over = { reguas: 'paralelas', reguaAlt: 85 };
   let { pecas } = M.montar(m);
-  let r = pecas.filter(p => p.nome === 'Régua de reforço');
+  let r = pecas.filter(p => p.nome === 'Travessa de reforço');
   assert.strictEqual(r.length, 2);
-  assert.deepStrictEqual([r[0].x0, r[0].x1, r[0].z0, r[0].z1], [15, 785, 16, 31]);
+  assert.deepStrictEqual([r[0].x0, r[0].x1, r[0].z0, r[0].z1], [15, 785, 0, 15]);   // inteira, atrás
+  assert.strictEqual(pecas.find(p => p.nome === 'Fundo').z0, 15);                     // fundo na frente dela
+  assert.ok(!pecas.some(p => p.nome === 'Divisória com recorte'));                     // divisória não cruza
+  assert.strictEqual(pecas.find(p => p.nome === 'Prateleira').z0, 21);
+  // fundo pregado atrás: a travessa fica por dentro, com rasgo na divisória ou uma por vão
+  m.over = { reguas: 'paralelas', reguaAlt: 85, fundo: 'sobreposto' };
+  ({ pecas } = M.montar(m));
   const d = pecas.find(p => p.nome === 'Divisória com recorte');
-  assert.strictEqual(d.recortes.length, 2);
   assert.match(d.obs, /recorte 15 × 85 atrás, em cima; recorte 15 × 85 atrás, embaixo/);
-  assert.strictEqual(pecas.find(p => p.nome === 'Prateleira').z0, 31);   // solta na frente da régua
   m.over.reguaDiv = 'porVao';
   ({ pecas } = M.montar(m));
-  r = pecas.filter(p => p.nome === 'Régua de reforço');
-  assert.strictEqual(r.length, 4);
-  assert.ok(pecas.some(p => p.nome === 'Divisória') && !pecas.some(p => p.nome === 'Divisória com recorte'));
+  assert.strictEqual(pecas.filter(p => p.nome === 'Travessa de reforço').length, 4);
 });
 
 test('ferragens: dobradiças, puxadores, fixação e suportes; fita premium', () => {
