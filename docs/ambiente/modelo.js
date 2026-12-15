@@ -38,8 +38,7 @@ export const PADRAO = {
   abertura: 'puxador',       // pega das frentes: puxador | nenhum | pulsador | cava | perfil | travessa | gola | passante
   travVao: 30,               // puxador travessa (L de MDF na caixa): quanto a frente fica mais curta (vão da mão)
   travFundo: 20,             // puxador travessa: espelho do L recuado atrás da frente
-  golaAlt: 30,               // perfil gola de alumínio: altura do perfil (por enquanto só 30)
-  golaFundo: 20,             // perfil gola: profundidade do vão atrás da frente
+  golaAlt: 30,               // perfil gola de alumínio encaixado na borda da porta: altura (por enquanto só 30)
   puxBorda: 'auto',          // borda da pega (cava, perfil, travessa, passante): auto (balcão em cima, aéreo embaixo) | cima | baixo | lado
   passante: 25,              // porta passante: quanto a frente passa da caixa para servir de pega
   dobAmort: 'sim',           // dobradiça com amortecedor (com pulsador vai sem)
@@ -500,26 +499,35 @@ function marcarPega(p, aber, borda, q) {
   p.compPega = comp;
   const t = { cava: `cava usinada na borda ${NOME_BORDA[borda]}`, perfil: `perfil puxador na borda ${NOME_BORDA[borda]} (${comp} mm)`,
     travessa: `puxador travessa (L em MDF) na borda ${NOME_BORDA[borda]}: frente ${fmt(q.travVao)} mais curta`,
-    gola: `perfil gola ${fmt(q.golaAlt)} mm na borda ${NOME_BORDA[borda]}: frente ${fmt(q.golaAlt)} mais curta`, passante: `porta passante: passa ${fmt(q.passante)} da caixa ${borda === 'cima' ? 'em cima' : 'embaixo'}` }[aber];
+    gola: `perfil gola ${fmt(q.golaAlt)} mm encaixado na borda ${NOME_BORDA[borda]}: chapa ${fmt(q.golaAlt)} mais curta`, passante: `porta passante: passa ${fmt(q.passante)} da caixa ${borda === 'cima' ? 'em cima' : 'embaixo'}` }[aber];
   if (t) p.obs = p.obs ? `${p.obs}; ${t}` : t;
   return p;
 }
 
-// puxador travessa (L de MDF na caixa) e perfil gola (alumínio): a frente fica mais curta e o L forma o vão da mão
+// puxador travessa: L de MDF na caixa; a frente fica mais curta e o L forma o vão da mão.
+// perfil gola: perfil de alumínio encaixado na borda da própria porta; a chapa da porta fica mais curta
 function canalPega(p, aber, borda, rect, ctx, vid, comL) {
   if (aber !== 'travessa' && aber !== 'gola') return;
   const { q, add, avisar } = ctx, gola = aber === 'gola';
   if (borda === 'lado') { avisar(`${gola ? 'Perfil gola' : 'Puxador travessa'}: só em cima ou embaixo da frente.`, vid); return; }
-  const g = gola ? q.golaAlt : q.travVao, e = gola ? 2 : ctx.ei, f = q.folgaPorta, rec = gola ? q.golaFundo : q.travFundo;
   const cima = borda === 'cima', zF = p.z0;
+  if (gola) {
+    const g = q.golaAlt, t = 1.5, zf1 = p.z1;
+    if (cima) p.y1 -= g; else p.y0 += g;
+    const b = cima ? p.y1 : p.y0, s = cima ? 1 : -1, y = (a, c) => [Math.min(b + s * a, b + s * c), Math.max(b + s * a, b + s * c)];
+    // perfil em C visto de lado: base sobre a chapa, parede atrás, aba da frente (o vão da mão fica entre elas)
+    const pc = [['', y(0, t), zF, zf1], [' · parede', y(-10, g), zF - t, zF], [' · aba', y(g - t, g), zF - t, zf1]];
+    pc.forEach(([n, [y0, y1], z0, z1], k) => { const x = add(`Perfil gola${n}`, 'metal', p.x0, p.x1, y0, y1, z0, z1, '', vid, t); x.so3d = true; if (!k) x.gola = Math.round(p.x1 - p.x0); });
+    return;
+  }
+  const g = q.travVao, e = ctx.ei, f = q.folgaPorta, rec = q.travFundo;
   const ext = cima ? Math.min(rect.y1, p.y1 + f / 2) : Math.max(rect.y0, p.y0 - f / 2);   // até onde vai o espelho
   if (cima) p.y1 -= g; else p.y0 += g;
   if (!comL) return;
-  const dt = cima ? p.y1 : p.y0, nome = gola ? 'Perfil gola' : 'Travessa puxador', cls = gola ? 'metal' : 'caixa';
+  const dt = cima ? p.y1 : p.y0, nome = 'Travessa puxador', cls = 'caixa';
   const [h0, h1] = cima ? [dt - e, dt] : [dt, dt + e], [v0, v1] = cima ? [dt, ext] : [ext, dt];
   const a = add(nome, cls, rect.x0, rect.x1, h0, h1, zF - rec - e, zF, '1 comprimento', vid, e);
   const b = v1 - v0 > 1 ? add(`${nome} · espelho`, cls, rect.x0, rect.x1, v0, v1, zF - rec - e, zF - rec, '1 comprimento', vid, e) : null;
-  if (gola) { a.so3d = true; if (b) b.so3d = true; a.gola = Math.round(rect.x1 - rect.x0); }
 }
 
 // pistão da basculante: força SÓ pela tabela do fabricante. Porta fora da tabela (mais alta ou mais pesada) é erro:
@@ -598,7 +606,7 @@ function gavetas(v, rect, capa, ctx, cam) {
   const fb = oc ? OCULTA.folgaBaixo : G.folgaBaixo, fc = oc ? OCULTA.folgaCima : G.folgaBaixo, minCx = oc ? q.gMinCaixaOc : q.gMinCaixa;
   const caixas = [];
   const gAber = v.abertura || q.abertura, gBorda = bordaPega(q, ctx.m, true);
-  const canal = gAber === 'travessa' ? q.travVao + ctx.ei : gAber === 'gola' ? q.golaAlt + 2 : 0;
+  const canal = gAber === 'travessa' ? q.travVao + ctx.ei : 0;   // a gola fica na própria frente
   const cCima = gBorda === 'cima' ? canal : 0, cBaixo = gBorda === 'baixo' ? canal : 0;
   for (let k = 0, topo = capa.y1 - f / 2; k < n; k++) {
     const fy1 = topo, fy0 = topo - hs[k]; topo = fy0 - f;

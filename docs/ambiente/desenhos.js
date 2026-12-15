@@ -245,7 +245,10 @@ const ladoL = (cor, e) => r(8, 4, 34, 3, false, CLARO) + r(8, 7, 3, 33, false, C
   + `<path d="M50 9 q-6 2 -7 6" fill="none" stroke="${AZL}" stroke-width="1" marker-end="url(#s)"/>`;
 Object.assign(DESENHOS, {
   'abertura:travessa': med(ladoL(AZ, 3), 'corte de lado'),
-  'abertura:gola': med(ladoL('#c9ced6', 1.5), 'corte de lado'),
+  // perfil gola encaixado na porta (frente à esquerda): base sobre a chapa, parede atrás, aba da frente
+  'abertura:gola': med(portaF(22, 20, 7, 22)
+    + `<path d="M22 20 h7 v6 h1.6 v-20 h-11 v4 h1.6 v-2.4 h7.8 v16.8 h-7 z" fill="#c9ced6" stroke="${AZL}" stroke-width=".7"/>`
+    + `<path d="M10 14 q6 -1 10 1" fill="none" stroke="${AZL}" stroke-width="1" marker-end="url(#s)"/>`, 'corte de lado'),
   'med:travVao': med(ladoL(AZ, 3) + seta(50, 7, 50, 17), 'corte de lado'),
   'med:travFundo': med(ladoL(AZ, 3) + seta(30, 22, 42, 22), 'corte de lado'),
 });

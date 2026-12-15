@@ -419,6 +419,8 @@ test('puxador travessa (L em MDF) e perfil gola: frente mais curta, L na caixa, 
   for (const lat of r.pecas.filter(p => p.nome === 'Gaveta · lateral')) assert.ok(L.every(l => lat.y1 <= l.y0 + 0.01 || lat.y0 >= l.y1 - 0.01));
   m.over = { abertura: 'gola' };
   const f = M.ferragens(m);
-  assert.ok(f.some(t => /^perfil gola 30 mm: 3 peças/.test(t)));
-  assert.ok(!M.montar(m).pecas.some(p => p.nome === 'Perfil gola' && !p.so3d));
+  assert.ok(f.some(t => /^perfil gola 30 mm: 4 peças/.test(t)));   // um perfil em cada frente
+  const pg = M.montar(m).pecas;
+  assert.ok(!pg.some(p => /^(Perfil gola|Travessa puxador)/.test(p.nome) && !p.so3d));
+  assert.deepStrictEqual(pg.filter(p => p.cls === 'porta').map(p => p.y1 - p.y0), antes.map(h => h - 30));
 });
