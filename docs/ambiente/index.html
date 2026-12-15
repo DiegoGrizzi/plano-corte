@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612151335">
+  <link rel="stylesheet" href="../estilo.css?v=202612151348">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -36,6 +36,18 @@
     .amb-campos .campo select, .amb-campos .campo input { width: 100%; }
     .amb-tit { font-size: 15px; font-weight: 600; margin: 4px 0 10px; }
     .amb-sec { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto2); margin: 0 0 8px; }
+    .amb-padrao { border: 1px solid var(--borda); border-radius: var(--raio); padding: 8px 12px; margin-bottom: 14px; background: #faf9f6; }
+    .amb-padrao summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+    .amb-padrao[open] summary { margin-bottom: 8px; }
+    .amb-nome { font-size: 16px; font-weight: 600; height: 38px; margin-bottom: 10px; width: 100%; }
+    .amb-vao { border: 1px solid #b9cdf0; background: #f3f7fe; border-radius: var(--raio); padding: 10px 12px; margin-top: 10px; }
+    .amb-vao-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .amb-subir { margin-bottom: 8px; }
+    .amb-dividir { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
+    .amb-dividir select { width: 64px; height: 32px; }
+    .amb-linha { display: flex; gap: 6px; }
+    .amb-linha input { flex: 1; min-width: 0; }
+    .amb-partes { display: grid; grid-template-columns: 1fr; gap: 0; }
     #semLogin { margin: 60px auto; max-width: 420px; text-align: center; }
     @media (max-width: 900px) {
       body { overflow: auto; height: auto; }
@@ -63,6 +75,7 @@
 
   <div class="amb oculto" id="ambTela">
     <aside class="amb-lado">
+      <details class="amb-padrao"><summary>Padrão da fábrica</summary><div id="ambPadrao"></div></details>
       <p class="amb-sec">Adicionar módulo</p>
       <div class="amb-add" id="ambAdd"></div>
       <p class="amb-sec">Módulos do ambiente</p>
@@ -89,9 +102,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612151335"></script>
-  <script src="../js/banco.js?v=202612151335"></script>
+  <script src="../js/util.js?v=202612151348"></script>
+  <script src="../js/banco.js?v=202612151348"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612151335"></script>
+  <script type="module" src="ambiente3d.js?v=202612151348"></script>
 </body>
 </html>

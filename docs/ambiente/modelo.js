@@ -1,0 +1,280 @@
+// Motor do Ambiente 3D: regras de construção e cálculo das peças. Sem tela e sem 3D (dá para testar no Node).
+//
+// Um módulo = caixa (laterais, base, tampo/travessas, rodapé, fundo) + um VÃO interno. O vão pode ser dividido
+// livremente na altura (prateleira fixa entre os pedaços) ou na largura (divisória), quantas vezes quiser; cada vão
+// final recebe prateleiras soltas e uma frente (nenhuma, 1 porta, 2 portas ou gavetas). As regras de construção vêm
+// do PADRÃO DA FÁBRICA (vale para todos os módulos); cada módulo pode trocar só o que precisar (m.over).
+//
+// Coordenadas do módulo em mm: x = largura (0 = esquerda), y = altura (0 = chão do módulo), z = profundidade
+// (0 = parede). Cada peça é uma caixa [x0,x1]×[y0,y1]×[z0,z1]; a espessura é o lado igual a `esp`.
+
+// ---------- Padrão da fábrica ----------
+// Validado com a fábrica (15/12/2026): rodapé em quadro fechado por dentro das laterais, reforço a cada 600 (mín. 1);
+// gaveta com laterais por fora, contra frente e contra fundo por dentro, frente sobreposta (folga 2), telescópica com
+// 12,5 por lado, corrediças de 50 em 50. Corrediça oculta pela regra Blum/Salice (abaixo).
+export const PADRAO = {
+  montagem: 'laterais',      // laterais por fora (base e tampo entre elas) | base: base e tampo por fora
+  fundo: 'encaixado',        // encaixado (rasgo) | sobreposto (pregado atrás) | sem
+  espFundo: 6, fundoDist: 10, fundoProf: 8,
+  travessa: 100, recuoRodape: 50, vaoReforco: 600,
+  folgaPorta: 2, recuoPrat: 20, folgaPrat: 1,
+  gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira',
+  gFundo: 'rasgo', gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40,
+};
+export const NOMES_PADRAO = {
+  montagem: { laterais: 'Laterais por fora', base: 'Base e tampo por fora' },
+  fundo: { encaixado: 'Encaixado no rasgo', sobreposto: 'Pregado atrás', sem: 'Sem fundo' },
+};
+// Corrediça oculta (Blum Tandem / Salice Futura): largura interna da gaveta = vão − 42 (laterais de 13 a 16 mm)
+// ou vão − 49 (16 a 19 mm); caixa 10 mm mais curta que a corrediça; fundo pelo menos 13 mm acima da borda de baixo.
+export const OCULTA = { menos16: 42, menos19: 49, encurta: 10, fundoMin: 13 };
+const G = { folgaFundoCaixa: 10, corrMin: 250, corrMax: 650, folgaBaixo: 5, minCaixa: 60 };
+export const LIMITES = { vaoMin: 50 };
+
+export const cfg = (m, padrao = {}) => ({ ...PADRAO, ...padrao, ...(m.over || {}) });
+export const folgaLado = (q) => q.gCorr !== 'oculta' ? q.gFolga : ((q.gEsp <= 16 ? OCULTA.menos16 : OCULTA.menos19) - 2 * q.gEsp) / 2;
+
+// ---------- Vãos ----------
+let seq = 0;
+export const nid = () => 'v' + Date.now().toString(36) + (seq++).toString(36);
+export function novoVao(extra = {}) {
+  return { id: nid(), div: null, filhos: [], tam: [], prat: 0, frente: 'nenhuma', gav: 3, gAlturas: [], ...extra };
+}
+// pedaços de um vão dividido: tamanhos digitados ficam fixos, os vazios dividem o resto por igual
+export function dividir(total, n, tam, e) {
+  const livre = total - (n - 1) * e;
+  const fix = Array.from({ length: n }, (_, k) => (tam && tam[k] > 0 ? tam[k] : null));
+  const soma = fix.reduce((a, t) => a + (t || 0), 0), autos = fix.filter(t => t === null).length;
+  const auto = autos ? (livre - soma) / autos : 0;
+  return { lens: fix.map(t => t ?? auto), livre, soma: autos ? livre : soma };
+}
+export function acharVao(raiz, id, pai = null) {
+  if (!raiz) return null;
+  if (raiz.id === id) return { no: raiz, pai };
+  for (const f of raiz.filhos || []) { const r = acharVao(f, id, raiz); if (r) return r; }
+  return null;
+}
+// renova os ids (ao duplicar um módulo)
+export function clonarVao(v) { return { ...v, id: nid(), filhos: (v.filhos || []).map(clonarVao), tam: [...(v.tam || [])], gAlturas: [...(v.gAlturas || [])] }; }
+
+// ---------- Modelos de partida ----------
+const folha = (x) => novoVao(x);
+const div = (d, filhos, tam = []) => novoVao({ div: d, filhos, tam });
+export const MODELOS = {
+  balcao: { nome: 'Balcão', L: 800, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', vao: () => folha({ prat: 1, frente: '2portas' }) },
+  balcaoGav: { nome: 'Gaveteiro', L: 500, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', vao: () => folha({ frente: 'gavetas', gav: 3 }) },
+  balcaoMisto: { nome: 'Balcão gaveta + portas', L: 800, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas',
+    vao: () => div('h', [folha({ frente: 'gavetas', gav: 1 }), folha({ prat: 1, frente: '2portas' })], [140]) },
+  aereo: { nome: 'Aéreo', L: 800, A: 700, P: 350, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({ prat: 1, frente: '2portas' }) },
+  nicho: { nome: 'Nicho', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
+  torre: { nome: 'Torre forno', L: 600, A: 2100, P: 550, chao: 0, rodape: 100, tampo: 'inteiro',
+    vao: () => div('h', [folha({ prat: 1, frente: '2portas' }), folha({}), folha({ frente: 'gavetas', gav: 2 })], [420, 580]) },
+  roupeiro: { nome: 'Guarda-roupa', L: 1200, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
+    vao: () => div('h', [folha({ frente: '2portas' }),
+      div('v', [folha({ frente: 'porta' }), folha({ prat: 4, frente: 'porta' })])], [400]) },
+};
+export function novoModulo(chave, esp = 15) {
+  const t = MODELOS[chave];
+  return { modelo: chave, nome: t.nome, L: t.L, A: t.A, P: t.P, chao: t.chao, esp, rodape: t.rodape, tampo: t.tampo, over: {}, vao: t.vao() };
+}
+// módulos salvos na versão 1 (prateleiras/portas/gavetas soltos no módulo) viram um vão só
+export function migrarV1(m) {
+  if (m.vao) return m;
+  const nomes = { balcao: 'Balcão', aereo: 'Aéreo', torre: 'Torre', nicho: 'Nicho', gaveteiro: 'Gaveteiro' };
+  const g = Math.floor(m.gavetas || 0);
+  const frente = g > 0 ? 'gavetas' : Number(m.portas) === 2 ? '2portas' : Number(m.portas) === 1 ? 'porta' : 'nenhuma';
+  const over = {};
+  if (m.montagem && m.montagem !== PADRAO.montagem) over.montagem = m.montagem;
+  if (m.fundo && m.fundo !== PADRAO.fundo) over.fundo = m.fundo;
+  return { modelo: m.tipo, nome: nomes[m.tipo] || 'Módulo', L: m.L, A: m.A, P: m.P, chao: m.chao || 0, esp: m.esp, rodape: m.rodape || 0,
+    tampo: m.tampo || 'inteiro', over, vao: novoVao({ prat: g ? 0 : Math.floor(m.prateleiras || 0), frente, gav: g || 3, gAlturas: m.gAlturas || [] }) };
+}
+
+// ---------- Montagem das peças ----------
+// Devolve { pecas, regioes, avisos }. regioes = área de cada vão (para clicar e destacar no 3D).
+export function montar(m, padrao = {}) {
+  const q = cfg(m, padrao);
+  const { L, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
+  const pecas = [], regioes = [], avisos = [];
+  const raiz = m.vao || novoVao();
+  const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, vao, esp = e) => pecas.push({ nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao });
+  const zb = q.fundo === 'sobreposto' ? fe : 0;   // fundo pregado atrás: a caixa começa depois dele
+  const lat = q.montagem === 'laterais';
+
+  // caixa
+  const yl0 = lat ? 0 : R + e, yl1 = lat ? A : A - e;   // laterais por fora descem até o chão, com o rodapé por dentro
+  add('Lateral', 'caixa', 0, e, yl0, yl1, zb, P, '1 comprimento', raiz.id);
+  add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, P, '1 comprimento', raiz.id);
+  const xa = lat ? e : 0, xb = lat ? L - e : L;
+  add('Base', 'caixa', xa, xb, R, R + e, zb, P, '1 comprimento', raiz.id);
+  if (m.tampo === 'travessas') {
+    add('Travessa', 'caixa', xa, xb, A - e, A, P - q.travessa, P, '1 comprimento', raiz.id);
+    add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + q.travessa, '', raiz.id);
+  } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento', raiz.id);
+  if (R > 0) {
+    // rodapé: quadro fechado nos 4 lados, por dentro das laterais, com reforço(s) no meio
+    const z1 = P - q.recuoRodape, q0 = e, q1 = L - e;
+    add('Rodapé · frente', 'rodape', q0, q1, 0, R, z1 - e, z1, '1 comprimento', raiz.id);
+    add('Rodapé · traseira', 'rodape', q0, q1, 0, R, zb, zb + e, '', raiz.id);
+    add('Rodapé · lateral', 'rodape', q0, q0 + e, 0, R, zb + e, z1 - e, '', raiz.id);
+    add('Rodapé · lateral', 'rodape', q1 - e, q1, 0, R, zb + e, z1 - e, '', raiz.id);
+    const ix0 = q0 + e, ix1 = q1 - e, nr = Math.max(1, Math.ceil((ix1 - ix0) / q.vaoReforco) - 1);
+    const vr = (ix1 - ix0 - nr * e) / (nr + 1);
+    for (let k = 0; k < nr; k++) { const x0 = ix0 + vr * (k + 1) + e * k; add('Rodapé · reforço', 'rodape', x0, x0 + e, 0, R, zb + e, z1 - e, '', raiz.id); }
+  }
+  const yi0 = R + e, yi1 = A - e, xi0 = e, xi1 = L - e;
+  let zf = zb;
+  if (q.fundo === 'encaixado') {
+    const r = q.fundoProf - 1;
+    add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, yi1 + r, q.fundoDist, q.fundoDist + fe, '', raiz.id, fe);
+    zf = q.fundoDist + fe;
+  } else if (q.fundo === 'sobreposto') add('Fundo', 'fundo', 0, L, R, A, 0, fe, '', raiz.id, fe);
+
+  const ctx = { m, q, e, P, zf, add, regioes, avisos };
+  vao(raiz, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, { x0: 0, x1: L, y0: R, y1: A }, ctx, []);
+  return { pecas, regioes, avisos };
+}
+
+const nomeVao = (cam) => cam.length ? `vão ${cam.join('.')}` : 'vão';
+
+// rect = espaço interno do vão; capa = área que a frente cobre (vai até o meio das prateleiras fixas/divisórias
+// vizinhas e até a borda de fora do móvel)
+function vao(v, rect, capa, ctx, cam) {
+  const { e, P, zf, add, regioes, avisos, q } = ctx;
+  regioes.push({ id: v.id, ...rect, z0: zf, z1: P, folha: !v.div, cam });
+  const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
+  if (w < LIMITES.vaoMin || h < LIMITES.vaoMin) { avisos.push(`O ${nomeVao(cam)} ficou pequeno demais (${Math.round(w)} × ${Math.round(h)}).`); return; }
+
+  if (v.div === 'h' || v.div === 'v') {
+    const n = v.filhos.length, alt = v.div === 'h';
+    const { lens, livre, soma } = dividir(alt ? h : w, n, v.tam, e);
+    if (Math.abs(soma - livre) > 0.5) avisos.push(`As medidas do ${nomeVao(cam)} somam ${fmt(soma)}; precisam somar ${fmt(livre)} (deixe algum em branco para o sistema calcular).`);
+    if (lens.some(l => l <= 0)) return;
+    // na altura: de cima para baixo; na largura: da esquerda para a direita
+    let pos = alt ? rect.y1 : rect.x0, capaIni = alt ? capa.y1 : capa.x0;
+    v.filhos.forEach((f, k) => {
+      const l = lens[k];
+      const r = alt ? { ...rect, y1: pos, y0: pos - l } : { ...rect, x0: pos, x1: pos + l };
+      const ult = k === n - 1;
+      let capaFim;
+      if (alt) {
+        const d1 = r.y0, d0 = d1 - e;            // prateleira fixa logo abaixo
+        capaFim = ult ? capa.y0 : (d0 + d1) / 2;
+        vao(f, r, { ...capa, y1: capaIni, y0: capaFim }, ctx, [...cam, k + 1]);
+        if (!ult) add('Prateleira fixa', 'caixa', rect.x0, rect.x1, d0, d1, zf, P, '1 comprimento', v.id);
+        pos = d0;
+      } else {
+        const d0 = r.x1, d1 = d0 + e;            // divisória logo à direita
+        capaFim = ult ? capa.x1 : (d0 + d1) / 2;
+        vao(f, r, { ...capa, x0: capaIni, x1: capaFim }, ctx, [...cam, k + 1]);
+        if (!ult) add('Divisória', 'caixa', d0, d1, rect.y0, rect.y1, zf, P, '1 comprimento', v.id);
+        pos = d1;
+      }
+      capaIni = capaFim;
+    });
+    return;
+  }
+
+  // vão final: prateleiras soltas + frente
+  const f = q.folgaPorta;
+  if (v.frente === 'gavetas') { gavetas(v, rect, capa, ctx, cam); return; }
+  const n = Math.max(0, Math.floor(v.prat || 0));
+  const passo = (h - n * e) / (n + 1);
+  for (let k = 0; k < n; k++) {
+    const y0 = rect.y0 + passo * (k + 1) + e * k;
+    add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zf, P - q.recuoPrat, '1 comprimento', v.id);
+  }
+  const np = v.frente === '2portas' ? 2 : v.frente === 'porta' ? 1 : 0;
+  if (np) {
+    const pw = (capa.x1 - capa.x0 - f * np) / np;
+    for (let k = 0; k < np; k++) {
+      const x0 = capa.x0 + f / 2 + k * (pw + f);
+      add('Porta', 'porta', x0, x0 + pw, capa.y0 + f / 2, capa.y1 - f / 2, P, P + e, '4 lados', v.id);
+    }
+  }
+}
+
+const fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+// alturas das frentes de gaveta (de cima para baixo): digitadas ficam fixas, as vazias dividem o resto
+export function alturasFrentes(v, capaH, f) {
+  const n = Math.max(1, Math.floor(v.gav || 1));
+  const { lens, livre, soma } = dividir(capaH - f * n + f * (n - 1), n, v.gAlturas, f);
+  return { hs: lens, total: livre, soma };
+}
+// comprimento da corrediça: o maior múltiplo de 50 que cabe entre o fundo e a frente
+export function corredica(P, zf) { return Math.min(G.corrMax, Math.floor((P - zf - G.folgaFundoCaixa) / 50) * 50); }
+
+function gavetas(v, rect, capa, ctx, cam) {
+  const { q, P, zf, add, avisos, m } = ctx, f = q.folgaPorta, g = q.gEsp, fe = q.gFundoEsp;
+  const n = Math.max(1, Math.floor(v.gav || 1));
+  const { hs, total, soma } = alturasFrentes(v, capa.y1 - capa.y0, f);
+  const nome = nomeVao(cam);
+  const corr = corredica(P, zf);
+  const fl = folgaLado(q), largCx = rect.x1 - rect.x0 - 2 * fl;
+  // avisos
+  if (Math.abs(soma - total) > 0.5) { avisos.push(`Gavetas do ${nome}: as frentes somam ${fmt(soma)}; precisam somar ${fmt(total)} (deixe alguma em branco).`); return; }
+  if (corr < G.corrMin) { avisos.push(`Gavetas do ${nome}: profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`); return; }
+  if (hs.some(h => h - q.gFolgaAlt < G.minCaixa)) { avisos.push(`Gavetas do ${nome}: frente baixa demais para a caixa (gavetas demais ou vão pequeno).`); return; }
+  if (largCx < 2 * g + 50) { avisos.push(`Gavetas do ${nome}: vão estreito demais.`); return; }
+  if (q.gCorr === 'oculta') {
+    if (g > 19) { avisos.push('Corrediça oculta aceita lateral de gaveta de até 19 mm (padrão da fábrica).'); return; }
+    if (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin) { avisos.push(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`); return; }
+  }
+  if (q.gFundo !== 'pregado' && fe > 18) { avisos.push('Fundo de gaveta grosso em rasgo/rebaixo: use fundo pregado (padrão da fábrica).'); return; }
+
+  const profCx = corr - (q.gCorr === 'oculta' ? OCULTA.encurta : 0);
+  const x0 = rect.x0 + fl, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
+  const r = q.fundoProf - 1;
+  let topo = capa.y1 - f / 2;
+  for (let k = 0; k < n; k++) {
+    const fy1 = topo, fy0 = topo - hs[k];
+    topo = fy0 - f;
+    add('Frente de gaveta', 'porta', capa.x0 + f / 2, capa.x1 - f / 2, fy0, fy1, P, P + m.esp, '4 lados', v.id);
+    const v0 = Math.max(fy0, rect.y0) + G.folgaBaixo, v1 = Math.min(fy1, rect.y1) - G.folgaBaixo;
+    const cy0 = v0, cy1 = Math.min(v1, cy0 + hs[k] - q.gFolgaAlt);
+    let py0 = cy0, fy = null, fz0 = z0 + g - r;
+    if (q.gFundo === 'pregado') { add('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', v.id, fe); py0 = cy0 + fe; }
+    else {
+      fy = q.gFundo === 'rebaixo' ? cy0 : cy0 + q.gFundoDist;
+      if (q.gTraseira === 'sobre') fz0 = z0;
+      add('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, fy, fy + fe, fz0, z1 - g + r, '', v.id, fe);
+    }
+    const ty0 = q.gTraseira === 'sobre' && fy !== null ? fy + fe : py0;
+    add('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', v.id, g);
+    add('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', v.id, g);
+    add('Gaveta · contra frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '', v.id, g);
+    add('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, ty0, cy1, z0, z0 + g, '', v.id, g);
+  }
+}
+
+// avisos do módulo inteiro (medidas básicas + o que a montagem encontrou)
+export function problemas(m, padrao = {}) {
+  const e = [], ok = (v) => Number.isFinite(v) && v > 0, q = cfg(m, padrao);
+  if (!ok(m.L) || !ok(m.A) || !ok(m.P)) return ['Preencha largura, altura e profundidade.'];
+  if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
+  if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
+  if (m.P < q.travessa + 50) e.push('Profundidade pequena demais.');
+  if (m.tampo === 'travessas' && m.P < 2 * q.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
+  if (e.length) return e;
+  return montar(m, padrao).avisos;
+}
+
+// medidas de corte: os 2 lados que não são a espessura (comprimento = o maior)
+export function medidas(p) {
+  const d = [p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0].map(v => Math.round(v * 10) / 10);
+  const i = d.findIndex(v => Math.abs(v - p.esp) < 0.01);
+  const [c, l] = d.filter((_, j) => j !== i).sort((a, b) => b - a);
+  return { c, l };
+}
+
+// ferragens do módulo: um par de corrediça por gaveta
+export function ferragens(m, padrao = {}) {
+  const q = cfg(m, padrao), { pecas } = montar(m, padrao), out = [];
+  const frentes = pecas.filter(p => p.nome === 'Frente de gaveta').length;
+  if (frentes) {
+    const zf = q.fundo === 'encaixado' ? q.fundoDist + q.espFundo : q.fundo === 'sobreposto' ? q.espFundo : 0;
+    out.push(`${frentes} par${frentes > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} ${corredica(m.P, zf)} mm, abertura ${q.gAbertura}`);
+  }
+  return out;
+}

@@ -1,0 +1,79 @@
+// Testes do motor do Ambiente 3D (docs/ambiente/modelo.js)
+import test from 'node:test';
+import assert from 'node:assert';
+import * as M from '../docs/ambiente/modelo.js';
+
+const medidasDe = (pecas, nome) => pecas.filter(p => p.nome === nome).map(p => { const { c, l } = M.medidas(p); return `${c}x${l}`; });
+
+test('balcão 800: caixa, rodapé em quadro com reforço, 2 portas e 1 prateleira', () => {
+  const m = M.novoModulo('balcao');
+  const { pecas, avisos } = M.montar(m);
+  assert.deepStrictEqual(avisos, []);
+  assert.deepStrictEqual(medidasDe(pecas, 'Lateral'), ['720x550', '720x550']);
+  assert.strictEqual(pecas.filter(p => p.nome.startsWith('Rodapé')).length, 5);   // frente, traseira, 2 lados, 1 reforço
+  assert.deepStrictEqual(medidasDe(pecas, 'Porta'), ['618x398', '618x398']);
+  assert.deepStrictEqual(medidasDe(pecas, 'Prateleira'), ['768x514']);
+});
+
+test('dividir: medidas digitadas ficam fixas, as vazias dividem o resto', () => {
+  assert.deepStrictEqual(M.dividir(1000, 3, [200], 15).lens, [200, 385, 385]);
+  const r = M.dividir(1000, 2, [500, 500], 15);
+  assert.strictEqual(r.soma, 1000); assert.strictEqual(r.livre, 985);   // não fecha: vira aviso
+});
+
+test('vão dividido na altura: prateleira fixa e portas cobrindo até o meio dela', () => {
+  const m = M.novoModulo('aereo');   // 800 x 700, sem rodapé
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao({ frente: 'porta' }), M.novoVao({ frente: 'porta' })], tam: [] });
+  const { pecas, avisos } = M.montar(m);
+  assert.deepStrictEqual(avisos, []);
+  const pf = pecas.find(p => p.nome === 'Prateleira fixa');
+  assert.ok(pf); assert.strictEqual(pf.y1 - pf.y0, 15);
+  const meio = (pf.y0 + pf.y1) / 2;
+  const portas = pecas.filter(p => p.nome === 'Porta').sort((a, b) => b.y0 - a.y0);
+  assert.strictEqual(portas[0].y0, meio + 1);   // folga 2: metade de cada lado
+  assert.strictEqual(portas[1].y1, meio - 1);
+  assert.strictEqual(portas[0].y1, 700 - 1);
+  assert.strictEqual(portas[1].y0, 1);
+});
+
+test('vão dividido na largura: divisória e gavetas só no vão da esquerda', () => {
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ frente: 'gavetas', gav: 3 }), M.novoVao({ frente: 'porta', prat: 1 })], tam: [400] });
+  const { pecas, avisos } = M.montar(m);
+  assert.deepStrictEqual(avisos, []);
+  const d = pecas.find(p => p.nome === 'Divisória');
+  assert.strictEqual(d.x0, 15 + 400);
+  assert.strictEqual(pecas.filter(p => p.nome === 'Frente de gaveta').length, 3);
+  // caixa da gaveta: vão de 400 − 2 × 12,5
+  const lat = pecas.filter(p => p.nome === 'Gaveta · lateral');
+  assert.strictEqual(Math.max(...lat.map(p => p.x1)) - Math.min(...lat.map(p => p.x0)), 375);
+  // frente de gaveta vai da borda esquerda até o meio da divisória
+  const fg = pecas.find(p => p.nome === 'Frente de gaveta');
+  assert.strictEqual(fg.x0, 1); assert.strictEqual(fg.x1, 15 + 400 + 7.5 - 1);
+});
+
+test('medidas que não fecham viram aviso', () => {
+  const m = M.novoModulo('aereo');
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao(), M.novoVao()], tam: [300, 300] });
+  assert.ok(M.problemas(m).some(a => /somam 600/.test(a)));
+});
+
+test('padrão da fábrica vale para todos e o módulo pode trocar (corrediça oculta)', () => {
+  const m = M.novoModulo('balcaoGav');
+  const tele = M.montar(m).pecas.filter(p => p.nome === 'Gaveta · contra frente').map(p => p.x1 - p.x0);
+  assert.deepStrictEqual(tele, [415, 415, 415]);
+  const oc = M.montar(m, { gCorr: 'oculta', gFundoDist: 15 }).pecas.filter(p => p.nome === 'Gaveta · contra frente').map(p => p.x1 - p.x0);
+  assert.deepStrictEqual(oc, [428, 428, 428]);   // vão 470 − 42
+  m.over = { montagem: 'base' };
+  assert.strictEqual(M.montar(m).pecas.find(p => p.nome === 'Base').x0, 0);
+});
+
+test('modelos de partida montam sem aviso', () => {
+  for (const k of Object.keys(M.MODELOS)) assert.deepStrictEqual(M.problemas(M.novoModulo(k)), [], k);
+});
+
+test('migra módulo salvo na versão 1', () => {
+  const v = M.migrarV1({ tipo: 'gaveteiro', L: 500, A: 720, P: 550, chao: 0, esp: 15, rodape: 100, tampo: 'travessas', montagem: 'base', fundo: 'encaixado', prateleiras: 0, portas: 0, gavetas: 3 });
+  assert.strictEqual(v.vao.frente, 'gavetas'); assert.strictEqual(v.over.montagem, 'base');
+  assert.deepStrictEqual(M.problemas(v), []);
+});
