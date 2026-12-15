@@ -260,3 +260,12 @@ Object.assign(DESENHOS, {
   'inteira:2portas': svg(altoP(16, 3, 41, 13.5) + altoP(30.5, 3, 41, 13.5), 'de frente'),
   'inteira:correr': svg(altoP(14, 3, 41, 17) + altoP(29, 3, 41, 17) + `<line x1="12" y1="2" x2="48" y2="2" stroke="${AZL}"/>`, 'de frente'),
 });
+
+// gaveta externa (frente própria) ou embutida (atrás da porta)
+const gavs = (x, w) => [8, 18, 28].map(y => r(x, y, w, 8, true)).join('');
+Object.assign(DESENHOS, {
+  'gEmb:nao': svg(r(8, 4, 44, 36, false, CLARO) + gavs(9, 42), 'de frente'),
+  'gEmb:sim': svg(r(8, 4, 44, 36, false, CLARO) + gavs(14, 32) + `<rect x="9" y="5" width="42" height="34" fill="#c7a06a" fill-opacity=".35" stroke="${LINHA}" stroke-dasharray="2 1.5"/>`, 'porta transparente'),
+  'dentroInt:nenhuma': svg(r(8, 4, 44, 36, false, CLARO) + r(10, 16, 40, 2) + r(10, 28, 40, 2), 'de frente'),
+  'dentroInt:gavetas': svg(r(8, 4, 44, 36, false, CLARO) + gavs(14, 32), 'de frente'),
+});

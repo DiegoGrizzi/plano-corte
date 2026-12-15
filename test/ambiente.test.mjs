@@ -441,3 +441,33 @@ test('vão dividido na altura: frentes separadas ou uma frente inteira', () => {
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Prateleira fixa').length, 1);
   assert.deepStrictEqual(r.avisos, []);
 });
+
+test('perfil gola em porta alta vai em pé no lado de abrir, sem aviso', () => {
+  const m = M.novoModulo('roupeiro');
+  m.vao = M.novoVao({ frente: '2portas' });
+  const antes = M.montar(m).pecas.filter(p => p.nome === 'Porta').map(p => p.x1 - p.x0);
+  m.over = { abertura: 'gola' };
+  const r = M.montar(m), portas = r.pecas.filter(p => p.nome === 'Porta').sort((a, b) => a.x0 - b.x0);
+  assert.deepStrictEqual(r.avisos, []);
+  assert.deepStrictEqual(portas.map(p => p.x1 - p.x0), antes.map(w => w - 30));
+  assert.ok(portas.every(p => /borda do lado de abrir/.test(p.obs)));
+  const pg = r.pecas.filter(p => p.gola);
+  assert.ok(pg.every(p => p.y1 - p.y0 > 1500));          // perfil em pé
+  m.over = { abertura: 'gola', puxBorda: 'lado' };
+  m.vao = M.novoVao({ frente: 'gavetas', gav: 2 });   // gaveta não tem lado: vai em cima
+  assert.deepStrictEqual(M.montar(m).avisos.filter(t => /gola/i.test(t)), []);
+});
+
+test('gaveta embutida atrás da porta; sob frente inteira sempre embutida', () => {
+  const m = M.novoModulo('roupeiro');
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao({ frente: 'nenhuma', prat: 2 }), M.novoVao({ frente: 'gavetas', gav: 3 })], tam: [null, 600] });
+  m.vao.inteira = '2portas';
+  let r = M.montar(m);
+  assert.deepStrictEqual(r.avisos, []);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta interna · frente').length, 3);
+  assert.ok(!r.pecas.some(p => p.nome === 'Frente de gaveta'));
+  m.vao.inteira = 'sep';
+  m.vao.filhos[1].gEmb = 'sim';
+  r = M.montar(m);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta interna · frente').length, 3);
+});

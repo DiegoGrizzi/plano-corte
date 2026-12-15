@@ -187,3 +187,47 @@ Levantado em 15/12/2026 na conta do Diego. Só observação: nada foi escolhido 
 6. **Fixação e fita por grupo de peça.** Alimenta a furação/Flexdrill e o orçamento depois.
 7. **Gaveta:** fundo em rebaixo em L ou externo, e gaveta interna atrás da porta (com afastador).
 8. **Recuo de divisória e prateleira** por vão.
+
+---
+
+# Levantamento 2 (15/12/2026): editor de módulo e preferências completas do Cortecloud
+
+Só leitura, nada salvo. Na Marcenaria Diferente o assistente de porta (tipo → quantidade → …) só avança marcando
+opções, e lá salva sozinho; parei antes de marcar. Os puxadores da MD ficam nesse assistente (falta ver).
+
+## Puxadores (Cortecloud)
+- Na gaveta, o submódulo tem "Puxador da gaveta": **Alça, Ponto, Perfil, Puxador travessa, Sem puxador**; nas gavetas
+  internas: **Espaçamento**.
+- "Fazer travessa puxador? Sim/Não" no módulo de gavetas: o L de MDF entre as gavetas.
+- "Espaçamento entre frentes quando puxador igual a espaçamento": 30 mm (0 a 140): a folga maior entre frentes vira a pega.
+- "Modelo puxador perfil": Perfil gola 19, 24, 27, 30, 32, 35, 38, 40, 47 mm.
+- "Aplicação de fita nas portas": sem fita do lado do puxador | todos os lados | sem fita.
+
+## Vão: submódulos (lista completa)
+Nenhum, Máscara para eletro de embutir, Cabideiro p/ vestidos (com cabide inferior / com gaveteiro / com prateleiras),
+Cabideiro duplo com prateleira entre cabides, Colmeia (divisória repartida / prateleira repartida), Prateleiras (altura
+ajustável / fixas / grelha de furos), Divisor com prateleiras D e E, Divisor com prateleiras e cabideiros, Gavetas
+iguais, 3 gavetas linha cava, Gavetas editáveis, Gavetas editáveis com gaveta interna, Bandeja interna, Gavetas iguais
+e sapateira embutidas, Gavetas editáveis embutidas, Gavetas iguais embutidas, Gavetas iguais embutidas vão livre,
+Gavetas embutidas 2 colunas (iguais/editáveis/com prateleiras/com sapateira), Gavetas iguais 2 colunas, Nicho,
+Sapateira e prateleiras embutidas 2 colunas, Sapateiras embutidas, Tubo cabideiro, Ferragem porta-pano, Dispensa de gavetas.
+Submódulo de gaveta: fazer tampo?, lado dos sarrafos, número de gavetas, puxador.
+
+## Frentes do módulo
+Nenhuma | Frente inteira | Individual por vão | Inferior + meio | Meio + superior.
+
+## Preferências que ainda não temos
+- Dobradiça: Reta, Curva, Super alta, Robô 165° reta, Robô 165° curva; canto reto: reta ou canto cego (90°); amortecedor sim/não.
+- Basculante: abertura 75/90/110 (temos). Espaçamento entre portas basculantes.
+- Correr: sistema suspenso (Rometal Dominus, SS 200 Top/Standard/Basic); desconto do vão no apoiado (30–35); trilho sobrepor/embutir.
+- Folgas: frentes base/topo/lateral E e D; topo para travessa vertical (50); entre frentes de gaveta (0–30).
+- Gaveta: corrediça telescópica/oculta/telescópica light; profundidade do corpo (229–700); espaço do tampo até a gaveta (6);
+  desconto na contra frente (5); fundo da gaveta rasgado/rebaixado/laterais rasgadas/reforçado/pregado; rasgo 5–11, recuo 10–18;
+  usinagem de união contra frente × frente.
+- Divisória: recuo (5), recuo da estrutural; fundo da divisória interno ou igual à lateral; divisória por dentro ou acompanha a lateral.
+- Prateleira: recuo (70), recuo da inferior, recuo do maleiro; fundo da prateleira interno ou até o fim.
+- Tampo ou travessas; travessa dianteira deitada/em pé, largura 50–200, engrossar; travessa traseira atrás/na frente do fundo.
+- Furos de marcação: corrediça, dobradiça (caixa e porta), pistão, suporte de cabideiro, prateleira variável (1 ou 2 pra cima/baixo).
+- Fixação por tipo de móvel (armário, aéreo, balcão, gavetas, internas, rodapé, travessa L, máscara, fechamento) e dispositivo extra a partir de 500.
+- Sapata (10–25 ou sem), roda-teto (110–200), sentido do veio das frentes, ripado (sentido, friso), vista (todas/frontal/...).
+- Fita por peça (17 tipos de peça).

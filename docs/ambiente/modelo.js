@@ -244,7 +244,7 @@ function montarCaixa(m, padrao = {}) {
     else add('Travessa em pé', 'caixa', el, L - el, topoV - tw, topoV, zf, zf + e, '', raiz.id);
   }
 
-  const avisar = (texto, id) => { avisos.push(texto); if (id && !erros.includes(id)) erros.push(id); };
+  const avisar = (texto, id) => { if (!avisos.includes(texto)) avisos.push(texto); if (id && !erros.includes(id)) erros.push(id); };
   const f = q.folgaPorta;
   // capa = área que as frentes cobrem; a frente é a capa menos meia folga de cada lado
   const ge = q.folgaEmb - f / 2;
@@ -393,7 +393,9 @@ function vao(v, rect, capa, ctx, cam) {
 
   // vão final: prateleiras soltas + frente
   const f = q.folgaPorta;
-  if (v.frente === 'gavetas') { if (ctx.semFrente) avisar(`Gavetas do ${nomeVao(cam)}: o vão está com frente inteira; as gavetas não entram.`, v.id); else gavetas(v, rect, capa, ctx, cam); return; }
+  // gaveta embutida: fica atrás da porta, sem frente própria (sob frente inteira é sempre embutida)
+  if (v.frente === 'gavetas' && (v.gEmb === 'sim' || ctx.semFrente)) { gavetasInternas(v, rect, Math.max(1, Math.floor(v.gav || 1)), ctx, cam); return; }
+  if (v.frente === 'gavetas') { gavetas(v, rect, capa, ctx, cam); return; }
   const correr = v.frente === 'correr', nf = Math.min(4, Math.max(2, Math.floor(v.folhas || 2)));
   // porta de correr embutida corre por dentro: o conteúdo recua os dois trilhos
   const recCorrer = correr && emb ? ctx.ef + q.correrGap : 0;
@@ -415,7 +417,7 @@ function vao(v, rect, capa, ctx, cam) {
   const ef = ctx.ef, x0c = capa.x0 + f / 2, x1c = capa.x1 - f / 2;
   let y0c = capa.y0 + f / 2, y1c = capa.y1 - f / 2;
   const c0 = ctx.capa0, dentro = (a, b) => Math.abs(a - b) > 0.01;   // borda que não é a de fora do móvel = meia divisória
-  const aber = pegaVao(v) || q.abertura, borda = bordaPega(q, ctx.m);
+  const aber = pegaVao(v) || q.abertura, borda = bordaPega(q, ctx.m, { h: capa.y1 - capa.y0, tipo: v.frente, aber });
   // porta passante: a frente que encosta na borda de fora do móvel passa dela (aéreo embaixo, balcão em cima)
   if (aber === 'passante' && ['porta', '2portas', 'basculante', 'correr'].includes(v.frente)) {
     if (borda === 'baixo' && !dentro(capa.y0, c0.y0)) y0c -= q.passante;
@@ -462,7 +464,7 @@ function vao(v, rect, capa, ctx, cam) {
       const x0 = x0c + k * (fw - q.transpasse), tras = k % 2 === 0;
       const z0 = emb ? (tras ? Pf - ef - q.correrGap : Pf) : (tras ? Pf : Pf + ef + q.correrGap);
       const p = add('Porta de correr', 'porta', x0, x0 + fw, y0c, y1c, z0, z0 + ef, '4 lados', v.id, ef);
-      p.folhas = nf; pega(p);
+      p.folhas = nf; p.abre = k === 0 ? 'E' : 'D'; pega(p);   // pega na borda de fora de cada folha
     }
   }
 }
@@ -496,9 +498,14 @@ function forcaTabela(alt, peso) {
 }
 const pegaVao = (v) => v.abertura === 'perfil' ? 'gola' : v.abertura;   // nome antigo
 // borda onde fica a pega: automática = balcão/gaveta em cima, aéreo (fora do chão) embaixo
-export function bordaPega(q, m, gaveta = false) {
-  if (q.puxBorda !== 'auto') return q.puxBorda;
-  return !gaveta && (m.chao || 0) > 0 ? 'baixo' : 'cima';
+// automática: gaveta em cima; porta alta (armário, torre) no lado de abrir; aéreo embaixo; balcão em cima.
+// basculante abre para cima: pega embaixo. Travessa e passante não vão no lado.
+export function bordaPega(q, m, { gaveta = false, h = 0, tipo = '', aber = q.abertura } = {}) {
+  const vert = (m.chao || 0) > 0 ? 'baixo' : 'cima';
+  let b = q.puxBorda;
+  if (b === 'auto') b = gaveta ? 'cima' : tipo === 'basculante' ? 'baixo' : h > 1000 ? 'lado' : vert;
+  if (b === 'lado' && (gaveta || tipo === 'basculante' || aber === 'travessa' || aber === 'passante')) b = gaveta ? 'cima' : tipo === 'basculante' ? 'baixo' : vert;
+  return b;
 }
 const NOME_BORDA = { cima: 'de cima', baixo: 'de baixo', lado: 'do lado de abrir' };
 // marca a pega na frente (para a lista, a usinagem e as ferragens)
@@ -519,8 +526,16 @@ function marcarPega(p, aber, borda, q) {
 function canalPega(p, aber, borda, rect, ctx, vid, comL) {
   if (aber !== 'travessa' && aber !== 'gola') return;
   const { q, add, avisar } = ctx, gola = aber === 'gola';
-  if (borda === 'lado') { avisar(`${gola ? 'Perfil gola' : 'Puxador travessa'}: só em cima ou embaixo da frente.`, vid); return; }
   const cima = borda === 'cima', zF = p.z0;
+  if (gola && borda === 'lado') {
+    // perfil em pé no lado de abrir da porta (armário): a chapa fica mais estreita
+    const g = q.golaAlt, t = 1.5, zf1 = p.z1, abre = p.abre || (p.lado === 'E' ? 'D' : 'E');
+    if (abre === 'D') p.x1 -= g; else p.x0 += g;
+    const b = abre === 'D' ? p.x1 : p.x0, s = abre === 'D' ? 1 : -1, x = (a, c) => [Math.min(b + s * a, b + s * c), Math.max(b + s * a, b + s * c)];
+    const pc = [['', x(0, t), zF, zf1], [' · parede', x(-10, g), zF - t, zF], [' · aba', x(g - t, g), zF - t, zf1]];
+    pc.forEach(([n, [x0, x1], z0, z1], k) => { const o = add(`Perfil gola${n}`, 'metal', x0, x1, p.y0, p.y1, z0, z1, '', vid, t); o.so3d = true; if (!k) o.gola = Math.round(p.y1 - p.y0); });
+    return;
+  }
   if (gola) {
     const g = q.golaAlt, t = 1.5, zf1 = p.z1;
     if (cima) p.y1 -= g; else p.y0 += g;
@@ -615,7 +630,7 @@ function gavetas(v, rect, capa, ctx, cam) {
   const oc = q.gCorr === 'oculta';
   const fb = oc ? OCULTA.folgaBaixo : G.folgaBaixo, fc = oc ? OCULTA.folgaCima : G.folgaBaixo, minCx = oc ? q.gMinCaixaOc : q.gMinCaixa;
   const caixas = [];
-  const gAber = pegaVao(v) || q.abertura, gBorda = bordaPega(q, ctx.m, true);
+  const gAber = pegaVao(v) || q.abertura, gBorda = bordaPega(q, ctx.m, { gaveta: true, aber: gAber });
   const canal = gAber === 'travessa' ? q.travVao + ctx.ei : 0;   // a gola fica na própria frente
   const cCima = gBorda === 'cima' ? canal : 0, cBaixo = gBorda === 'baixo' ? canal : 0;
   for (let k = 0, topo = capa.y1 - f / 2; k < n; k++) {

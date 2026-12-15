@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151910';
-import { DESENHOS } from './desenhos.js?v=202612151910';
+import * as M from './modelo.js?v=202612151927';
+import { DESENHOS } from './desenhos.js?v=202612151927';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -243,6 +243,8 @@ const escolha = (rot, k, over, pv, nomes = M.NOMES_PADRAO[k], attr = `data-campo
     ${Object.entries(nomes).map(([v, t]) => `<button type="button" data-pick="${v === pv ? '' : v}" class="${atual === v ? 'ativo' : ''}" title="${t}">
       ${v === pv ? '<em class="amb-pad">padrão</em>' : ''}${DESENHOS[`${k}:${v}`] || ''}<span>${t}</span></button>`).join('')}</div></div>`;
 };
+// travessa (L na caixa) e porta passante não vão no lado da frente
+const semLado = (aber) => Object.fromEntries(Object.entries(M.NOMES_PADRAO.puxBorda).filter(([k]) => k !== 'lado' || !['travessa', 'passante'].includes(aber)));
 const cartoes = (rot, attr, nome, valores, atual, chave = nome, padraoV) => `<div class="campo largo"><label>${rot}</label>
   <div class="amb-cards">${sel_(attr, nome, valores, atual).replace('<select', '<select hidden')}
   ${Object.entries(valores).map(([v, t]) => `<button type="button" data-pick="${v}" class="${String(atual) === v ? 'ativo' : ''}" title="${t}">
@@ -274,8 +276,8 @@ function desenharPadrao() {
     <p class="amb-sec">Frentes</p>
     <div class="amb-campos">
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
-      ${cartoes('Pega das frentes', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
-      ${['cava', 'travessa', 'gola', 'passante'].includes(q.abertura) ? cartoes('Borda da pega', P, 'puxBorda', M.NOMES_PADRAO.puxBorda, q.puxBorda) : ''}
+      ${cartoes('Tipos de puxadores', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
+      ${['cava', 'travessa', 'gola', 'passante'].includes(q.abertura) ? cartoes('Posição do puxador', P, 'puxBorda', semLado(q.abertura), q.puxBorda) : ''}
       ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(P, 'passante', q.passante)) : ''}
       ${q.abertura === 'travessa' ? campoD('Travessa: vão da mão', inp(P, 'travVao', q.travVao)) + campoD('Travessa: recuo do espelho', inp(P, 'travFundo', q.travFundo)) : ''}
       ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
@@ -431,8 +433,8 @@ function desenharEditor() {
       ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
       ${escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
-      ${escolha('Pega das frentes', 'abertura', m.over?.abertura, pq.abertura)}
-      ${['cava', 'travessa', 'gola', 'passante'].includes(q.abertura) ? escolha('Borda da pega', 'puxBorda', m.over?.puxBorda, pq.puxBorda) : ''}
+      ${escolha('Tipos de puxadores', 'abertura', m.over?.abertura, pq.abertura)}
+      ${['cava', 'travessa', 'gola', 'passante'].includes(q.abertura) ? escolha('Posição do puxador', 'puxBorda', m.over?.puxBorda, pq.puxBorda, semLado(q.abertura)) : ''}
       ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(D, 'o_passante', m.over?.passante ?? '', `${mm(pq.passante)} (padrão)`)) : ''}
       ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
     </div>
@@ -507,7 +509,7 @@ function desenharVao() {
         ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
-        ${['porta', '2portas', 'correr'].includes(v.inteira) ? escolha('Pega desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
+        ${['porta', '2portas', 'correr'].includes(v.inteira) ? escolha('Tipo de puxador desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
       </div>` : ''}
       <div class="acoes" style="justify-content:flex-start">
         <button class="pequeno" id="vMais">+ 1 parte</button>${n > 2 ? '<button class="pequeno" id="vMenos">− 1 parte</button>' : ''}
@@ -533,13 +535,14 @@ function desenharVao() {
       </div>
       ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
       <div class="amb-campos">
-        ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '' : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
+        ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
+        ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
-        ${v.frente !== 'nenhuma' ? escolha('Pega desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
+        ${v.frente !== 'nenhuma' ? escolha('Tipo de puxador desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
         ${v.frente === 'basculante' ? cartoes('Pistão', V, 'semPistao', { nao: 'Com pistão', sim: 'Sem pistão (resolvo por fora)' }, v.semPistao === 'sim' ? 'sim' : 'nao') : ''}
         ${v.frente === 'basculante' && v.semPistao !== 'sim' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
         ${v.frente === 'basculante' && M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.n === 1 ? cartoes('Pistão do lado', V, 'ladoPistao', { E: 'Esquerdo', D: 'Direito' }, v.ladoPistao === 'D' ? 'D' : 'E') : ''}
@@ -562,7 +565,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));
