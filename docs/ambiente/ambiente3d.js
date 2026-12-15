@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151927';
-import { DESENHOS } from './desenhos.js?v=202612151927';
+import * as M from './modelo.js?v=202612152002';
+import { DESENHOS } from './desenhos.js?v=202612152002';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -61,6 +61,13 @@ function iniciar3d() {
     const r = renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    const av = ray.intersectObjects(grupo.children.filter(o => o.isSprite && o.userData.aviso !== undefined))[0];
+    if (av) {
+      const i = av.object.userData.aviso, m = ambiente[i];
+      sel = i; tudo();
+      avisar(problemas(m).map(t => '• ' + t).join('\n'), `${i + 1} · ${m.nome}`);
+      return;
+    }
     const hit = ray.intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod !== undefined))[0];
     if (hit) { sel = hit.object.userData.mod; selVao = hit.object.userData.vao; tudo(); }
   });
@@ -122,6 +129,7 @@ function desenhar3d() {
       if (comErro) {
         const sp = rotulo('⚠ ver aviso', '#d1242f');
         sp.position.set(x + m.L / 2, m.chao + m.A + (mostrarMedidas ? 200 : 80), m.P);
+        sp.userData = { aviso: i };
         grupo.add(sp);
       }
       // vão selecionado: caixa azul transparente
