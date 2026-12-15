@@ -18,6 +18,7 @@ export const PADRAO = {
   espFundo: 6, fundoDist: 10, fundoProf: 8,
   travessa: 100, recuoRodape: 50, vaoReforco: 600,
   folgaPorta: 2, recuoPrat: 20, folgaPrat: 1,
+  folgaTopo: 3,              // frentes de cima ficam 3 abaixo do topo do móvel (não bate no mármore/tampo na instalação)
   gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira',
   gFundo: 'rasgo', gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40,
   gMinCaixa: 45,             // caixa mais baixa que isso não segura a corrediça (telescópica comum tem 45 de altura)
@@ -152,7 +153,7 @@ export function montar(m, padrao = {}) {
   const avisar = (texto, id) => { avisos.push(texto); if (id && !erros.includes(id)) erros.push(id); };
   const ctx = { m, q, e, P, zf, add, regioes, avisar };
   const f = q.folgaPorta;
-  vao(raiz, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, { x0: passaE ? e + f / 2 : 0, x1: passaD ? L - e - f / 2 : L, y0: R, y1: A }, ctx, []);
+  vao(raiz, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, { x0: passaE ? e + f / 2 : 0, x1: passaD ? L - e - f / 2 : L, y0: R, y1: A - q.folgaTopo + f / 2 }, ctx, []);
   // divisórias que chegam lá em cima: sobem até o topo e ganham recorte onde passa a travessa em pé
   for (const p of pecas) {
     if (p.nome !== 'Divisória' || p.y1 < yi1 - 0.01) continue;

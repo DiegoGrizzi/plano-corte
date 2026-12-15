@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151649';
+import * as M from './modelo.js?v=202612151657';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -243,6 +243,7 @@ function desenharPadrao() {
       ${campo('Rasgo do fundo: da borda de trás', inp(P, 'fundoDist', q.fundoDist))}
       ${campo('Largura da travessa', inp(P, 'travessa', q.travessa))}
       ${campo('Folga das portas', inp(P, 'folgaPorta', q.folgaPorta))}
+      ${campo('Frentes abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo))}
       ${campo('Recuo da prateleira solta', inp(P, 'recuoPrat', q.recuoPrat))}
     </div>
     <p class="amb-sec">Rodapé (quadro por dentro das laterais)</p>
@@ -303,6 +304,7 @@ function desenharEditor() {
       ${campo('Tampo', sel_(D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo))}
       ${m.tampo === 'travessas' ? campo('Travessa da frente', sel_(D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada'))
         + campo('Travessa de trás', sel_(D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada')) : ''}
+      ${campo('Frentes abaixo do topo (mm)', inp(D, 'o_folgaTopo', m.over?.folgaTopo ?? '', `${mm(pq.folgaTopo)} (padrão)`))}
       ${campo('Lateral esquerda', sel_(D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal'))}
       ${campo('Lateral direita', sel_(D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal'))}
       ${campo('Montagem', sel_(D, 'o_montagem', comPadrao('montagem'), m.over?.montagem || ''))}
@@ -317,7 +319,10 @@ function desenharEditor() {
   $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.campo;
     if (k === 'nome') { m.nome = el.value.trim() || 'Módulo'; salvar(); desenharLista(); return; }
-    if (k.startsWith('o_')) { m.over = { ...(m.over || {}) }; const c = k.slice(2); if (el.value) m.over[c] = el.value; else delete m.over[c]; }
+    if (k.startsWith('o_')) {
+      m.over = { ...(m.over || {}) }; const c = k.slice(2), n = num(el.value);
+      if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
+    }
     else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD'].includes(k) ? el.value : num(el.value);
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));

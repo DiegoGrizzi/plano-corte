@@ -12,7 +12,7 @@ test('balcão 800: caixa, rodapé em quadro com reforço, 2 portas e 1 prateleir
   assert.deepStrictEqual(medidasDe(pecas, 'Lateral'), ['720x550', '720x550']);
   assert.strictEqual(pecas.filter(p => p.nome.startsWith('Rodapé')).length, 5);   // frente, traseira, 2 lados, 1 reforço
   assert.strictEqual(M.montar(M.novoModulo('balcaoGav')).pecas.filter(p => p.nome === 'Rodapé · reforço').length, 0);   // 500: vão interno < 600, sem reforço
-  assert.deepStrictEqual(medidasDe(pecas, 'Porta'), ['618x398', '618x398']);
+  assert.deepStrictEqual(medidasDe(pecas, 'Porta'), ['616x398', '616x398']);   // topo 3 abaixo do móvel
   assert.deepStrictEqual(medidasDe(pecas, 'Prateleira'), ['768x514']);
 });
 
@@ -33,7 +33,7 @@ test('vão dividido na altura: prateleira fixa e portas cobrindo até o meio del
   const portas = pecas.filter(p => p.nome === 'Porta').sort((a, b) => b.y0 - a.y0);
   assert.strictEqual(portas[0].y0, meio + 1);   // folga 2: metade de cada lado
   assert.strictEqual(portas[1].y1, meio - 1);
-  assert.strictEqual(portas[0].y1, 700 - 1);
+  assert.strictEqual(portas[0].y1, 700 - 3);   // folga do topo (padrão 3)
   assert.strictEqual(portas[1].y0, 1);
 });
 
@@ -149,4 +149,14 @@ test('lateral que passa das frentes: avança a espessura da porta e a porta fica
   assert.strictEqual(le.z1, 550 + 15);
   const pe = pecas.filter(p => p.nome === 'Porta').sort((a, b) => a.x0 - b.x0)[0];
   assert.strictEqual(pe.x0, 15 + 2);   // folga cheia contra a lateral
+});
+
+test('folga das frentes no topo: padrão 3, o módulo pode trocar', () => {
+  const m = M.novoModulo('balcaoGav');
+  const topo = (mm) => Math.max(...M.montar(mm).pecas.filter(p => p.nome === 'Frente de gaveta').map(p => p.y1));
+  assert.strictEqual(topo(m), 717);
+  m.over = { folgaTopo: 10 };
+  assert.strictEqual(topo(m), 710);
+  m.travF = 'empe';   // com travessa em pé também
+  assert.strictEqual(topo(m), 710);
 });
