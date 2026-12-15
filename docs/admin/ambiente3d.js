@@ -14,14 +14,20 @@ const TIPOS = {
   aereo: { nome: 'Aéreo', L: 800, A: 700, P: 350, chao: 1500, rodape: 0, tampo: 'inteiro', portas: 2, prateleiras: 1 },
   torre: { nome: 'Torre', L: 600, A: 2100, P: 550, chao: 0, rodape: 100, tampo: 'inteiro', portas: 2, prateleiras: 4 },
   nicho: { nome: 'Nicho', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', portas: 0, prateleiras: 0 },
+  gaveteiro: { nome: 'Gaveteiro', L: 500, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', portas: 0, prateleiras: 0, gavetas: 3 },
 };
 // Construção padrão (por enquanto fixa aqui; depois pode ir para o ADM → Usinagem)
 const C = { espFundo: 6, fundoDist: 10, fundoProf: 8, folgaPorta: 2, travessa: 100, recuoRodape: 50, recuoPrat: 20, folgaPrat: 1 };
+// Gaveta (padrão provisório, a confirmar com a fábrica): corrediça telescópica com 12,5 de folga por lado,
+// laterais da gaveta por fora, fundo de 6 encaixado em rasgo a 10 da borda de baixo, caixa 40 mais baixa que a frente
+// e no comprimento de corrediça (múltiplo de 50) que cabe na profundidade.
+const G = { folgaCorr: 12.5, esp: 15, fundoDist: 10, fundoProf: 8, folgaAlt: 40, folgaFundoCaixa: 10, corrMin: 250, corrMax: 650 };
 
 let espLista = [15, 18, 25];
 let ambiente = carregar();
 let sel = 0;
 let mostrarPortas = true;
+let mostrarMedidas = true;
 
 function carregar() {
   try { const a = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(a)) return a; } catch { /* nada salvo */ }
@@ -32,7 +38,7 @@ const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(ambiente));
 function novoModulo(tipo) {
   const t = TIPOS[tipo];
   return { tipo, L: t.L, A: t.A, P: t.P, chao: t.chao, esp: espLista.includes(15) ? 15 : espLista[0], montagem: 'laterais',
-    fundo: 'encaixado', tampo: t.tampo, rodape: t.rodape, prateleiras: t.prateleiras, portas: t.portas };
+    fundo: 'encaixado', tampo: t.tampo, rodape: t.rodape, prateleiras: t.prateleiras, portas: t.portas, gavetas: t.gavetas || 0 };
 }
 
 // ---------- Peças de um módulo ----------
@@ -58,6 +64,12 @@ function pecasModulo(m) {
   if (R > 0) {
     const z1 = P - C.recuoRodape;
     add('Rodapé', 'rodape', lat ? e : 0, lat ? L - e : L, 0, R, z1 - e, z1, '1 comprimento');
+    if (!lat) {
+      // base por fora: as laterais não descem, então o rodapé fecha um quadro (traseira + 2 laterais até o chão)
+      add('Rodapé traseiro', 'rodape', 0, L, 0, R, zb, zb + e, '');
+      add('Lateral do rodapé', 'rodape', 0, e, 0, R, zb + e, z1 - e, '1 comprimento');
+      add('Lateral do rodapé', 'rodape', L - e, L, 0, R, zb + e, z1 - e, '1 comprimento');
+    }
   }
   // fundo
   const yi0 = R + e, yi1 = A - e, xi0 = e, xi1 = L - e;
@@ -67,6 +79,8 @@ function pecasModulo(m) {
     add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, yi1 + r, C.fundoDist, C.fundoDist + fe, '', fe);
     zf = C.fundoDist + fe;
   } else if (m.fundo === 'sobreposto') add('Fundo', 'fundo', 0, L, R, A, 0, fe, '', fe);
+  const ng = Math.max(0, Math.floor(m.gavetas || 0));
+  if (ng > 0) { gavetas(m, ng, { R, e, xi0, xi1, yi0, yi1, zf }, add); return ps; }   // gaveteiro: sem portas e prateleiras
   // prateleiras soltas, divididas por igual no vão
   const n = Math.max(0, Math.floor(m.prateleiras || 0));
   const vao = (yi1 - yi0 - n * e) / (n + 1);
@@ -86,6 +100,32 @@ function pecasModulo(m) {
   return ps;
 }
 
+// Gavetas: frentes sobrepostas divididas por igual na altura; atrás de cada frente, uma caixa de gaveta.
+function gavetas(m, n, { R, xi0, xi1, yi0, yi1, zf }, add) {
+  const { L, A, P } = m, f = C.folgaPorta, g = G.esp;
+  const hF = (A - R - f * n) / n;                         // altura de cada frente
+  const largCx = xi1 - xi0 - 2 * G.folgaCorr;             // largura externa da caixa da gaveta
+  const profCx = corredica(m);
+  const x0 = xi0 + G.folgaCorr, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
+  const r = G.fundoProf - 1;
+  for (let k = 0; k < n; k++) {
+    const fy0 = R + f / 2 + k * (hF + f);
+    add('Frente de gaveta', 'porta', f / 2, L - f / 2, fy0, fy0 + hF, P, P + m.esp, '4 lados');
+    // caixa: começa logo acima do vão de baixo e fica G.folgaAlt mais baixa que a frente
+    const cy0 = Math.max(fy0 + 5, yi0 + 5), cy1 = Math.min(cy0 + hF - G.folgaAlt, yi1 - 5);
+    add('Gaveta · lateral', 'gaveta', x0, x0 + g, cy0, cy1, z0, z1, '1 comprimento', g);
+    add('Gaveta · lateral', 'gaveta', x1 - g, x1, cy0, cy1, z0, z1, '1 comprimento', g);
+    add('Gaveta · frente interna', 'gaveta', x0 + g, x1 - g, cy0, cy1, z1 - g, z1, '1 comprimento', g);
+    add('Gaveta · traseira', 'gaveta', x0 + g, x1 - g, cy0, cy1, z0, z0 + g, '1 comprimento', g);
+    add('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, cy0 + G.fundoDist, cy0 + G.fundoDist + C.espFundo, z0 + g - r, z1 - g + r, '', C.espFundo);
+  }
+}
+// comprimento da corrediça (= profundidade da caixa da gaveta): o maior múltiplo de 50 que cabe no vão
+function corredica(m) {
+  const livre = m.P - (m.fundo === 'encaixado' ? C.fundoDist + C.espFundo : m.fundo === 'sobreposto' ? C.espFundo : 0) - G.folgaFundoCaixa;
+  return Math.min(G.corrMax, Math.floor(livre / 50) * 50);
+}
+
 // medidas de corte: os 2 lados que não são a espessura (comprimento = o maior)
 function medidas(p) {
   const d = [p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0].map(v => Math.round(v * 10) / 10);
@@ -102,13 +142,19 @@ function problemas(m) {
     if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
     if (m.P < C.travessa + 50) e.push('Profundidade pequena demais.');
     if (m.tampo === 'travessas' && m.P < 2 * C.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
+    const ng = Math.floor(m.gavetas || 0);
+    if (ng > 0) {
+      if (corredica(m) < G.corrMin) e.push(`Profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
+      if ((m.A - (m.rodape || 0)) / ng - G.folgaAlt < 60) e.push('Gavetas demais para essa altura.');
+      if (m.L - 2 * m.esp - 2 * G.folgaCorr < 2 * G.esp + 50) e.push('Largura pequena demais para gaveta.');
+    }
   }
   return e;
 }
 
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
-const CORES = { caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a };
+const CORES = { caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
 
 function iniciar3d() {
   const box = $('amb3d');
@@ -147,8 +193,9 @@ function ajustarTamanho() {
 }
 
 function desenhar3d() {
-  grupo.children.slice().forEach(o => { grupo.remove(o); o.geometry?.dispose(); });
+  grupo.children.slice().forEach(o => { grupo.remove(o); if (!o.isSprite) o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
   let x = 0;
+  const xs = [];
   ambiente.forEach((m, i) => {
     if (!problemas(m).length) for (const p of pecasModulo(m)) {
       if (p.cls === 'porta' && !mostrarPortas) continue;
@@ -162,13 +209,57 @@ function desenhar3d() {
       linhas.position.copy(mesh.position);
       grupo.add(mesh, linhas);
     }
+    xs.push(x);
     x += m.L || 0;
   });
+  if (mostrarMedidas) cotas(xs, x);
   // chão
   const larg = Math.max(x, 1000);
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + 2000, 3000), new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
   chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, -1, 1500 - 300);
   grupo.add(chao);
+}
+
+// ---------- Medidas (cotas) no 3D ----------
+const COR_COTA = 0x1f3b5c;
+let tamTexto = 64;   // altura do texto em mm, conforme o tamanho do ambiente
+function rotulo(texto) {
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), fs = 44, fonte = `600 ${fs}px system-ui, sans-serif`;
+  ctx.font = fonte;
+  cv.width = Math.ceil(ctx.measureText(texto).width) + 24; cv.height = fs + 18;
+  ctx.font = fonte; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#1f3b5c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, cv.width / 2, cv.height / 2 + 2);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  const h = tamTexto; sp.scale.set(h * cv.width / cv.height, h, 1); sp.renderOrder = 11;
+  return sp;
+}
+// linha de cota de a até b, com traços nas pontas (direção `t`) e o valor no meio
+function cota(a, b, t) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), T = new THREE.Vector3(...t);
+  const pts = [A, B, A.clone().add(T), A.clone().sub(T), B.clone().add(T), B.clone().sub(T)];
+  const linha = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: COR_COTA, depthTest: false }));
+  linha.renderOrder = 10;
+  const sp = rotulo(mm(A.distanceTo(B)));
+  sp.position.copy(A).add(B).multiplyScalar(0.5);
+  grupo.add(linha, sp);
+}
+function cotas(xs, total) {
+  let topo = 0;
+  const maior = Math.max(total, ...ambiente.map(m => (m.chao || 0) + (m.A || 0)));
+  tamTexto = Math.min(220, Math.max(80, maior * 0.045));
+  ambiente.forEach((m, i) => {
+    if (problemas(m).length) return;
+    const x = xs[i], z = m.P + m.esp + 30, yT = m.chao + m.A;
+    topo = Math.max(topo, yT);
+    cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);              // largura de cada módulo
+    if (i !== sel) return;
+    const xd = x + m.L + 90;                                                 // do módulo selecionado: altura, profundidade, altura do chão
+    cota([xd, m.chao, z], [xd, yT, z], [25, 0, 0]);
+    cota([xd, yT + 90, 0], [xd, yT + 90, m.P], [25, 0, 0]);
+    if (m.chao > 0) cota([xd, 0, z], [xd, m.chao, z], [25, 0, 0]);
+  });
+  if (ambiente.length > 1 && total > 0) cota([0, topo + 260, 30], [total, topo + 260, 30], [0, 25, 0]);   // comprimento total
 }
 
 function enquadrar() {
@@ -211,7 +302,9 @@ function desenharEditor() {
       <div class="campo"><label>Fundo</label>${opcoes('fundo', { encaixado: 'Encaixado no rasgo', sobreposto: 'Pregado atrás', sem: 'Sem fundo' }, m.fundo)}</div>
       ${campoNum('prateleiras', 'Prateleiras', m.prateleiras)}
       <div class="campo"><label>Portas</label>${opcoes('portas', { 0: 'Sem porta', 1: '1 porta', 2: '2 portas' }, m.portas)}</div>
+      ${campoNum('gavetas', 'Gavetas (0 = sem)', m.gavetas || 0)}
     </div>
+    ${m.gavetas > 0 ? `<p class="dica">Com gavetas, o módulo vira gaveteiro: portas e prateleiras não entram. Corrediça de ${corredica(m)} mm.</p>` : ''}
     <p class="erro" id="ambErro"></p>
     <div class="acoes" style="justify-content:flex-start">
       <button id="ambEsq" title="Mover para a esquerda">←</button><button id="ambDir" title="Mover para a direita">→</button>
@@ -220,7 +313,7 @@ function desenharEditor() {
   $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.campo, txt = String(el.value).trim().replace(',', '.');
     m[k] = ['montagem', 'tampo', 'fundo'].includes(k) ? el.value : Number(txt);
-    tudo(false);
+    tudo(k === 'gavetas');   // gavetas muda o aviso do editor
   }));
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
   $('ambEsq').onclick = () => mover(-1);
@@ -272,6 +365,7 @@ async function preparar() {
     $('ambAdd').innerHTML = Object.entries(TIPOS).map(([k, t]) => `<button data-tipo="${k}">+ ${t.nome}</button>`).join('');
     $('ambAdd').querySelectorAll('button').forEach(b => b.onclick = () => { ambiente.push(novoModulo(b.dataset.tipo)); sel = ambiente.length - 1; tudo(); enquadrar(); });
     $('ambPortas').onchange = (ev) => { mostrarPortas = ev.target.checked; desenhar3d(); };
+    $('ambMedidas').onchange = (ev) => { mostrarMedidas = ev.target.checked; desenhar3d(); };
     $('ambVista').onclick = enquadrar;
     $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; tudo(); } };
     iniciar3d();

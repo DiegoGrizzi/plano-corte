@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612151204">
+  <link rel="stylesheet" href="../estilo.css?v=202612151220">
   <style>
     .entrada { max-width: 380px; margin: 60px auto; }
     .entrada h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -417,6 +417,7 @@
             <div id="amb3d"></div>
             <div class="amb-barra">
               <label class="check"><input type="checkbox" id="ambPortas" checked> Mostrar portas</label>
+              <label class="check"><input type="checkbox" id="ambMedidas" checked> Mostrar medidas</label>
               <span class="dica">Arraste para girar, roda do mouse para aproximar, botão direito para mover. Clique num móvel para editar.</span>
               <span style="flex:1"></span>
               <button id="ambVista">Enquadrar</button><button id="ambLimpar" class="perigo">Limpar ambiente</button>
@@ -456,12 +457,12 @@
   <script src="../vendor/exceljs.min.js"></script>
   <script src="../vendor/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf.plugin.autotable.min.js"></script>
-  <script src="../js/util.js?v=202612151204"></script>
-  <script src="../js/banco.js?v=202612151204"></script>
-  <script src="../js/relatorios.js?v=202612151204"></script>
-  <script src="../desenho.js?v=202612151204"></script>
+  <script src="../js/util.js?v=202612151220"></script>
+  <script src="../js/banco.js?v=202612151220"></script>
+  <script src="../js/relatorios.js?v=202612151220"></script>
+  <script src="../desenho.js?v=202612151220"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612151204"></script>
-  <script src="admin.js?v=202612151204"></script>
+  <script type="module" src="ambiente3d.js?v=202612151220"></script>
+  <script src="admin.js?v=202612151220"></script>
 </body>
 </html>
