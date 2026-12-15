@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151627';
+import * as M from './modelo.js?v=202612151633';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -445,6 +445,12 @@ async function preparar() {
   $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
   $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; selVao = null; tudo(); } };
+  // cada grupo do menu lembra se ficou aberto ou fechado
+  const abertos = lerJson('ambiente3d.grupos', {});
+  document.querySelectorAll('.amb-grupo').forEach(d => {
+    if (d.dataset.grupo in abertos) d.open = abertos[d.dataset.grupo];
+    d.addEventListener('toggle', () => { abertos[d.dataset.grupo] = d.open; localStorage.setItem('ambiente3d.grupos', JSON.stringify(abertos)); });
+  });
   desenharPadrao();
   iniciar3d();
   tudo();
