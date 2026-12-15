@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151457';
+import * as M from './modelo.js?v=202612151604';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -394,7 +394,7 @@ function desenharPecas() {
     const pr = problemas(m);
     if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="5" class="erro">${pr.join(' ')}</td></tr>`); return; }
     const grupos = new Map();
-    for (const p of M.montar(m, padrao).pecas) {
+    for (const p of M.montar(m, padrao).pecas.filter(p => !p.so3d)) {
       const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.fita].join('|');
       const g = grupos.get(k) || { ...p, c, l, qtd: 0 };
       g.qtd++; grupos.set(k, g);

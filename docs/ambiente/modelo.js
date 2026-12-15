@@ -93,11 +93,12 @@ export function migrarV1(m) {
 // ---------- Montagem das peças ----------
 // Devolve { pecas, regioes, avisos }. regioes = área de cada vão (para clicar e destacar no 3D).
 export function montar(m, padrao = {}) {
+  // (peças com so3d: true só aparecem no 3D; quem lista peças deve filtrar)
   const q = cfg(m, padrao);
   const { L, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
   const pecas = [], regioes = [], avisos = [], erros = [];
   const raiz = m.vao || novoVao();
-  const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, vao, esp = e) => pecas.push({ nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao });
+  const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, vao, esp = e) => { const p = { nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao }; pecas.push(p); return p; };
   const zb = q.fundo === 'sobreposto' ? fe : 0;   // fundo pregado atrás: a caixa começa depois dele
   const lat = q.montagem === 'laterais';
 
@@ -227,7 +228,9 @@ function gavetas(v, rect, capa, ctx, cam) {
   else if (q.gCorr === 'oculta' && (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin)) semCaixa = erro(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`);
   else if (q.gFundo !== 'pregado' && fe > 18) semCaixa = erro('Fundo de gaveta grosso em rasgo/rebaixo: use fundo pregado (padrão da fábrica).');
 
-  const profCx = corr - (q.gCorr === 'oculta' ? OCULTA.encurta : 0);
+  // com erro a caixa ainda aparece no 3D (só para visualizar: so3d = fora da lista de peças)
+  const addC = (...a) => { const p = add(...a); if (semCaixa) p.so3d = true; return p; };
+  const profCx = Math.max(100, corr - (q.gCorr === 'oculta' ? OCULTA.encurta : 0));
   const x0 = rect.x0 + fl, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
   const r = q.fundoProf - 1;
   let topo = capa.y1 - f / 2;
@@ -235,21 +238,20 @@ function gavetas(v, rect, capa, ctx, cam) {
     const fy1 = topo, fy0 = topo - hs[k];
     topo = fy0 - f;
     add('Frente de gaveta', 'porta', capa.x0 + f / 2, capa.x1 - f / 2, fy0, fy1, P, P + m.esp, '4 lados', v.id);
-    if (semCaixa) continue;
     const v0 = Math.max(fy0, rect.y0) + G.folgaBaixo, v1 = Math.min(fy1, rect.y1) - G.folgaBaixo;
-    const cy0 = v0, cy1 = Math.min(v1, cy0 + hs[k] - q.gFolgaAlt);
+    const cy0 = v0, cy1 = Math.max(cy0 + 30, Math.min(v1, cy0 + hs[k] - q.gFolgaAlt));
     let py0 = cy0, fy = null, fz0 = z0 + g - r;
-    if (q.gFundo === 'pregado') { add('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', v.id, fe); py0 = cy0 + fe; }
+    if (q.gFundo === 'pregado') { addC('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', v.id, fe); py0 = cy0 + fe; }
     else {
       fy = q.gFundo === 'rebaixo' ? cy0 : cy0 + q.gFundoDist;
       if (q.gTraseira === 'sobre') fz0 = z0;
-      add('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, fy, fy + fe, fz0, z1 - g + r, '', v.id, fe);
+      addC('Gaveta · fundo', 'fundo', x0 + g - r, x1 - g + r, fy, fy + fe, fz0, z1 - g + r, '', v.id, fe);
     }
     const ty0 = q.gTraseira === 'sobre' && fy !== null ? fy + fe : py0;
-    add('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', v.id, g);
-    add('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', v.id, g);
-    add('Gaveta · contra frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '', v.id, g);
-    add('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, ty0, cy1, z0, z0 + g, '', v.id, g);
+    addC('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', v.id, g);
+    addC('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', v.id, g);
+    addC('Gaveta · contra frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '', v.id, g);
+    addC('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, ty0, cy1, z0, z0 + g, '', v.id, g);
   }
 }
 

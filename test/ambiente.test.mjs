@@ -86,7 +86,8 @@ test('erro no vão: avisa, marca o vão e ainda desenha as frentes', () => {
   assert.ok(r.avisos.some(a => /frente baixa demais/.test(a)));
   assert.deepStrictEqual(r.erros, [m.vao.id]);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Frente de gaveta').length, 8);
-  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral').length, 0);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral' && !p.so3d).length, 0);   // fora da lista
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral' && p.so3d).length, 16);   // mas aparece no 3D
 });
 
 test('medidas internas: espaços entre prateleiras soltas', () => {
