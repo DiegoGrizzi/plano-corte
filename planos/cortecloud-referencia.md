@@ -231,3 +231,14 @@ Nenhuma | Frente inteira | Individual por vão | Inferior + meio | Meio + superi
 - Fixação por tipo de móvel (armário, aéreo, balcão, gavetas, internas, rodapé, travessa L, máscara, fechamento) e dispositivo extra a partir de 500.
 - Sapata (10–25 ou sem), roda-teto (110–200), sentido do veio das frentes, ripado (sentido, friso), vista (todas/frontal/...).
 - Fita por peça (17 tipos de peça).
+
+## Marcenaria Diferente: puxadores (visto em 15/12/2026, projeto "Teste puxadores")
+- No assistente da porta (tipo → quantidade → **posição do puxador**): Sem puxador | Em pé | Em cima | Embaixo |
+  Passante em cima | Passante embaixo. Passante é uma posição, não um modelo.
+- O **modelo** fica depois, em Aparência → Ferragens → "Puxador das PORTAS", em duas abas:
+  - **Barra** (vendida por metro, opção "Barra inteira"): Collegato inox, Perfil Arezzo (Linz) anodizado/bronze,
+    Perfil Facetato champagne/natural/preto, Perfil G c/ tampa anodizado/bronze (pesado), Perfil G s/ tampa leve,
+    Perfil L anodizado (anti-empeno).
+  - **Unidade**: Alça IL950 64/96/128/160/192/256 mm, Concha colonial 96 mm (7 cores), Haste redondo 192 mm inox,
+    Ponto redondo 31 mm (6 cores), Slim 8015 146 mm (4 cores).
+- Com o perfil em pé nas 2 portas, ele fica no encontro das portas (lado de abrir).
