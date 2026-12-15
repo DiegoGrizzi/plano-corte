@@ -279,7 +279,7 @@ test('basculante: força pela tabela do fabricante, 1 pistão quando basta, fura
   assert.ok(M.pistao(600, 350, 15, { ...q, abertura: 'pulsador' }).precisa <= a.precisa);
   // porta pesada (fora da tabela): cálculo pelo peso, 2 pistões
   const c = M.pistao(800, 600, 18, q);
-  assert.strictEqual(c.n, 2); assert.match(c.texto, /fora da tabela/);
+  assert.strictEqual(c.n, 2); assert.match(c.texto, /calculado pelo peso/);
   // larga demais: 2 por causa da torção; desligado: 1
   assert.strictEqual(M.pistao(1000, 300, 15, q).n, 2);
   assert.strictEqual(M.pistao(1000, 300, 15, { ...q, pistaoLarg2: 0 }).n, 1);

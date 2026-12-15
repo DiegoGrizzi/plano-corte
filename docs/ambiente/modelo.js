@@ -429,7 +429,7 @@ export function pistao(larg, alt, esp, q, calco = 0, ang = q.pistaoAng) {
   const [H, L, A] = (PISTAO.pos[calco] || PISTAO.pos[0])[ang] || PISTAO.pos[0][90];
   const momento = peso * 9.81 * (alt / 2000);                 // N·m, porta aberta na horizontal
   const tab = q.pistaoConta === 'fisica' ? null : forcaTabela(alt, peso);
-  const fonte = tab !== null ? 'tabela do fabricante' : q.pistaoConta === 'fisica' ? `momento ${fmt(momento)} N·m ÷ ${L} mm` : `fora da tabela do fabricante: momento ${fmt(momento)} N·m ÷ ${L} mm`;
+  const fonte = tab !== null ? 'tabela do fabricante' : q.pistaoConta === 'fisica' ? `momento ${fmt(momento)} N·m ÷ ${L} mm` : `calculado pelo peso, a tabela do fabricante vai até ${PISTAO.alturas.at(-1)} de altura e ${PISTAO.pesos.at(-1)} kg`;
   const precisa = (tab !== null ? tab : momento / (L / 1000)) * (1 + (q.pistaoMargem || 0) / 100);
   const forcas = String(q.pistoes).split(/[^\d.]+/).map(Number).filter(n => n > 0).sort((a, b) => a - b);
   const min = q.pistaoLarg2 > 0 && larg > q.pistaoLarg2 ? 2 : 1;
