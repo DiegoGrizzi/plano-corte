@@ -117,3 +117,81 @@ export const DESENHOS = {
   'gFundo:rebaixo': svg(r(12, 8, 3, 28) + r(45, 8, 3, 28) + r(13.5, 34, 33, 2, true), 'corte'),
   'gFundo:pregado': svg(r(12, 8, 3, 28) + r(45, 8, 3, 28) + r(12, 36, 36, 2.5, true), 'corte'),
 };
+
+// ---------- desenhos das medidas: a cota em azul mostra o que o número mede ----------
+const seta = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${AZL}" stroke-width="1.2" marker-start="url(#s)" marker-end="url(#s)"/>`;
+const MK = `<defs><marker id="s" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 z" fill="${AZL}"/></marker></defs>`;
+const med = (dentro, vista) => svg(MK + dentro, vista);
+const txt = (t, x = 30, y = 26, s = 11) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="700" text-anchor="middle" fill="${AZL}">${t}</text>`;
+const portaF = (x, y, w, h) => r(x, y, w, h, false, '#c7a06a');
+Object.assign(DESENHOS, {
+  // módulo
+  'med:L': med(caixaF() + seta(8, 45, 52, 45).replace('stroke-width="1.2"', 'stroke-width="1"'), ''),
+  'med:A': med(r(14, 4, 4, 38) + r(42, 4, 4, 38) + r(18, 4, 24, 4) + r(18, 38, 24, 4) + seta(52, 4, 52, 42), 'de frente'),
+  'med:P': med(r(8, 8, 36, 30, false, CLARO) + seta(8, 44, 44, 44), 'de lado'),
+  'med:chao': med(r(14, 4, 32, 18, false, CLARO) + `<line x1="4" y1="42" x2="56" y2="42" stroke="${LINHA}"/>` + seta(30, 22, 30, 42), 'de frente'),
+  'med:rodape': med(r(10, 4, 40, 28, false, CLARO) + r(14, 32, 32, 10, true) + seta(54, 32, 54, 42), 'de frente'),
+  'med:esp': med(r(10, 4, 8, 38, true) + seta(10, 44, 18, 44) + r(18, 4, 32, 4) + r(18, 38, 32, 4), 'caixa'),
+  'med:espInt': med(caixaF() + r(28, 8, 4, 30, true) + r(12, 22, 16, 3, true), 'divisões'),
+  'med:espFrente': med(r(8, 4, 34, 38, false, CLARO) + r(42, 4, 6, 38, true) + seta(42, 45, 48, 45), 'de lado'),
+  'med:espTamp': med(caixaF() + r(2, 2, 5, 42, true), 'de frente'),
+  // caixa
+  'med:travessa': med(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 28, 36, 10, true) + seta(54, 28, 54, 38), 'de cima'),
+  'med:espFundo': med(r(8, 4, 4, 34) + r(48, 4, 4, 34) + r(10, 9, 40, 3, true), 'de cima'),
+  'med:fundoDist': med(r(8, 4, 4, 34) + r(48, 4, 4, 34) + r(10, 14, 40, 3, true) + seta(30, 4, 30, 14), 'de cima'),
+  'med:fundoProf': med(r(20, 4, 10, 38) + r(26, 14, 26, 3, true) + seta(26, 22, 30, 22), 'corte'),
+  'med:folgaFundo': med(r(20, 4, 10, 38) + `<rect x="26" y="10" width="4" height="11" fill="#fff" stroke="${LINHA}"/>` + r(27, 14, 26, 3, true) + seta(29, 24, 30, 24), 'corte'),
+  'med:recuoRodape': med(r(6, 4, 48, 26, false, CLARO) + r(10, 30, 30, 12, true) + seta(40, 36, 54, 36), 'de lado'),
+  'med:vaoReforco': med(`<rect x="6" y="10" width="48" height="26" fill="none" stroke="${LINHA}" stroke-width="2"/>` + r(29, 10, 3, 26, true) + seta(8, 23, 29, 23), 'rodapé de cima'),
+  'med:reguaAlt': med(caixaF() + r(12, 8, 36, 8, true) + seta(54, 8, 54, 16), 'de frente'),
+  'med:recuoDiv': med(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(28, 4, 4, 28, true) + seta(30, 32, 30, 42), 'de cima'),
+  'med:recuoPratFixa': med(r(8, 4, 44, 4) + r(8, 38, 44, 4) + r(8, 20, 34, 4, true) + seta(42, 26, 52, 26), 'de lado'),
+  'med:recuoPrat': med(r(8, 4, 44, 4) + r(8, 38, 44, 4) + r(8, 20, 34, 3, true) + bola(12, 25) + seta(42, 26, 52, 26), 'de lado'),
+  'med:folgaPrat': med(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(14, 20, 32, 3, true) + seta(12, 28, 14, 28), 'de frente'),
+  // frentes
+  'med:folgaPorta': med(portaF(8, 6, 21, 36) + portaF(31, 6, 21, 36) + seta(27, 46, 33, 46), 'de frente'),
+  'med:folgaTopo': med(r(6, 2, 48, 4) + portaF(8, 12, 44, 32) + seta(30, 6, 30, 12), 'de frente'),
+  'med:folgaBase': med(r(6, 40, 48, 4) + portaF(8, 4, 44, 30) + seta(30, 34, 30, 40), 'de frente'),
+  'med:folgaLat': med(r(4, 4, 4, 40) + portaF(14, 6, 40, 36) + seta(4, 24, 14, 24), 'de frente'),
+  'med:folgaEmb': med(r(6, 4, 4, 38) + r(50, 4, 4, 38) + r(10, 4, 40, 4) + r(10, 38, 40, 4) + portaF(15, 13, 30, 20) + seta(10, 23, 15, 23), 'de frente'),
+  'med:transpasse': med(r(6, 8, 26, 30, false, '#c7a06a') + r(24, 12, 30, 30, true) + seta(24, 6, 32, 6), 'de frente'),
+  'med:correrGap': med(r(6, 14, 48, 5, false, '#c7a06a') + r(6, 26, 48, 5, true) + seta(30, 19, 30, 26), 'de cima'),
+  // basculante
+  'med:pistaoBraco': med(r(6, 4, 4, 38) + r(10, 4, 40, 3, true) + `<line x1="10" y1="34" x2="30" y2="7" stroke="${LINHA}" stroke-width="2.5"/>` + seta(10, 12, 30, 12), 'de lado'),
+  'med:pistaoLarg2': med(portaF(4, 14, 52, 18) + `<line x1="10" y1="32" x2="14" y2="42" stroke="${AZL}" stroke-width="2"/><line x1="50" y1="32" x2="46" y2="42" stroke="${AZL}" stroke-width="2"/>` + seta(4, 8, 56, 8), 'de frente'),
+  'med:pistoes': med(`<line x1="12" y1="36" x2="48" y2="12" stroke="${LINHA}" stroke-width="4"/><line x1="12" y1="36" x2="30" y2="24" stroke="${AZL}" stroke-width="6"/>` + txt('N', 46, 34), 'pistão'),
+  'med:pistaoMargem': med(txt('+%', 30, 30, 16), ''),
+  'med:densidade': med(r(10, 14, 40, 16, false, MAD) + txt('kg', 30, 26), 'chapa'),
+  'med:pesoPux': med(portaF(8, 6, 44, 34) + r(40, 14, 4, 16, true) + txt('kg', 24, 28, 10), 'de frente'),
+  // internos
+  'med:cabDist': med(caixaF() + `<rect x="12" y="20" width="36" height="2.5" rx="1" fill="${LINHA}"/>` + seta(30, 8, 30, 20), 'de frente'),
+  'med:sapPasso': med(caixaF() + `<path d="M12 16 L48 12 M12 32 L48 28" stroke="${LINHA}" stroke-width="2"/>` + seta(52, 14, 52, 30).replace('x1="52"', 'x1="52"'), 'de lado'),
+  'med:aramAlt': med(caixaF() + `<rect x="14" y="22" width="30" height="14" fill="none" stroke="${LINHA}"/>` + seta(50, 22, 50, 36), 'de frente'),
+  // gaveta
+  'med:gFolga': med(r(6, 4, 4, 38) + r(18, 12, 4, 24, true) + r(22, 32, 30, 3) + seta(10, 20, 18, 20), 'corte'),
+  'med:gEsp': med(r(14, 8, 6, 30, true) + r(40, 8, 6, 30, true) + r(20, 33, 20, 3) + seta(14, 42, 20, 42), 'corte'),
+  'med:gFundoEsp': med(r(12, 8, 4, 28) + r(44, 8, 4, 28) + r(16, 28, 28, 4, true), 'corte'),
+  'med:gFundoDist': med(r(12, 8, 4, 30) + r(44, 8, 4, 30) + r(14, 28, 32, 3, true) + seta(30, 31, 30, 38), 'corte'),
+  'med:gFolgaAlt': med(portaF(40, 4, 6, 38) + r(10, 14, 30, 24, false, CLARO) + seta(26, 4, 26, 14), 'de lado'),
+  'med:gMinCaixa': med(r(10, 14, 40, 22, true) + seta(54, 14, 54, 36), 'caixa da gaveta'),
+  'med:gMinCaixaOc': med(r(10, 14, 40, 22, true) + seta(54, 14, 54, 36), 'caixa da gaveta'),
+  'med:gIntAlt': med(caixaF() + r(16, 24, 28, 14, true) + seta(52, 24, 52, 38), 'de frente'),
+  'med:afastEsp': med(r(6, 4, 4, 38) + r(10, 18, 5, 12, true) + r(17, 14, 3, 22) + seta(10, 40, 15, 40), 'de frente'),
+  'med:afastAlt': med(r(6, 4, 4, 38) + r(10, 18, 5, 12, true) + r(17, 14, 3, 22) + seta(24, 18, 24, 30), 'de frente'),
+  'gAbertura:total': svg(r(6, 10, 48, 26, false, CLARO) + r(30, 22, 26, 10, true) + r(54, 18, 3, 18, false, '#c7a06a'), 'de lado'),
+  'gAbertura:parcial': svg(r(6, 10, 48, 26, false, CLARO) + r(24, 22, 26, 10, true) + r(50, 18, 3, 18, false, '#c7a06a'), 'de lado'),
+  // vão
+  'med:prat': med(caixaF() + r(12, 18, 36, 3, true) + r(12, 28, 36, 3, true), 'de frente'),
+  'med:gav': med(portaF(8, 4, 44, 11) + portaF(8, 17, 44, 11) + portaF(8, 30, 44, 12), 'de frente'),
+  'med:gInt': med(caixaF() + r(16, 24, 28, 6, true) + r(16, 32, 28, 6, true), 'de frente'),
+  'med:folhas': med(r(6, 6, 18, 36, false, '#c7a06a') + r(21, 8, 18, 34, true) + r(36, 6, 18, 36, false, '#c7a06a'), 'de frente'),
+  'med:qtd': med(caixaF() + `<path d="M12 22 L48 16 M12 34 L48 28" stroke="${AZL}" stroke-width="2"/>`, 'de frente'),
+});
+
+// partes de um vão dividido: a parte k (0, 1, 2+) de n em azul
+for (const n of [2, 3]) for (let k = 0; k < n; k++) {
+  const w = 44 / n, h = 38 / n;
+  DESENHOS[`parte:v:${k}:${n}`] = svg(Array.from({ length: n }, (_, j) => r(8 + j * w, 4, w, 38, j === k, j === k ? undefined : CLARO)).join(''), 'de frente');
+  DESENHOS[`parte:h:${k}:${n}`] = svg(Array.from({ length: n }, (_, j) => r(8, 4 + j * h, 44, h, j === k, j === k ? undefined : CLARO)).join(''), 'de frente');
+}
+DESENHOS['med:gal'] = svg(r(8, 4, 44, 11, false, '#c7a06a') + r(8, 17, 44, 11, true) + r(8, 30, 44, 12, false, '#c7a06a'), 'de frente');

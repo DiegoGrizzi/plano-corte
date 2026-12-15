@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151757';
-import { DESENHOS } from './desenhos.js?v=202612151757';
+import * as M from './modelo.js?v=202612151801';
+import { DESENHOS } from './desenhos.js?v=202612151801';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -227,8 +227,20 @@ const sel_ = (attr, nome, valores, atual) => `<select ${attr}="${nome}">${Object
   `<option value="${v}" ${String(atual) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
 const inp = (attr, nome, v, ph = '') => `<input ${attr}="${nome}" inputmode="decimal" value="${v ?? ''}" placeholder="${ph}">`;
 const campo = (rot, html) => `<div class="campo"><label>${rot}</label>${html}</div>`;
+// campo de medida com desenho do que o número mede
+const campoD = (rot, html, chave = html.match(/data-\w+="(?:o_)?(\w+)"/)?.[1]) => DESENHOS['med:' + chave]
+  ? `<div class="campo com-img"><label>${rot}</label><div class="amb-med">${DESENHOS['med:' + chave]}${html}</div></div>` : campo(rot, html);
 // escolha com desenho: um cartão por opção (o select fica escondido e recebe o valor, então os eventos são os mesmos)
 // chave = nome do desenho em desenhos.js; padraoV = valor que o "Padrão" representa (para desenhar a opção "Padrão")
+// escolha do módulo que pode seguir o padrão da fábrica: cada opção aparece uma vez; a do padrão leva a etiqueta
+// "padrão" e escolher ela volta a seguir o padrão (não grava nada no módulo)
+const escolha = (rot, k, over, pv, nomes = M.NOMES_PADRAO[k]) => {
+  const atual = over || pv;
+  return `<div class="campo largo"><label>${rot}</label><div class="amb-cards">
+    <select hidden data-campo="o_${k}"><option value=""></option>${Object.keys(nomes).map(v => `<option value="${v}"${over === v ? ' selected' : ''}></option>`).join('')}</select>
+    ${Object.entries(nomes).map(([v, t]) => `<button type="button" data-pick="${v === pv ? '' : v}" class="${atual === v ? 'ativo' : ''}" title="${t}">
+      ${v === pv ? '<em class="amb-pad">padrão</em>' : ''}${DESENHOS[`${k}:${v}`] || ''}<span>${t}</span></button>`).join('')}</div></div>`;
+};
 const cartoes = (rot, attr, nome, valores, atual, chave = nome, padraoV) => `<div class="campo largo"><label>${rot}</label>
   <div class="amb-cards">${sel_(attr, nome, valores, atual).replace('<select', '<select hidden')}
   ${Object.entries(valores).map(([v, t]) => `<button type="button" data-pick="${v}" class="${String(atual) === v ? 'ativo' : ''}" title="${t}">
@@ -247,51 +259,51 @@ function desenharPadrao() {
       ${cartoes('Laterais', P, 'lateral', M.NOMES_PADRAO.lateral, q.lateral)}
       ${cartoes('Base', P, 'base', M.NOMES_PADRAO.base, q.base)}
       ${cartoes('Tampo / travessas', P, 'topo', M.NOMES_PADRAO.topo, q.topo)}
-      ${campo('Largura da travessa', inp(P, 'travessa', q.travessa))}
+      ${campoD('Largura da travessa', inp(P, 'travessa', q.travessa))}
     </div>
     <p class="amb-sec">Fundo do móvel</p>
     <div class="amb-campos">
       ${cartoes('Fundo', P, 'fundo', M.NOMES_PADRAO.fundo, q.fundo)}
-      ${campo('Espessura do fundo', sel_(P, 'espFundo', espF, q.espFundo))}
-      ${q.fundo === 'encaixado' ? campo('Rasgo: da borda de trás', inp(P, 'fundoDist', q.fundoDist)) : ''}
-      ${q.fundo === 'encaixado' || q.fundo === 'rebaixo' ? campo(q.fundo === 'rebaixo' ? 'Largura do rebaixo' : 'Profundidade do rasgo', inp(P, 'fundoProf', q.fundoProf))
-        + campo('Folga do fundo (por lado)', inp(P, 'folgaFundo', q.folgaFundo)) : ''}
+      ${campoD('Espessura do fundo', sel_(P, 'espFundo', espF, q.espFundo))}
+      ${q.fundo === 'encaixado' ? campoD('Rasgo: da borda de trás', inp(P, 'fundoDist', q.fundoDist)) : ''}
+      ${q.fundo === 'encaixado' || q.fundo === 'rebaixo' ? campoD(q.fundo === 'rebaixo' ? 'Largura do rebaixo' : 'Profundidade do rasgo', inp(P, 'fundoProf', q.fundoProf))
+        + campoD('Folga do fundo (por lado)', inp(P, 'folgaFundo', q.folgaFundo)) : ''}
     </div>
     <p class="amb-sec">Frentes</p>
     <div class="amb-campos">
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
       ${cartoes('Abrir', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
       ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
-      ${campo('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
-      ${q.frentes === 'embutida' ? campo('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
-        : campo('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campo('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campo('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
+      ${campoD('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
+      ${q.frentes === 'embutida' ? campoD('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
+        : campoD('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campoD('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campoD('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
     </div>
     <p class="amb-sec">Porta de correr</p>
     <div class="amb-campos">
-      ${campo('Transpasse entre folhas', inp(P, 'transpasse', q.transpasse))}
-      ${campo('Espaço entre os trilhos', inp(P, 'correrGap', q.correrGap))}
+      ${campoD('Transpasse entre folhas', inp(P, 'transpasse', q.transpasse))}
+      ${campoD('Espaço entre os trilhos', inp(P, 'correrGap', q.correrGap))}
     </div>
     <p class="amb-sec">Basculante: pistão a gás</p>
     <p class="dica" style="margin-top:-4px">Conta: peso da porta × 9,81 × metade da altura (porta aberta na horizontal, o ponto mais pesado) ÷ braço do pistão.
       Vai sempre o menor número de pistões (1 quando um basta) e a menor força que segura. Confira o braço com a tabela do fornecedor.</p>
     <div class="amb-campos">
-      ${campo('Forças disponíveis (N)', `<input data-pcampo="pistoes" value="${q.pistoes}">`)}
-      ${campo('Braço do pistão (mm)', inp(P, 'pistaoBraco', q.pistaoBraco))}
-      ${campo('Margem (%)', inp(P, 'pistaoMargem', q.pistaoMargem))}
-      ${campo('2 pistões acima de (largura, 0 = nunca)', inp(P, 'pistaoLarg2', q.pistaoLarg2))}
-      ${campo('MDF: kg por m² por mm', inp(P, 'densidade', q.densidade))}
-      ${campo('Peso do puxador (kg)', inp(P, 'pesoPux', q.pesoPux))}
+      ${campoD('Forças disponíveis (N)', `<input data-pcampo="pistoes" value="${q.pistoes}">`)}
+      ${campoD('Braço do pistão (mm)', inp(P, 'pistaoBraco', q.pistaoBraco))}
+      ${campoD('Margem (%)', inp(P, 'pistaoMargem', q.pistaoMargem))}
+      ${campoD('2 pistões acima de (largura, 0 = nunca)', inp(P, 'pistaoLarg2', q.pistaoLarg2))}
+      ${campoD('MDF: kg por m² por mm', inp(P, 'densidade', q.densidade))}
+      ${campoD('Peso do puxador (kg)', inp(P, 'pesoPux', q.pesoPux))}
     </div>
     <p class="amb-sec">Internos</p>
     <div class="amb-campos">
-      ${campo('Cabideiro: abaixo do topo', inp(P, 'cabDist', q.cabDist))}
-      ${campo('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
-      ${campo('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
+      ${campoD('Cabideiro: abaixo do topo', inp(P, 'cabDist', q.cabDist))}
+      ${campoD('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
+      ${campoD('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
     </div>
     <p class="amb-sec">Réguas de reforço (atrás)</p>
     <div class="amb-campos">
       ${cartoes('Réguas', P, 'reguas', M.NOMES_PADRAO.reguas, q.reguas)}
-      ${q.reguas !== 'sem' ? campo('Largura da régua', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
+      ${q.reguas !== 'sem' ? campoD('Largura da régua', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
       ${['cima', 'baixo', 'paralelas'].includes(q.reguas) ? cartoes('Quando tem divisória', P, 'reguaDiv', M.NOMES_PADRAO.reguaDiv, q.reguaDiv) : ''}
     </div>
     <p class="amb-sec">Fita e fixação</p>
@@ -302,30 +314,30 @@ function desenharPadrao() {
     </div>
     <p class="amb-sec">Divisões e prateleiras</p>
     <div class="amb-campos">
-      ${campo('Recuo da divisória', inp(P, 'recuoDiv', q.recuoDiv))}
-      ${campo('Recuo da prateleira fixa', inp(P, 'recuoPratFixa', q.recuoPratFixa))}
-      ${campo('Recuo da prateleira solta', inp(P, 'recuoPrat', q.recuoPrat))}
+      ${campoD('Recuo da divisória', inp(P, 'recuoDiv', q.recuoDiv))}
+      ${campoD('Recuo da prateleira fixa', inp(P, 'recuoPratFixa', q.recuoPratFixa))}
+      ${campoD('Recuo da prateleira solta', inp(P, 'recuoPrat', q.recuoPrat))}
     </div>
     <p class="amb-sec">Rodapé (quadro por dentro das laterais)</p>
     <div class="amb-campos">
-      ${campo('Recuo da frente', inp(P, 'recuoRodape', q.recuoRodape))}
-      ${campo('Um reforço a cada (mm)', inp(P, 'vaoReforco', q.vaoReforco))}
+      ${campoD('Recuo da frente', inp(P, 'recuoRodape', q.recuoRodape))}
+      ${campoD('Um reforço a cada (mm)', inp(P, 'vaoReforco', q.vaoReforco))}
     </div>
     <p class="amb-sec">Gaveta</p>
     <div class="amb-campos">
       ${cartoes('Corrediça', P, 'gCorr', { telescopica: 'Telescópica', oculta: 'Oculta' }, q.gCorr)}
-      ${campo('Abertura', sel_(P, 'gAbertura', { total: 'Total', parcial: 'Parcial' }, q.gAbertura))}
-      ${q.gCorr === 'oculta' ? campo('Folga por lado', `<input value="${mm(M.folgaLado(q))} mm" disabled>`) : campo('Folga por lado', inp(P, 'gFolga', q.gFolga))}
-      ${campo('Espessura da caixa', sel_(P, 'gEsp', espOpc(), q.gEsp))}
+      ${cartoes('Abertura', P, 'gAbertura', { total: 'Total', parcial: 'Parcial' }, q.gAbertura)}
+      ${q.gCorr === 'oculta' ? campoD('Folga por lado', `<input value="${mm(M.folgaLado(q))} mm" disabled>`, 'gFolga') : campoD('Folga por lado', inp(P, 'gFolga', q.gFolga))}
+      ${campoD('Espessura da caixa', sel_(P, 'gEsp', espOpc(), q.gEsp))}
       ${cartoes('Contra fundo', P, 'gTraseira', { inteira: 'Altura toda', sobre: 'Apoiado no fundo' }, q.gTraseira)}
       ${cartoes('Fundo da gaveta', P, 'gFundo', { rasgo: 'Em rasgo', rebaixo: 'Em rebaixo', pregado: 'Pregado embaixo' }, q.gFundo)}
-      ${campo('Espessura do fundo', sel_(P, 'gFundoEsp', espF, q.gFundoEsp))}
-      ${q.gFundo === 'rasgo' ? campo('Rasgo: da borda de baixo', sel_(P, 'gFundoDist', q.gCorr === 'oculta' ? { 13: '13 mm (Blum)', 15: '15 mm' } : { 10: '10 mm', 13: '13 mm', 15: '15 mm' }, q.gFundoDist)) : ''}
-      ${campo('Caixa mais baixa que a frente', inp(P, 'gFolgaAlt', q.gFolgaAlt))}
-      ${campo('Gaveta interna: altura', inp(P, 'gIntAlt', q.gIntAlt))}
-      ${campo('Afastador: espessura (0 = sem)', inp(P, 'afastEsp', q.afastEsp))}
-      ${campo('Afastador: largura', inp(P, 'afastAlt', q.afastAlt))}
-      ${q.gCorr === 'oculta' ? campo('Altura mínima da caixa', inp(P, 'gMinCaixaOc', q.gMinCaixaOc)) : campo('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
+      ${campoD('Espessura do fundo', sel_(P, 'gFundoEsp', espF, q.gFundoEsp))}
+      ${q.gFundo === 'rasgo' ? campoD('Rasgo: da borda de baixo', sel_(P, 'gFundoDist', q.gCorr === 'oculta' ? { 13: '13 mm (Blum)', 15: '15 mm' } : { 10: '10 mm', 13: '13 mm', 15: '15 mm' }, q.gFundoDist)) : ''}
+      ${campoD('Caixa mais baixa que a frente', inp(P, 'gFolgaAlt', q.gFolgaAlt))}
+      ${campoD('Gaveta interna: altura', inp(P, 'gIntAlt', q.gIntAlt))}
+      ${campoD('Afastador: espessura (0 = sem)', inp(P, 'afastEsp', q.afastEsp))}
+      ${campoD('Afastador: largura', inp(P, 'afastAlt', q.afastAlt))}
+      ${q.gCorr === 'oculta' ? campoD('Altura mínima da caixa', inp(P, 'gMinCaixaOc', q.gMinCaixaOc)) : campoD('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
@@ -361,37 +373,36 @@ function desenharEditor() {
   if (!m) { $('ambEditor').innerHTML = ''; return; }
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
   const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo';
-  const comPadrao = (k) => ({ '': `Padrão (${M.NOMES_PADRAO[k][pq[k]]})`, ...M.NOMES_PADRAO[k] });
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
     <p class="amb-sec">Medidas (mm)</p>
     <div class="amb-campos">
-      ${campo('Largura', inp(D, 'L', m.L))}${campo('Altura', inp(D, 'A', m.A))}
-      ${campo('Profundidade', inp(D, 'P', m.P))}${campo('Altura do chão', inp(D, 'chao', m.chao))}
-      ${campo('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
+      ${campoD('Largura', inp(D, 'L', m.L))}${campoD('Altura', inp(D, 'A', m.A))}
+      ${campoD('Profundidade', inp(D, 'P', m.P))}${campoD('Altura do chão', inp(D, 'chao', m.chao))}
+      ${campoD('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
     </div>
     <p class="amb-sec">Espessuras</p>
     <div class="amb-campos">
-      ${campo('Caixa', sel_(D, 'esp', espOpc(), m.esp))}
-      ${campo('Divisões e prateleiras', sel_(D, 'espInt', { 0: 'Igual à caixa', ...espOpc() }, m.espInt || 0))}
-      ${campo('Frentes', sel_(D, 'espFrente', { 0: 'Igual à caixa', ...espOpc() }, m.espFrente || 0))}
+      ${campoD('Caixa', sel_(D, 'esp', espOpc(), m.esp))}
+      ${campoD('Divisões e prateleiras', sel_(D, 'espInt', { 0: 'Igual à caixa', ...espOpc() }, m.espInt || 0))}
+      ${campoD('Frentes', sel_(D, 'espFrente', { 0: 'Igual à caixa', ...espOpc() }, m.espFrente || 0))}
     </div>
     <p class="amb-sec">Caixa</p>
     <div class="amb-campos">
       ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo)}
       ${m.tampo === 'travessas' ? cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
         + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada') : ''}
-      ${cartoes('Base', D, 'o_base', comPadrao('base'), m.over?.base || '', 'base', pq.base)}
-      ${cartoes('Tampo / travessas', D, 'o_topo', comPadrao('topo'), m.over?.topo || '', 'topo', pq.topo)}
-      ${cartoes('Fundo', D, 'o_fundo', comPadrao('fundo'), m.over?.fundo || '', 'fundo', pq.fundo)}
+      ${escolha('Base', 'base', m.over?.base, pq.base)}
+      ${escolha('Tampo / travessas', 'topo', m.over?.topo, pq.topo)}
+      ${escolha('Fundo', 'fundo', m.over?.fundo, pq.fundo)}
     </div>
     <p class="amb-sec">Laterais e frentes</p>
     <div class="amb-campos">
       ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
-      ${cartoes('Frentes', D, 'o_frentes', comPadrao('frentes'), m.over?.frentes || '', 'frentes', pq.frentes)}
-      ${cartoes('Abrir', D, 'o_abertura', comPadrao('abertura'), m.over?.abertura || '', 'abertura', pq.abertura)}
-      ${cartoes('Laterais', D, 'o_lateral', comPadrao('lateral'), m.over?.lateral || '', 'lateral', pq.lateral)}
+      ${escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
+      ${escolha('Abrir', 'abertura', m.over?.abertura, pq.abertura)}
+      ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
     </div>
     <p class="amb-sec">Tamponamento (acabamento por fora)</p>
     <p class="dica" style="margin-top:-4px">A largura e a altura do módulo são as de fora, já com o tamponamento.</p>
@@ -399,20 +410,20 @@ function desenharEditor() {
       ${cartoes('Lado esquerdo', D, 'tampE', { nao: 'Sem', sim: 'Com' }, m.tampE || 'nao')}
       ${cartoes('Lado direito', D, 'tampD', { nao: 'Sem', sim: 'Com' }, m.tampD || 'nao')}
       ${cartoes('Em cima', D, 'tampT', { nao: 'Sem', sim: 'Com' }, m.tampT || 'nao')}
-      ${[m.tampE, m.tampD, m.tampT].includes('sim') ? campo('Espessura do tamponamento', sel_(D, 'espTamp', { 0: 'Igual à caixa', ...espOpc() }, m.espTamp || 0)) : ''}
+      ${[m.tampE, m.tampD, m.tampT].includes('sim') ? campoD('Espessura do tamponamento', sel_(D, 'espTamp', { 0: 'Igual à caixa', ...espOpc() }, m.espTamp || 0)) : ''}
     </div>
     <p class="amb-sec">Reforço, fita e fixação</p>
     <div class="amb-campos">
-      ${cartoes('Réguas de reforço (atrás)', D, 'o_reguas', comPadrao('reguas'), m.over?.reguas || '', 'reguas', pq.reguas)}
+      ${escolha('Réguas de reforço (atrás)', 'reguas', m.over?.reguas, pq.reguas)}
       ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && JSON.stringify(m.vao).includes('"div":"v"')
-        ? cartoes('Régua com divisória', D, 'o_reguaDiv', comPadrao('reguaDiv'), m.over?.reguaDiv || '', 'reguaDiv', pq.reguaDiv) : ''}
-      ${cartoes('Fita de borda', D, 'o_fita', comPadrao('fita'), m.over?.fita || '', 'fita', pq.fita)}
-      ${cartoes('Fixação da caixa', D, 'o_fixCaixa', comPadrao('fixCaixa'), m.over?.fixCaixa || '', 'fixCaixa', pq.fixCaixa)}
+        ? escolha('Régua com divisória', 'reguaDiv', m.over?.reguaDiv, pq.reguaDiv) : ''}
+      ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
+      ${escolha('Fixação da caixa', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa)}
     </div>
     <details class="amb-mais"${Object.keys(m.over || {}).some(k => NUM_MOD.includes(k)) ? ' open' : ''}><summary>Folgas e recuos deste módulo</summary>
       <div class="amb-campos">
         ${NUM_MOD.filter(k => q.frentes === 'embutida' ? !['folgaTopo', 'folgaBase', 'folgaLat'].includes(k) : k !== 'folgaEmb')
-          .map(k => campo(ROT_NUM[k], inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`))).join('')}
+          .map(k => campoD(ROT_NUM[k], inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`))).join('')}
       </div>
     </details>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
@@ -459,7 +470,7 @@ function desenharVao() {
     corpo = `<p class="dica" style="margin-top:0">Dividido na ${alt ? 'altura (prateleira fixa entre as partes)' : 'largura (divisória entre as partes)'}.
       Digite só as medidas que importam; as vazias dividem o resto (número cinza).</p>
       <div class="amb-partes">${v.filhos.map((f, k) => `<div class="campo"><label>${nomeParte(k)} ${alt ? 'altura' : 'largura'}</label>
-        <div class="amb-linha">${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
+        <div class="amb-linha amb-med">${DESENHOS[`parte:${alt ? 'h' : 'v'}:${Math.min(k, 2)}:${Math.min(n, 3)}`] || ''}${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
       <div class="acoes" style="justify-content:flex-start">
         <button class="pequeno" id="vMais">+ 1 parte</button>${n > 2 ? '<button class="pequeno" id="vMenos">− 1 parte</button>' : ''}
         <button class="pequeno perigo" id="vJuntar">Desfazer divisão</button>
@@ -474,7 +485,7 @@ function desenharVao() {
       alturas = `<p class="amb-sec" style="margin-top:6px">Altura de cada frente</p>
         <div class="amb-campos">${Array.from({ length: n }, (_, k) => {
           const nome = n === 1 ? 'Frente' : k === 0 ? '1ª (em cima)' : k === n - 1 ? `${k + 1}ª (embaixo)` : `${k + 1}ª`;
-          return campo(nome, inp('data-gal', k, v.gAlturas?.[k] > 0 ? v.gAlturas[k] : '', hs[k] ? mm(hs[k]) : ''));
+          return campoD(nome, inp('data-gal', k, v.gAlturas?.[k] > 0 ? v.gAlturas[k] : '', hs[k] ? mm(hs[k]) : ''), 'gal');
         }).join('')}</div>`;
     }
     corpo = `<div class="amb-dividir">
@@ -484,9 +495,9 @@ function desenharVao() {
       </div>
       <div class="amb-campos">
         ${cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
-        ${gav ? campo('Quantas gavetas', inp(V, 'gav', v.gav)) : campo('Prateleiras soltas', inp(V, 'prat', v.prat))}
-        ${v.frente === 'correr' ? campo('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
-        ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campo(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
+        ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
+        ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
+        ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
         ${v.frente === 'basculante' ? `<p class="dica largo" style="grid-column:1/-1;margin:0 0 6px">${M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.texto || ''}</p>` : ''}
