@@ -426,3 +426,18 @@ test('puxador travessa (L em MDF) e perfil gola: frente mais curta, L na caixa, 
   assert.ok(!pg.some(p => /^(Perfil gola|Travessa puxador)/.test(p.nome) && !p.so3d));
   assert.deepStrictEqual(pg.filter(p => p.cls === 'porta').map(p => p.y1 - p.y0), antes.map(h => h - 30));
 });
+
+test('vão dividido na altura: frentes separadas ou uma frente inteira', () => {
+  const m = M.novoModulo('roupeiro');
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao({ frente: '2portas' }), M.novoVao({ frente: '2portas', prat: 3 })], tam: [400] });
+  let r = M.montar(m);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Porta').length, 4);
+  m.vao.inteira = '2portas';
+  r = M.montar(m);
+  const portas = r.pecas.filter(p => p.nome === 'Porta');
+  assert.strictEqual(portas.length, 2);
+  assert.ok(portas.every(p => p.y1 - p.y0 > 2000 && p.vao === m.vao.id && p.nDob >= 4));
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Prateleira').length, 3);   // o de dentro continua
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Prateleira fixa').length, 1);
+  assert.deepStrictEqual(r.avisos, []);
+});

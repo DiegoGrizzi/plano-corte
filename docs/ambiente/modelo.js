@@ -353,7 +353,7 @@ const nomeVao = (cam) => cam.length ? `vão ${cam.join('.')}` : 'vão';
 function vao(v, rect, capa, ctx, cam) {
   const { ei: e, P, Pf, zf, zc, add, regioes, avisar, q, emb, capaEmb } = ctx;
   const reg = { id: v.id, ...rect, z0: zf, z1: P, folha: !v.div, cam, alturas: [[rect.y0, rect.y1]] };
-  regioes.push(reg);
+  if (!ctx.soFrente) regioes.push(reg);
   const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
   if (w < LIMITES.vaoMin || h < LIMITES.vaoMin) { avisar(`O ${nomeVao(cam)} ficou pequeno demais (${Math.round(w)} × ${Math.round(h)}).`, v.id); return; }
 
@@ -364,6 +364,9 @@ function vao(v, rect, capa, ctx, cam) {
     if (lens.some(l => l <= 0)) return;
     // na altura: de cima para baixo; na largura: da esquerda para a direita
     let pos = alt ? rect.y1 : rect.x0, capaIni = alt ? capa.y1 : capa.x0;
+    // frente inteira: uma frente só cobre todas as partes de cima a baixo (as partes ficam sem frente)
+    const inteira = alt && !ctx.semFrente && ['porta', '2portas', 'correr'].includes(v.inteira);
+    const ctxF = inteira ? { ...ctx, semFrente: true } : ctx;
     v.filhos.forEach((f, k) => {
       const l = lens[k];
       const r = alt ? { ...rect, y1: pos, y0: pos - l } : { ...rect, x0: pos, x1: pos + l };
@@ -372,7 +375,7 @@ function vao(v, rect, capa, ctx, cam) {
       if (alt) {
         const d1 = r.y0, d0 = d1 - e;            // prateleira fixa logo abaixo
         capaFim = ult ? capa.y0 : (d0 + d1) / 2;
-        vao(f, r, emb ? capaEmb(r) : { ...capa, y1: capaIni, y0: capaFim }, ctx, [...cam, k + 1]);
+        vao(f, r, emb ? capaEmb(r) : { ...capa, y1: capaIni, y0: capaFim }, ctxF, [...cam, k + 1]);
         if (!ult) add('Prateleira fixa', 'caixa', rect.x0, rect.x1, d0, d1, zf, P - q.recuoPratFixa, '1 comprimento', v.id, e);
         pos = d0;
       } else {
@@ -384,12 +387,13 @@ function vao(v, rect, capa, ctx, cam) {
       }
       capaIni = capaFim;
     });
+    if (inteira) vao({ ...v, div: null, filhos: [], frente: v.inteira, prat: 0, gInt: 0, interno: 'nenhum' }, rect, capa, { ...ctx, soFrente: true }, cam);
     return;
   }
 
   // vão final: prateleiras soltas + frente
   const f = q.folgaPorta;
-  if (v.frente === 'gavetas') { gavetas(v, rect, capa, ctx, cam); return; }
+  if (v.frente === 'gavetas') { if (ctx.semFrente) avisar(`Gavetas do ${nomeVao(cam)}: o vão está com frente inteira; as gavetas não entram.`, v.id); else gavetas(v, rect, capa, ctx, cam); return; }
   const correr = v.frente === 'correr', nf = Math.min(4, Math.max(2, Math.floor(v.folhas || 2)));
   // porta de correr embutida corre por dentro: o conteúdo recua os dois trilhos
   const recCorrer = correr && emb ? ctx.ef + q.correrGap : 0;
@@ -407,6 +411,7 @@ function vao(v, rect, capa, ctx, cam) {
   }
   if (ni0) gavetasInternas(v, rect, ni0, { ...ctx, Pf: PfV }, cam);
   internos(v, rect, yb, { ...ctx, Pf: PfV }, reg);
+  if (ctx.semFrente) return;   // a frente é a inteira do vão de fora
   const ef = ctx.ef, x0c = capa.x0 + f / 2, x1c = capa.x1 - f / 2;
   let y0c = capa.y0 + f / 2, y1c = capa.y1 - f / 2;
   const c0 = ctx.capa0, dentro = (a, b) => Math.abs(a - b) > 0.01;   // borda que não é a de fora do móvel = meia divisória

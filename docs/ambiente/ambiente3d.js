@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151908';
-import { DESENHOS } from './desenhos.js?v=202612151908';
+import * as M from './modelo.js?v=202612151910';
+import { DESENHOS } from './desenhos.js?v=202612151910';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -503,6 +503,12 @@ function desenharVao() {
       Digite só as medidas que importam; as vazias dividem o resto (número cinza).</p>
       <div class="amb-partes">${v.filhos.map((f, k) => `<div class="campo"><label>${nomeParte(k)} ${alt ? 'altura' : 'largura'}</label>
         <div class="amb-linha amb-med">${DESENHOS[`parte:${alt ? 'h' : 'v'}:${Math.min(k, 2)}:${Math.min(n, 3)}`] || ''}${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
+      ${alt ? `<div class="amb-campos">
+        ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
+        ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
+        ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
+        ${['porta', '2portas', 'correr'].includes(v.inteira) ? escolha('Pega desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
+      </div>` : ''}
       <div class="acoes" style="justify-content:flex-start">
         <button class="pequeno" id="vMais">+ 1 parte</button>${n > 2 ? '<button class="pequeno" id="vMenos">− 1 parte</button>' : ''}
         <button class="pequeno perigo" id="vJuntar">Desfazer divisão</button>
@@ -525,8 +531,9 @@ function desenharVao() {
         <button class="pequeno" id="vAlt" title="Prateleiras fixas entre as partes">na altura</button>
         <button class="pequeno" id="vLarg" title="Divisórias entre as partes">na largura</button>
       </div>
+      ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
       <div class="amb-campos">
-        ${cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
+        ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '' : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
@@ -555,7 +562,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));

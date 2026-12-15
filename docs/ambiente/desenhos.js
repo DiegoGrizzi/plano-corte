@@ -251,3 +251,12 @@ Object.assign(DESENHOS, {
   'med:travVao': med(ladoL(AZ, 3) + seta(50, 7, 50, 17), 'corte de lado'),
   'med:travFundo': med(ladoL(AZ, 3) + seta(30, 22, 42, 22), 'corte de lado'),
 });
+
+// vão dividido na altura: frentes separadas por parte ou uma frente inteira
+const altoP = (x, y0, y1, w) => r(x, y0, w, y1 - y0, true);
+Object.assign(DESENHOS, {
+  'inteira:sep': svg(altoP(16, 3, 13, 13.5) + altoP(30.5, 3, 13, 13.5) + altoP(16, 14, 41, 13.5) + altoP(30.5, 14, 41, 13.5), 'de frente'),
+  'inteira:porta': svg(altoP(16, 3, 41, 28) + `<circle cx="40" cy="24" r="1.3" fill="${AZL}"/>`, 'de frente'),
+  'inteira:2portas': svg(altoP(16, 3, 41, 13.5) + altoP(30.5, 3, 41, 13.5), 'de frente'),
+  'inteira:correr': svg(altoP(14, 3, 41, 17) + altoP(29, 3, 41, 17) + `<line x1="12" y1="2" x2="48" y2="2" stroke="${AZL}"/>`, 'de frente'),
+});
