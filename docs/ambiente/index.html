@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612151802">
+  <link rel="stylesheet" href="../estilo.css?v=202612151812">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -57,6 +57,9 @@
     .amb-cards button { position: relative; }
     .amb-pad { position: absolute; top: 3px; right: 3px; font-style: normal; font-size: 10px; font-weight: 600; color: #6b5d45;
       background: #f1e9d8; border-radius: 999px; padding: 0 6px; line-height: 15px; }
+    .tabela-mini { border-collapse: collapse; font-size: 12px; margin: 6px 0; width: 100%; }
+    .tabela-mini th, .tabela-mini td { border: 1px solid var(--borda); padding: 2px 6px; text-align: right; }
+    .tabela-mini td:first-child { text-align: left; }
     .amb-mais { margin: 2px 0 8px; }
     .amb-mais summary { cursor: pointer; font-size: 13px; color: var(--texto-2, #555); margin-bottom: 6px; }
     .amb-nome { font-size: 16px; font-weight: 600; height: 38px; margin-bottom: 10px; width: 100%; }
@@ -124,9 +127,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612151802"></script>
-  <script src="../js/banco.js?v=202612151802"></script>
+  <script src="../js/util.js?v=202612151812"></script>
+  <script src="../js/banco.js?v=202612151812"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612151802"></script>
+  <script type="module" src="ambiente3d.js?v=202612151812"></script>
 </body>
 </html>

@@ -38,11 +38,13 @@ export const PADRAO = {
   abertura: 'puxador',       // puxador | pulsador (porta e gaveta sem puxador, abre empurrando)
   dobAmort: 'sim',           // dobradiça com amortecedor (com pulsador vai sem)
   transpasse: 20, correrGap: 8,    // porta de correr: transpasse entre folhas e espaço entre os trilhos
-  // basculante: pistão escolhido pela força exata (momento da porta aberta na horizontal ÷ braço do pistão)
+  // basculante: pistão a gás (manual Renna 270 mm). O ajuste é o ângulo de abertura; com o tipo de dobradiça ele
+  // define a furação (H, L, A). A força sai da tabela do fabricante (altura × peso da porta).
   densidade: 0.73,           // kg por m² por mm de espessura (MDF ≈ 730 kg/m³)
   pesoPux: 0.15,             // kg do puxador (pulsador: 0)
-  pistaoBraco: 90,           // mm: braço do pistão no ponto mais pesado (porta na horizontal); ajuste pelo fornecedor
-  pistoes: '50, 60, 80, 100, 120, 150',   // forças disponíveis (N)
+  pistaoAng: 90,             // ângulo de abertura: 75 | 90 | 110
+  pistaoConta: 'tabela',     // tabela (do fabricante) | fisica (momento ÷ L)
+  pistoes: '40, 60, 80, 100, 120, 150',   // forças disponíveis (N)
   pistaoMargem: 0,           // % a mais na força (0 = exata)
   pistaoLarg2: 900,          // porta mais larga que isso leva 2 pistões (uma só torce); 0 = nunca obriga
   cabDist: 60,               // cabideiro: abaixo do topo do vão
@@ -276,6 +278,19 @@ function montarCaixa(m, padrao = {}) {
       p.obs = rec.map(c => `recorte ${fmt(c.z1 - c.z0)} × ${fmt(c.y1 - c.y0)} ${c.z1 === P ? 'na frente' : 'atrás'}, ${c.y1 >= p.y1 - 0.01 ? 'em cima' : c.y0 <= p.y0 + 0.01 ? 'embaixo' : `a ${fmt(c.y0 - p.y0)} de baixo`}`).join('; ');
     }
   }
+  // furação do pistão: suporte na lateral/divisória do lado do vão e suporte na porta
+  const nota = (p, t) => { p.obs = p.obs ? `${p.obs}; ${t}` : t; };
+  for (const pt of pecas.filter(p => p.pistao?.lados?.length)) {
+    const ps = pt.pistao, yS = pt.y1 - ps.H, zS = P - ps.A;
+    for (const lado of ps.lados) {
+      const xFace = lado === 'E' ? ps.rect.x0 : ps.rect.x1;
+      const lat = pecas.find(p => p.cls === 'caixa' && /^(Lateral|Divisória)/.test(p.nome) && Math.abs((lado === 'E' ? p.x1 : p.x0) - xFace) < 0.5 && p.y0 <= yS && p.y1 >= yS);
+      if (lat) nota(lat, `furo do pistão (face ${lado === 'E' ? 'direita' : 'esquerda'}): ${fmt(yS - lat.y0)} de baixo, ${fmt(lat.z1 - zS)} da frente`);
+      const xP = lado === 'E' ? xFace + PISTAO.lado - pt.x0 : pt.x1 - (xFace - PISTAO.lado);
+      nota(pt, `suporte do pistão: ${fmt(ps.L)} da borda de cima, ${fmt(xP)} da borda ${lado === 'E' ? 'esquerda' : 'direita'}`);
+    }
+    nota(pt, ps.texto);
+  }
   // fita premium: todas as bordas das peças da caixa
   if (q.fita === 'premium') for (const p of pecas) if (p.cls === 'caixa' || p.cls === 'rodape') p.fita = '4 lados';
   return { pecas, regioes, avisos, erros };
@@ -363,10 +378,12 @@ function vao(v, rect, capa, ctx, cam) {
   } else if (v.frente === 'basculante') {
     const p = add('Porta basculante', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
     dob(p, 'C');
-    const ps = pistao(p.x1 - p.x0, p.y1 - p.y0, ef, q);
+    const ps = pistao(p.x1 - p.x0, p.y1 - p.y0, ef, q, CALCO[p.dob] ?? 0, Number(v.pistaoAng) || q.pistaoAng);
+    // de que lado(s) vai o pistão: 2 = os dois; 1 = o escolhido (esquerdo por padrão)
+    ps.lados = ps.n === 2 ? ['E', 'D'] : ps.n === 1 ? [v.ladoPistao === 'D' ? 'D' : 'E'] : [];
+    ps.rect = { x0: rect.x0, x1: rect.x1 };
     p.pistao = ps;
     if (ps.erro) avisar(`Basculante do ${nomeVao(cam)}: ${ps.erro}`, v.id);
-    p.obs = ps.texto;
   } else if (correr) {
     // folhas em 2 trilhos, alternadas; cada folha cobre (largura + transpasses) ÷ folhas
     const W = x1c - x0c, fw = (W + (nf - 1) * q.transpasse) / nf;
@@ -378,21 +395,51 @@ function vao(v, rect, capa, ctx, cam) {
   }
 }
 
-// pistão da basculante: momento da porta aberta (na horizontal) = peso × g × metade da altura;
-// força = momento ÷ braço do pistão. Usa o MENOR número de pistões (1 sempre que der) e a menor força que segura.
-export function pistao(larg, alt, esp, q) {
-  const pesoPorta = (larg / 1000) * (alt / 1000) * esp * q.densidade;
-  const peso = pesoPorta + (q.abertura === 'pulsador' ? 0 : q.pesoPux);
-  const momento = peso * 9.81 * (alt / 2000);                 // N·m
-  const precisa = momento / (q.pistaoBraco / 1000) * (1 + (q.pistaoMargem || 0) / 100);
+// Pistão a gás Renna 270 mm (40 a 150 N), do guia de instalação do fabricante.
+// Furação por tipo de dobradiça (C = calço: baixa 0, alta 9, super alta 15) e ângulo de abertura:
+//   H = do topo da porta fechada até o centro do suporte na lateral; A = da borda da frente da lateral até o centro
+//   do suporte; L = da borda de cima da porta (a das dobradiças) até o suporte na porta; o pistão fica a 15 da
+//   face da lateral. Força: tabela altura da porta × peso.
+export const PISTAO = {
+  nome: 'pistão a gás 270 mm',
+  lado: 15,
+  pos: {
+    0: { 75: [246, 100, 25], 90: [241, 90, 25], 110: [236, 80, 25] },
+    9: { 75: [253, 100, 25], 90: [248, 90, 25], 110: [243, 80, 25] },
+    15: { 75: [260, 100, 45], 90: [255, 90, 45], 110: [250, 80, 45] },
+  },
+  alturas: [300, 400, 500, 600], pesos: [2, 3, 4, 5, 6],
+  forca: [[40, 40, 60, 60, 80], [60, 60, 80, 100, 120], [80, 100, 100, 120, 150], [100, 120, 150, 150, 150]],
+};
+// calço da dobradiça pelo tipo: reta = baixa (C0), curva = alta (C9), super curva = super alta (C15)
+export const CALCO = { reta: 0, '165': 0, curva: 9, supercurva: 15 };
+// força pela tabela do fabricante, interpolando entre as linhas/colunas; null fora da tabela
+function forcaTabela(alt, peso) {
+  const T = PISTAO, a = Math.max(alt, T.alturas[0]), p = Math.max(peso, T.pesos[0]);
+  if (a > T.alturas.at(-1) || p > T.pesos.at(-1)) return null;
+  const ix = (lista, v) => { let i = 0; while (i < lista.length - 2 && v > lista[i + 1]) i++; return [i, (v - lista[i]) / (lista[i + 1] - lista[i])]; };
+  const [i, ti] = ix(T.alturas, a), [j, tj] = ix(T.pesos, p), F = T.forca;
+  const lin = (r) => F[r][j] + (F[r][j + 1] - F[r][j]) * tj;
+  return lin(i) + (lin(i + 1) - lin(i)) * ti;
+}
+// pistão da basculante: força da tabela do fabricante (ou física: momento da porta na horizontal ÷ L);
+// usa o MENOR número de pistões (1 sempre que der) e a menor força que segura. Devolve também a furação.
+export function pistao(larg, alt, esp, q, calco = 0, ang = q.pistaoAng) {
+  const peso = (larg / 1000) * (alt / 1000) * esp * q.densidade + (q.abertura === 'pulsador' ? 0 : q.pesoPux);
+  const [H, L, A] = (PISTAO.pos[calco] || PISTAO.pos[0])[ang] || PISTAO.pos[0][90];
+  const momento = peso * 9.81 * (alt / 2000);                 // N·m, porta aberta na horizontal
+  const tab = q.pistaoConta === 'fisica' ? null : forcaTabela(alt, peso);
+  const fonte = tab !== null ? 'tabela do fabricante' : q.pistaoConta === 'fisica' ? `momento ${fmt(momento)} N·m ÷ ${L} mm` : `fora da tabela do fabricante: momento ${fmt(momento)} N·m ÷ ${L} mm`;
+  const precisa = (tab !== null ? tab : momento / (L / 1000)) * (1 + (q.pistaoMargem || 0) / 100);
   const forcas = String(q.pistoes).split(/[^\d.]+/).map(Number).filter(n => n > 0).sort((a, b) => a - b);
   const min = q.pistaoLarg2 > 0 && larg > q.pistaoLarg2 ? 2 : 1;
-  const base = `porta ${fmt(peso)} kg, ${fmt(momento)} N·m: precisa de ${Math.ceil(precisa)} N`;
+  const base = `porta ${fmt(alt)} de altura e ${fmt(peso)} kg: precisa de ${Math.ceil(precisa)} N, ${fonte}`;
+  const furo = { H, L, A, ang, calco };
   for (let n = min; n <= 2; n++) {
-    const F = forcas.find(x => x * n >= precisa);
-    if (F) return { n, F, precisa, peso, texto: `${n} ${n > 1 ? 'pistões' : 'pistão'} de ${F} N (${base}${n === 2 && min === 2 ? `; 2 porque passa de ${q.pistaoLarg2} de largura` : ''})` };
+    const F = forcas.find(x => x * n >= precisa - 0.01);
+    if (F) return { n, F, precisa, peso, ...furo, texto: `${n} ${n > 1 ? 'pistões' : 'pistão'} de ${F} N, abre ${ang}° (${base}${n === 2 && min === 2 ? `; 2 porque passa de ${q.pistaoLarg2} de largura` : ''})` };
   }
-  return { n: 0, F: 0, precisa, peso, erro: `porta pesada demais (${base}; o maior pistão é ${forcas.at(-1) || 0} N).`, texto: base };
+  return { n: 0, F: 0, precisa, peso, ...furo, erro: `porta pesada demais (${base}; o maior pistão é ${forcas.at(-1) || 0} N).`, texto: base };
 }
 
 // internos do vão: cabideiro, sapateira e cesto aramado (ferragem: aparece no 3D, fora da lista de chapas)

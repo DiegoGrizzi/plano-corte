@@ -265,24 +265,32 @@ test('porta de correr: folhas com transpasse em 2 trilhos e kit nas ferragens', 
   assert.ok(!M.ferragens(m).some(t => /dobradiça/.test(t)));
 });
 
-test('basculante: só 1 pistão quando um basta, com a força exata', () => {
+test('basculante: força pela tabela do fabricante, 1 pistão quando basta, furação pelo ângulo', () => {
   const q = { ...M.PADRAO };
-  // 600 x 350 x 15: 0,6 × 0,35 × 15 × 0,73 = 2,3 kg + puxador 0,15 = 2,45 kg; momento = 2,45 × 9,81 × 0,175 = 4,2 N·m; ÷ 0,09 = 46,7 N
+  // 600 x 350 x 15: 2,3 kg + puxador 0,15 = 2,45 kg; tabela: 300 → 40, 400 → 60 (2 a 3 kg) → 350 = 50 N → pistão de 60
   const a = M.pistao(600, 350, 15, q);
-  assert.strictEqual(a.n, 1); assert.strictEqual(a.F, 50);
+  assert.strictEqual(a.n, 1); assert.strictEqual(a.F, 60); assert.strictEqual(Math.round(a.precisa), 50);
+  assert.deepStrictEqual([a.H, a.L, a.A], [241, 90, 25]);              // reta (calço 0), 90°
+  const b = M.pistao(600, 350, 15, q, 15, 110);
+  assert.deepStrictEqual([b.H, b.L, b.A], [250, 80, 45]);              // super curva, 110°
+  // ponto exato da tabela: 400 de altura e 3 kg → 60 N
+  assert.strictEqual(Math.round(M.pistao(600, 400, 15, { ...q, pesoPux: 3 - 0.6 * 0.4 * 15 * 0.73 }).precisa), 60);
   // pulsador: sem o peso do puxador
-  assert.ok(M.pistao(600, 350, 15, { ...q, abertura: 'pulsador' }).precisa < a.precisa);
-  // porta pesada: 1 de 150 não segura, vai 2
-  const b = M.pistao(800, 600, 18, q);
-  assert.strictEqual(b.n, 2);
-  assert.ok(b.F * 2 >= b.precisa && b.F < b.precisa);
-  // larga demais: 2 por causa da torção
+  assert.ok(M.pistao(600, 350, 15, { ...q, abertura: 'pulsador' }).precisa <= a.precisa);
+  // porta pesada (fora da tabela): cálculo pelo peso, 2 pistões
+  const c = M.pistao(800, 600, 18, q);
+  assert.strictEqual(c.n, 2); assert.match(c.texto, /fora da tabela/);
+  // larga demais: 2 por causa da torção; desligado: 1
   assert.strictEqual(M.pistao(1000, 300, 15, q).n, 2);
   assert.strictEqual(M.pistao(1000, 300, 15, { ...q, pistaoLarg2: 0 }).n, 1);
+  // no módulo: 1 linha de pistão nas ferragens e furo marcado na lateral e na porta
   const m = M.novoModulo('aereo');
-  m.vao = M.novoVao({ frente: 'basculante' });
-  const f = M.ferragens(m);
-  assert.strictEqual(f.filter(t => /pistão|pistões/.test(t)).length, 1);
+  m.vao = M.novoVao({ frente: 'basculante', pistaoAng: 110 });
+  assert.strictEqual(M.ferragens(m).filter(t => /pistão|pistões/.test(t)).length, 1);
+  const { pecas } = M.montar(m);
+  const porta = pecas.find(p => p.nome === 'Porta basculante');
+  assert.match(porta.obs, /suporte do pistão: 80 da borda de cima/);
+  assert.ok(pecas.some(p => /^Lateral/.test(p.nome) && /furo do pistão/.test(p.obs || '')));
 });
 
 test('dobradiça curva em divisória, super curva na embutida e pulsador', () => {

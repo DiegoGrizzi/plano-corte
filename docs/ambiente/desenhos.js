@@ -157,7 +157,7 @@ Object.assign(DESENHOS, {
   'med:transpasse': med(r(6, 8, 26, 30, false, '#c7a06a') + r(24, 12, 30, 30, true) + seta(24, 6, 32, 6), 'de frente'),
   'med:correrGap': med(r(6, 14, 48, 5, false, '#c7a06a') + r(6, 26, 48, 5, true) + seta(30, 19, 30, 26), 'de cima'),
   // basculante
-  'med:pistaoBraco': med(r(6, 4, 4, 38) + r(10, 4, 40, 3, true) + `<line x1="10" y1="34" x2="30" y2="7" stroke="${LINHA}" stroke-width="2.5"/>` + seta(10, 12, 30, 12), 'de lado'),
+
   'med:pistaoLarg2': med(portaF(4, 14, 52, 18) + `<line x1="10" y1="32" x2="14" y2="42" stroke="${AZL}" stroke-width="2"/><line x1="50" y1="32" x2="46" y2="42" stroke="${AZL}" stroke-width="2"/>` + seta(4, 8, 56, 8), 'de frente'),
   'med:pistoes': med(`<line x1="12" y1="36" x2="48" y2="12" stroke="${LINHA}" stroke-width="4"/><line x1="12" y1="36" x2="30" y2="24" stroke="${AZL}" stroke-width="6"/>` + txt('N', 46, 34), 'pistão'),
   'med:pistaoMargem': med(txt('+%', 30, 30, 16), ''),
@@ -195,3 +195,18 @@ for (const n of [2, 3]) for (let k = 0; k < n; k++) {
   DESENHOS[`parte:h:${k}:${n}`] = svg(Array.from({ length: n }, (_, j) => r(8, 4 + j * h, 44, h, j === k, j === k ? undefined : CLARO)).join(''), 'de frente');
 }
 DESENHOS['med:gal'] = svg(r(8, 4, 44, 11, false, '#c7a06a') + r(8, 17, 44, 11, true) + r(8, 30, 44, 12, false, '#c7a06a'), 'de frente');
+
+// basculante: porta aberta no ângulo (de lado: caixa à esquerda, frente à direita, dobradiça em cima; pistão em azul)
+for (const a of [75, 90, 110]) {
+  const rad = (a * Math.PI) / 180, hx = 34, hy = 9, len = 22;
+  const px = hx + len * Math.sin(rad), py = hy + len * Math.cos(rad);
+  const sx = hx + 9 * Math.sin(rad), sy = hy + 9 * Math.cos(rad);
+  DESENHOS[`pistaoAng:${a}`] = svg(r(4, 8, 30, 34, false, CLARO) + r(4, 6, 30, 3)
+    + `<line x1="${hx}" y1="${hy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#c7a06a" stroke-width="3"/>`
+    + `<line x1="28" y1="30" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${AZL}" stroke-width="2"/>`
+    + `<text x="16" y="26" font-size="9" font-weight="700" fill="${AZL}" text-anchor="middle">${a}°</text>`, 'de lado');
+}
+DESENHOS['ladoPistao:E'] = svg(caixaF() + `<line x1="14" y1="36" x2="14" y2="10" stroke="${AZL}" stroke-width="3"/>`, 'de frente');
+DESENHOS['ladoPistao:D'] = svg(caixaF() + `<line x1="46" y1="36" x2="46" y2="10" stroke="${AZL}" stroke-width="3"/>`, 'de frente');
+DESENHOS['pistaoConta:tabela'] = svg(`<rect x="10" y="8" width="40" height="30" fill="#fff" stroke="${LINHA}"/><path d="M10 16 h40 M10 24 h40 M10 31 h40 M22 8 v30 M36 8 v30" stroke="${LINHA}" stroke-width=".7"/><rect x="36" y="24" width="14" height="7" fill="${AZ}" stroke="${AZL}"/>`, 'altura × peso');
+DESENHOS['pistaoConta:fisica'] = svg(`<line x1="8" y1="14" x2="52" y2="14" stroke="#c7a06a" stroke-width="4"/><path d="M30 18 v14 m-3 -3 l3 3 3 -3" stroke="${AZL}" fill="none"/><text x="30" y="42" font-size="8" fill="${AZL}" text-anchor="middle">kg × g</text>`, 'peso');

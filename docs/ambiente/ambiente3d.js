@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151802';
-import { DESENHOS } from './desenhos.js?v=202612151802';
+import * as M from './modelo.js?v=202612151812';
+import { DESENHOS } from './desenhos.js?v=202612151812';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -234,10 +234,11 @@ const campoD = (rot, html, chave = html.match(/data-\w+="(?:o_)?(\w+)"/)?.[1]) =
 // chave = nome do desenho em desenhos.js; padraoV = valor que o "Padrão" representa (para desenhar a opção "Padrão")
 // escolha do módulo que pode seguir o padrão da fábrica: cada opção aparece uma vez; a do padrão leva a etiqueta
 // "padrão" e escolher ela volta a seguir o padrão (não grava nada no módulo)
-const escolha = (rot, k, over, pv, nomes = M.NOMES_PADRAO[k]) => {
+const escolha = (rot, k, over, pv, nomes = M.NOMES_PADRAO[k], attr = `data-campo="o_${k}"`) => {
+  over = over ? String(over) : ''; pv = String(pv);
   const atual = over || pv;
   return `<div class="campo largo"><label>${rot}</label><div class="amb-cards">
-    <select hidden data-campo="o_${k}"><option value=""></option>${Object.keys(nomes).map(v => `<option value="${v}"${over === v ? ' selected' : ''}></option>`).join('')}</select>
+    <select hidden ${attr}><option value=""></option>${Object.keys(nomes).map(v => `<option value="${v}"${over === v ? ' selected' : ''}></option>`).join('')}</select>
     ${Object.entries(nomes).map(([v, t]) => `<button type="button" data-pick="${v === pv ? '' : v}" class="${atual === v ? 'ativo' : ''}" title="${t}">
       ${v === pv ? '<em class="amb-pad">padrão</em>' : ''}${DESENHOS[`${k}:${v}`] || ''}<span>${t}</span></button>`).join('')}</div></div>`;
 };
@@ -284,11 +285,16 @@ function desenharPadrao() {
       ${campoD('Espaço entre os trilhos', inp(P, 'correrGap', q.correrGap))}
     </div>
     <p class="amb-sec">Basculante: pistão a gás</p>
-    <p class="dica" style="margin-top:-4px">Conta: peso da porta × 9,81 × metade da altura (porta aberta na horizontal, o ponto mais pesado) ÷ braço do pistão.
-      Vai sempre o menor número de pistões (1 quando um basta) e a menor força que segura. Confira o braço com a tabela do fornecedor.</p>
+    <p class="dica" style="margin-top:-4px">Pistão de 270 mm (guia Renna). O ajuste é o ângulo de abertura: junto com a dobradiça
+      (reta = calço 0, curva = calço 9, super curva = calço 15) ele define onde furar a lateral e a porta.
+      Vai sempre o menor número de pistões (1 quando um basta) e a menor força que segura.</p>
+    <div class="amb-campos">
+      ${cartoes('Ângulo de abertura (padrão)', P, 'pistaoAng', { 75: '75°', 90: '90°', 110: '110°' }, q.pistaoAng)}
+      ${cartoes('Conta da força', P, 'pistaoConta', { tabela: 'Tabela do fabricante', fisica: 'Cálculo pelo peso' }, q.pistaoConta)}
+    </div>
+    ${tabelaPistao()}
     <div class="amb-campos">
       ${campoD('Forças disponíveis (N)', `<input data-pcampo="pistoes" value="${q.pistoes}">`)}
-      ${campoD('Braço do pistão (mm)', inp(P, 'pistaoBraco', q.pistaoBraco))}
       ${campoD('Margem (%)', inp(P, 'pistaoMargem', q.pistaoMargem))}
       ${campoD('2 pistões acima de (largura, 0 = nunca)', inp(P, 'pistaoLarg2', q.pistaoLarg2))}
       ${campoD('MDF: kg por m² por mm', inp(P, 'densidade', q.densidade))}
@@ -341,7 +347,7 @@ function desenharPadrao() {
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['pistoes', 'pistaoConta', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -352,6 +358,19 @@ function desenharPadrao() {
     tudo();
   }));
   $('ambPadraoReset').onclick = async () => { if (await confirmar('Todas as medidas e opções do padrão da fábrica voltam para as originais. Os módulos que trocaram algo por conta própria continuam como estão.', { titulo: 'Voltar ao padrão original?', ok: 'Voltar ao original', perigo: true })) { padrao = {}; desenharPadrao(); tudo(); } };
+}
+
+// tabelas do pistão (furação por dobradiça e ângulo; força por altura × peso)
+function tabelaPistao() {
+  const T = M.PISTAO, nomeC = { 0: 'Reta (calço 0)', 9: 'Curva (calço 9)', 15: 'Super curva (calço 15)' };
+  return `<details class="amb-mais"><summary>Ver as tabelas do pistão</summary>
+    <table class="tabela-mini"><tr><th>Dobradiça</th><th>Ângulo</th><th>H</th><th>L</th><th>A</th></tr>
+    ${Object.entries(T.pos).map(([c, angs]) => Object.entries(angs).map(([a, [H, L, A]], i) => `<tr><td>${i ? '' : nomeC[c]}</td><td>${a}°</td><td>${H}</td><td>${L}</td><td>${A}</td></tr>`).join('')).join('')}
+    </table>
+    <p class="dica">H: do topo da porta fechada até o furo na lateral. A: da frente da lateral até o furo. L: da borda de cima da porta até o suporte nela. O pistão fica a ${T.lado} da face da lateral.</p>
+    <table class="tabela-mini"><tr><th>Altura \ kg</th>${T.pesos.map(p => `<th>${p}</th>`).join('')}</tr>
+    ${T.alturas.map((a, i) => `<tr><th>${a}</th>${T.forca[i].map(f => `<td>${f} N</td>`).join('')}</tr>`).join('')}</table>
+    <p class="dica">Entre as linhas a força é interpolada; acima de 600 de altura ou 6 kg vale o cálculo pelo peso (momento ÷ L).</p></details>`;
 }
 
 // folgas e recuos que cada módulo pode trocar
@@ -500,6 +519,8 @@ function desenharVao() {
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
+        ${v.frente === 'basculante' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
+        ${v.frente === 'basculante' && M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.n === 1 ? cartoes('Pistão do lado', V, 'ladoPistao', { E: 'Esquerdo', D: 'Direito' }, v.ladoPistao === 'D' ? 'D' : 'E') : ''}
         ${v.frente === 'basculante' ? `<p class="dica largo" style="grid-column:1/-1;margin:0 0 6px">${M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.texto || ''}</p>` : ''}
         ${!gav ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado' }, v.interno || 'nenhum') : ''}
         ${v.interno === 'sapateira' || v.interno === 'aramado' ? campo(v.interno === 'sapateira' ? 'Quantas sapateiras (0 = enche)' : 'Quantos cestos', inp(V, 'qtd', v.qtd || 0)) : ''}
@@ -519,7 +540,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['frente', 'ladoDob', 'dob', 'interno'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['frente', 'ladoDob', 'ladoPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));
