@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151604';
+import * as M from './modelo.js?v=202612151622';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -14,7 +14,7 @@ let espLista = [15, 18, 25];
 let padrao = lerJson(CHAVE_PADRAO, {});
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
-let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false;
+let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;
 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
 function carregar() {
@@ -93,7 +93,10 @@ function desenhar3d() {
       const corBorda = comErro ? VERMELHO : i === sel ? AZUL : 0x6b5d45;
       for (const p of pecas) {
         if (p.cls === 'porta' && !mostrarPortas) continue;
-        const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+        // raio-x: frentes quase invisíveis e caixa transparente; gavetas continuam sólidas para aparecer por dentro
+        const opac = !raioX || p.cls === 'gaveta' ? 1 : p.cls === 'porta' ? 0.12 : 0.3;
+        const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+          transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
         const mesh = caixa3d(x + p.x0, x + p.x1, m.chao + p.y0, m.chao + p.y1, p.z0, p.z1, mat);
         mesh.userData = { mod: i, vao: p.vao };
         const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
@@ -242,6 +245,7 @@ function desenharPadrao() {
       ${campo('Espessura do fundo', sel_(P, 'gFundoEsp', espF, q.gFundoEsp))}
       ${q.gFundo === 'rasgo' ? campo('Rasgo: da borda de baixo', sel_(P, 'gFundoDist', { 10: '10 mm', 15: '15 mm' }, q.gFundoDist)) : ''}
       ${campo('Caixa mais baixa que a frente', inp(P, 'gFolgaAlt', q.gFolgaAlt))}
+      ${campo('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta: largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}, caixa ${M.OCULTA.encurta} mm mais curta que a corrediça, fundo a pelo menos ${M.OCULTA.fundoMin} mm da borda de baixo.</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
@@ -436,6 +440,7 @@ async function preparar() {
   });
   $('ambPortas').onchange = (ev) => { mostrarPortas = ev.target.checked; desenhar3d(); };
   $('ambMedidas').onchange = (ev) => { mostrarMedidas = ev.target.checked; desenhar3d(); };
+  $('ambRaioX').onchange = (ev) => { raioX = ev.target.checked; desenhar3d(); };
   $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
   $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; selVao = null; tudo(); } };

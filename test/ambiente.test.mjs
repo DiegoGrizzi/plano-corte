@@ -83,7 +83,7 @@ test('erro no vão: avisa, marca o vão e ainda desenha as frentes', () => {
   const m = M.novoModulo('balcaoGav');
   m.vao.gav = 8;
   const r = M.montar(m);
-  assert.ok(r.avisos.some(a => /frente baixa demais/.test(a)));
+  assert.ok(r.avisos.some(a => /mínimo do padrão é 45/.test(a)));
   assert.deepStrictEqual(r.erros, [m.vao.id]);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Frente de gaveta').length, 8);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral' && !p.so3d).length, 0);   // fora da lista
@@ -94,4 +94,13 @@ test('medidas internas: espaços entre prateleiras soltas', () => {
   const m = M.novoModulo('balcao');   // vão 770 x 590, 1 prateleira
   const reg = M.montar(m).regioes[0];
   assert.deepStrictEqual(reg.alturas.map(([a, b]) => b - a), [287.5, 287.5]);
+});
+
+test('gaveta baixa: frentes 111 e 94,2 cabem com corrediça de 45', () => {
+  const m = M.novoModulo('balcaoGav');
+  m.vao.gav = 2; m.vao.gAlturas = [111];
+  m.A = 100 + 15 + 15 + 186.7 + 0;   // vão de 186,7 como no exemplo
+  const r = M.montar(m);
+  assert.deepStrictEqual(r.erros, []);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral' && !p.so3d).length, 4);
 });

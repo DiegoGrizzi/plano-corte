@@ -20,6 +20,7 @@ export const PADRAO = {
   folgaPorta: 2, recuoPrat: 20, folgaPrat: 1,
   gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira',
   gFundo: 'rasgo', gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40,
+  gMinCaixa: 45,             // caixa mais baixa que isso não segura a corrediça (telescópica comum tem 45 de altura)
 };
 export const NOMES_PADRAO = {
   montagem: { laterais: 'Laterais por fora', base: 'Base e tampo por fora' },
@@ -28,7 +29,7 @@ export const NOMES_PADRAO = {
 // Corrediça oculta (Blum Tandem / Salice Futura): largura interna da gaveta = vão − 42 (laterais de 13 a 16 mm)
 // ou vão − 49 (16 a 19 mm); caixa 10 mm mais curta que a corrediça; fundo pelo menos 13 mm acima da borda de baixo.
 export const OCULTA = { menos16: 42, menos19: 49, encurta: 10, fundoMin: 13 };
-const G = { folgaFundoCaixa: 10, corrMin: 250, corrMax: 650, folgaBaixo: 5, minCaixa: 60 };
+const G = { folgaFundoCaixa: 10, corrMin: 250, corrMax: 650, folgaBaixo: 5 };
 export const LIMITES = { vaoMin: 50 };
 
 export const cfg = (m, padrao = {}) => ({ ...PADRAO, ...padrao, ...(m.over || {}) });
@@ -222,7 +223,10 @@ function gavetas(v, rect, capa, ctx, cam) {
   if (Math.abs(soma - total) > 0.5) { erro(`Gavetas do ${nome}: as frentes somam ${fmt(soma)}; precisam somar ${fmt(total)} (deixe alguma em branco).`); return; }
   let semCaixa = false;
   if (corr < G.corrMin) semCaixa = erro(`Gavetas do ${nome}: profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
-  else if (hs.some(h => h - q.gFolgaAlt < G.minCaixa)) semCaixa = erro(`Gavetas do ${nome}: frente baixa demais para a caixa (gavetas demais ou vão pequeno).`);
+  else if (hs.some(h => h - q.gFolgaAlt < q.gMinCaixa)) {
+    const h = Math.min(...hs);
+    semCaixa = erro(`Gavetas do ${nome}: a frente de ${fmt(h)} dá caixa de ${fmt(h - q.gFolgaAlt)}; o mínimo do padrão é ${fmt(q.gMinCaixa)} (altura da corrediça).`);
+  }
   else if (largCx < 2 * g + 50) semCaixa = erro(`Gavetas do ${nome}: vão estreito demais.`);
   else if (q.gCorr === 'oculta' && g > 19) semCaixa = erro('Corrediça oculta aceita lateral de gaveta de até 19 mm (padrão da fábrica).');
   else if (q.gCorr === 'oculta' && (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin)) semCaixa = erro(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`);
