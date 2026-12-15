@@ -232,7 +232,7 @@ test('ferragens: dobradiças, puxadores, fixação e suportes; fita premium', ()
   m.vao = M.novoVao({ frente: '2portas', prat: 1 });
   m.over = { fita: 'premium', fixCaixa: 'parafusoCav' };
   const f = M.ferragens(m);
-  assert.ok(f.includes('4 dobradiças retas com amortecedor (caneco 35)'));
+  assert.ok(f.includes('4 dobradiças retas com amortecedor, calço único (caneco 35)'));
   assert.ok(f.includes('2 puxadores'));
   assert.ok(f.some(t => /parafusos 4,0 × 40/.test(t)) && f.some(t => /cavilha/.test(t)));
   assert.ok(f.includes('4 suportes de prateleira (pino metálico)'));
@@ -342,4 +342,32 @@ test('internos: cabideiro, sapateira e aramado vão para as ferragens, não para
   assert.ok(f.some(t => /^2 sapateira aramada/.test(t)));
   assert.ok(f.some(t => /^1 cesto aramado/.test(t)));
   assert.ok(M.montar(m).pecas.filter(p => p.cls === 'metal').every(p => p.so3d));
+});
+
+test('furação da dobradiça: caneco na porta e calço único na lateral', () => {
+  const m = M.novoModulo('balcao');   // porta 1 de 118 a 717 aprox.; lateral de 0 a 720
+  m.vao = M.novoVao({ frente: 'porta' });
+  const { pecas } = M.montar(m);
+  const porta = pecas.find(p => p.nome === 'Porta');
+  const h = porta.y1 - porta.y0;
+  assert.match(porta.obs, new RegExp(`caneco Ø35 a 22 da borda esquerda, centros a 100 / ${String(Math.round((h - 100) * 10) / 10).replace('.', ',')} de baixo`));
+  const lat = pecas.find(p => p.nome === 'Lateral' && /calço único/.test(p.obs || ''));
+  assert.ok(lat && lat.x0 === 0);
+  const c1 = porta.y0 + 100 - lat.y0;
+  assert.match(lat.obs, new RegExp(`furos a 37 da frente, em ${String(c1 - 16).replace('.', ',')} / ${String(c1 + 16).replace('.', ',')}`));
+});
+
+test('dobradiças dos dois lados da divisória não furam na mesma altura', () => {
+  const b = M.novoModulo('balcao');
+  b.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ frente: 'porta', ladoDob: 'D' }), M.novoVao({ frente: 'porta' })] });
+  const div = M.montar(b).pecas.find(p => p.nome === 'Divisória');
+  const [a, c] = div.obs.split('; ').map(t => t.match(/em ([\d,\/ ]+) de baixo/)[1].split(' / ').map(x => Number(x.replace(',', '.'))));
+  assert.ok(a.every(x => c.every(y => Math.abs(x - y) >= 10)));
+});
+
+test('porta por dentro da lateral que passa das frentes usa super curva', () => {
+  const m = M.novoModulo('balcao');
+  m.latE = 'frente';
+  m.vao = M.novoVao({ frente: 'porta' });
+  assert.strictEqual(M.montar(m).pecas.find(p => p.nome === 'Porta').dob, 'supercurva');
 });

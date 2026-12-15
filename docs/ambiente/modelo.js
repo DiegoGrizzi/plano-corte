@@ -37,6 +37,11 @@ export const PADRAO = {
   lateral: 'simples',        // simples | duplada (duas chapas coladas)
   abertura: 'puxador',       // puxador | pulsador (porta e gaveta sem puxador, abre empurrando)
   dobAmort: 'sim',           // dobradiça com amortecedor (com pulsador vai sem)
+  // furação da dobradiça (usinagem): caneco Ø35 na porta e base de CALÇO ÚNICO (2 furos em linha) na lateral
+  dobBorda: 4.5,             // caneco a 4,5 da borda da porta (centro a 4,5 + 17,5 = 22)
+  dobPonta: 100,             // centro da dobradiça a 100 das pontas da porta; as do meio dividem igual
+  calcoFrente: 37,           // furos do calço a 37 da frente da lateral
+  calcoPasso: 32,            // distância entre os 2 furos do calço (um de cada lado do centro)
   transpasse: 20, correrGap: 8,    // porta de correr: transpasse entre folhas e espaço entre os trilhos
   // basculante: pistão a gás (manual Renna 270 mm). O ajuste é o ângulo de abertura; com o tipo de dobradiça ele
   // define a furação (H, L, A). A força sai da tabela do fabricante (altura × peso da porta).
@@ -277,8 +282,39 @@ function montarCaixa(m, padrao = {}) {
       p.obs = rec.map(c => `recorte ${fmt(c.z1 - c.z0)} × ${fmt(c.y1 - c.y0)} ${c.z1 === P ? 'na frente' : 'atrás'}, ${c.y1 >= p.y1 - 0.01 ? 'em cima' : c.y0 <= p.y0 + 0.01 ? 'embaixo' : `a ${fmt(c.y0 - p.y0)} de baixo`}`).join('; ');
     }
   }
-  // furação do pistão: suporte na lateral/divisória do lado do vão e suporte na porta
   const nota = (p, t) => { p.obs = p.obs ? `${p.obs}; ${t}` : t; };
+  // furação das dobradiças: caneco na porta e calço único (2 furos) na lateral/divisória (ou embaixo do tampo/travessa
+  // na basculante). Posições a partir da ponta da porta: 100 das pontas e as do meio divididas por igual.
+  const usados = new Map();   // peça → centros já furados (divisória com porta dos dois lados)
+  for (const pt of pecas.filter(p => p.dob && p.nDob)) {
+    const C = pt.lado === 'C', comp = C ? pt.x1 - pt.x0 : pt.y1 - pt.y0, n = pt.nDob, d = q.dobPonta;
+    let pos = Array.from({ length: n }, (_, k) => d + (comp - 2 * d) * k / (n - 1));   // da ponta de baixo (ou da esquerda)
+    const r = pt.rectV, zF = P - q.calcoFrente;
+    let base;
+    if (C) base = pecas.find(p => p.cls === 'caixa' && Math.abs(p.y0 - r.y1) < 0.5 && p.z1 >= P - 1 && p.x0 <= pt.x0 + d && p.x1 >= pt.x1 - d);
+    else {
+      const xFace = pt.lado === 'E' ? r.x0 : r.x1;
+      base = pecas.find(p => p.cls === 'caixa' && /^(Lateral|Divisória)/.test(p.nome) && Math.abs((pt.lado === 'E' ? p.x1 : p.x0) - xFace) < 0.5 && p.y0 <= pt.y0 + d && p.y1 >= pt.y1 - d);
+    }
+    const meio = q.calcoPasso / 2;
+    const absol = (ps) => ps.map(c => (C ? pt.x0 : pt.y0) + c);
+    // furo de um lado da divisória não pode cair na mesma altura do outro lado (a chapa fura de lado a lado):
+    // as dobradiças desta porta vão 50 mais para dentro
+    let desloc = false;
+    if (base && usados.has(base) && absol(pos).some(c => usados.get(base).some(u => Math.abs(u - c) < q.calcoPasso + 10))) {
+      pos = pos.map((c, k) => k === n - 1 ? c - 50 : c + 50); desloc = true;
+    }
+    const cc = q.dobBorda + 17.5;
+    const borda = C ? 'de cima' : pt.lado === 'E' ? 'esquerda' : 'direita';
+    nota(pt, `caneco Ø35 a ${fmt(cc)} da borda ${borda}, centros a ${pos.map(fmt).join(' / ')} ${C ? 'da esquerda' : 'de baixo'}${desloc ? ' (deslocadas para não encontrar os furos do outro lado da divisória)' : ''}`);
+    if (!base) continue;
+    usados.set(base, [...(usados.get(base) || []), ...absol(pos)]);
+    const centros = pos.map(c => C ? (pt.x0 + c) - base.x0 : (pt.y0 + c) - base.y0);
+    const furos = centros.flatMap(c => [c - meio, c + meio]).map(fmt).join(' / ');
+    const face = C ? 'de baixo' : pt.lado === 'E' ? 'direita' : 'esquerda';
+    nota(base, `calço único de dobradiça (face ${face}): furos a ${fmt(base.z1 - zF)} da frente, em ${furos} ${C ? 'da esquerda' : 'de baixo'}`);
+  }
+  // furação do pistão: suporte na lateral/divisória do lado do vão e suporte na porta
   for (const pt of pecas.filter(p => p.pistao?.lados?.length)) {
     const ps = pt.pistao, yS = pt.y1 - ps.H, zS = P - ps.A;
     for (const lado of ps.lados) {
@@ -361,11 +397,14 @@ function vao(v, rect, capa, ctx, cam) {
   const dob = (p, lado) => {
     // tipo da dobradiça: embutida = super curva; borda em cima de divisória/prateleira fixa = curva; senão reta
     const borda = { E: [capa.x0, c0.x0], D: [capa.x1, c0.x1], C: [capa.y1, c0.y1] }[lado];
-    const auto = emb ? 'supercurva' : dentro(...borda) ? 'curva' : 'reta';
+    // lateral que passa das frentes: a porta fica por dentro dela, como embutida → super curva
+    const porDentro = !dentro(...borda) && ((lado === 'E' && ctx.m.latE === 'frente') || (lado === 'D' && ctx.m.latD === 'frente'));
+    const auto = emb || porDentro ? 'supercurva' : dentro(...borda) ? 'curva' : 'reta';
     p.dob = !v.dob || v.dob === 'auto' ? auto : v.dob;
     const comp = lado === 'C' ? p.x1 - p.x0 : p.y1 - p.y0;
     p.nDob = comp <= 900 ? 2 : comp <= 1600 ? 3 : comp <= 2100 ? 4 : 5;
     p.lado = lado;
+    p.rectV = { ...rect };
   };
   if (v.frente === 'porta' || v.frente === '2portas') {
     const np = v.frente === '2portas' ? 2 : 1, pw = (capa.x1 - capa.x0 - f * np) / np;
@@ -606,7 +645,7 @@ export function ferragens(m, padrao = {}) {
   const amort = q.abertura === 'pulsador' || q.dobAmort === 'nao' ? 'sem amortecedor' : 'com amortecedor';
   const porTipo = {};
   for (const p of so) if (p.dob) porTipo[p.dob] = (porTipo[p.dob] || 0) + p.nDob;
-  for (const [t, n] of Object.entries(porTipo)) out.push(`${n} dobradiça${n > 1 ? 's' : ''} ${NOME_DOB[t][n > 1 ? 1 : 0]} ${amort} (caneco 35)`);
+  for (const [t, n] of Object.entries(porTipo)) out.push(`${n} dobradiça${n > 1 ? 's' : ''} ${NOME_DOB[t][n > 1 ? 1 : 0]} ${amort}, calço único (caneco 35)`);
   // pistões: cada basculante com a conta exata
   for (const p of so) if (p.pistao?.n) out.push(`${p.pistao.n} ${p.pistao.n > 1 ? 'pistões' : 'pistão'} a gás ${p.pistao.F} N (basculante ${fmt(p.x1 - p.x0)} × ${fmt(p.y1 - p.y0)}, ${fmt(p.pistao.peso)} kg)`);
   // portas de correr: um kit por vão

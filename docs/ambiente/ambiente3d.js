@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151834';
-import { DESENHOS } from './desenhos.js?v=202612151834';
+import * as M from './modelo.js?v=202612151842';
+import { DESENHOS } from './desenhos.js?v=202612151842';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -275,6 +275,14 @@ function desenharPadrao() {
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
       ${cartoes('Abrir', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
       ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
+    </div>
+    <p class="amb-sec">Furação da dobradiça (calço único)</p>
+    <p class="dica" style="margin-top:-4px">A usinagem fura só para calço único: 2 furos em linha na lateral.</p>
+    <div class="amb-campos">
+      ${campoD('Caneco: da borda da porta', inp(P, 'dobBorda', q.dobBorda))}
+      ${campoD('Centro: das pontas da porta', inp(P, 'dobPonta', q.dobPonta))}
+      ${campoD('Calço: furos da frente', inp(P, 'calcoFrente', q.calcoFrente))}
+      ${campoD('Calço: entre os 2 furos', inp(P, 'calcoPasso', q.calcoPasso))}
       ${campoD('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
       ${q.frentes === 'embutida' ? campoD('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
         : campoD('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campoD('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campoD('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}

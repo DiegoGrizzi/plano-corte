@@ -212,3 +212,13 @@ DESENHOS['semPistao:nao'] = svg(r(4, 8, 30, 34, false, CLARO) + r(4, 6, 30, 3) +
 DESENHOS['semPistao:sim'] = svg(r(4, 8, 30, 34, false, CLARO) + r(4, 6, 30, 3) + `<line x1="34" y1="9" x2="56" y2="9" stroke="#c7a06a" stroke-width="3"/><path d="M20 18 l14 14 M34 18 l-14 14" stroke="#c0392b" stroke-width="2"/>`, 'de lado');
 DESENHOS['pistaoConta:tabela'] = svg(`<rect x="10" y="8" width="40" height="30" fill="#fff" stroke="${LINHA}"/><path d="M10 16 h40 M10 24 h40 M10 31 h40 M22 8 v30 M36 8 v30" stroke="${LINHA}" stroke-width=".7"/><rect x="36" y="24" width="14" height="7" fill="${AZ}" stroke="${AZL}"/>`, 'altura × peso');
 DESENHOS['pistaoConta:fisica'] = svg(`<line x1="8" y1="14" x2="52" y2="14" stroke="#c7a06a" stroke-width="4"/><path d="M30 18 v14 m-3 -3 l3 3 3 -3" stroke="${AZL}" fill="none"/><text x="30" y="42" font-size="8" fill="${AZL}" text-anchor="middle">kg × g</text>`, 'peso');
+
+// furação da dobradiça: caneco na porta e calço único (2 furos em linha) na lateral
+const caneco = (x, y) => `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="${AZL}" stroke-width="1.2"/>`;
+const furo = (x, y) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${AZL}"/>`;
+Object.assign(DESENHOS, {
+  'med:dobBorda': med(portaF(8, 4, 44, 38) + caneco(20, 14) + seta(8, 26, 14, 26), 'porta por trás'),
+  'med:dobPonta': med(portaF(8, 4, 44, 38) + caneco(20, 14) + caneco(20, 32) + seta(40, 4, 40, 14), 'porta por trás'),
+  'med:calcoFrente': med(r(8, 4, 44, 38, false, CLARO) + furo(40, 18) + furo(40, 28) + seta(40, 44, 52, 44), 'lateral por dentro'),
+  'med:calcoPasso': med(r(8, 4, 44, 38, false, CLARO) + furo(40, 14) + furo(40, 32) + seta(30, 14, 30, 32), 'lateral por dentro'),
+});
