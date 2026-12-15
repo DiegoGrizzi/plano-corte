@@ -17,7 +17,8 @@ const TIPOS = {
   gaveteiro: { nome: 'Gaveteiro', L: 500, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', portas: 0, prateleiras: 0, gavetas: 3 },
 };
 // Construção padrão (por enquanto fixa aqui; depois pode ir para o ADM → Usinagem)
-const C = { espFundo: 6, fundoDist: 10, fundoProf: 8, folgaPorta: 2, travessa: 100, recuoRodape: 50, recuoPrat: 20, folgaPrat: 1 };
+const C = { espFundo: 6, fundoDist: 10, fundoProf: 8, folgaPorta: 2, travessa: 100, recuoRodape: 50, recuoPrat: 20, folgaPrat: 1,
+  vaoReforco: 600 };   // rodapé: um reforço a cada 600 mm de largura (mínimo 1)
 // Gaveta (padrão provisório, a confirmar com a fábrica): corrediça telescópica com 12,5 de folga por lado,
 // laterais da gaveta por fora, fundo de 6 encaixado em rasgo a 10 da borda de baixo, caixa 40 mais baixa que a frente
 // e no comprimento de corrediça (múltiplo de 50) que cabe na profundidade.
@@ -62,13 +63,22 @@ function pecasModulo(m) {
     add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + C.travessa, '');
   } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento');
   if (R > 0) {
-    const z1 = P - C.recuoRodape;
-    add('Rodapé', 'rodape', lat ? e : 0, lat ? L - e : L, 0, R, z1 - e, z1, '1 comprimento');
+    // Rodapé é sempre um quadro: frente (recuada), traseira e os 2 lados, com reforço(s) no meio.
+    // Laterais por fora: as laterais do móvel descem até o chão e fazem os lados do quadro.
+    // Base por fora: o quadro tem as suas próprias laterais.
+    const z1 = P - C.recuoRodape, rx0 = lat ? e : 0, rx1 = lat ? L - e : L;
+    add('Rodapé · frente', 'rodape', rx0, rx1, 0, R, z1 - e, z1, '1 comprimento');
+    add('Rodapé · traseira', 'rodape', rx0, rx1, 0, R, zb, zb + e, '');
     if (!lat) {
-      // base por fora: as laterais não descem, então o rodapé fecha um quadro (traseira + 2 laterais até o chão)
-      add('Rodapé traseiro', 'rodape', 0, L, 0, R, zb, zb + e, '');
-      add('Lateral do rodapé', 'rodape', 0, e, 0, R, zb + e, z1 - e, '1 comprimento');
-      add('Lateral do rodapé', 'rodape', L - e, L, 0, R, zb + e, z1 - e, '1 comprimento');
+      add('Rodapé · lateral', 'rodape', 0, e, 0, R, zb + e, z1 - e, '1 comprimento');
+      add('Rodapé · lateral', 'rodape', L - e, L, 0, R, zb + e, z1 - e, '1 comprimento');
+    }
+    // reforços: pelo menos 1, e mais um a cada C.vaoReforco de largura, divididos por igual
+    const ix0 = e, ix1 = L - e, nr = Math.max(1, Math.ceil((ix1 - ix0) / C.vaoReforco) - 1);
+    const vr = (ix1 - ix0 - nr * e) / (nr + 1);
+    for (let k = 0; k < nr; k++) {
+      const x0 = ix0 + vr * (k + 1) + e * k;
+      add('Rodapé · reforço', 'rodape', x0, x0 + e, 0, R, zb + e, z1 - e, '');
     }
   }
   // fundo
