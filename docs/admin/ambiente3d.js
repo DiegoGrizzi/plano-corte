@@ -25,12 +25,18 @@ const C = { espFundo: 6, fundoDist: 10, fundoProf: 8, folgaPorta: 2, travessa: 1
 // em rasgo (a 10 ou 15 da borda de baixo, rasgo de 8) / pregado embaixo / rebaixo, espessura do fundo e altura das frentes.
 const G = { fundoProf: 8, folgaFundoCaixa: 10, corrMin: 250, corrMax: 650, folgaBaixo: 5, minCaixa: 60 };
 const PADRAO_GAV = { gCorr: 'telescopica', gAbertura: 'total', gFolga: 12.5, gEsp: 15, gTraseira: 'inteira', gFundo: 'rasgo',
-  gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40, gAlturas: '' };
+  gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40, gAlturas: [] };
+// Corrediça oculta (padrão Blum Tandem / Salice Futura, pesquisado 15/12): largura interna da gaveta = vão − 42 (laterais
+// de 13 a 16 mm) ou vão − 49 (16 a 19 mm); a caixa é 10 mm mais curta que a corrediça; o fundo fica pelo menos 13 mm acima
+// da borda de baixo das laterais (a lateral apoia no trilho). Laterais acima de 19 mm não servem.
+const OCULTA = { menos16: 42, menos19: 49, encurta: 10, fundoMin: 13 };
+const folgaLado = (q) => q.gCorr !== 'oculta' ? q.gFolga : ((q.gEsp <= 16 ? OCULTA.menos16 : OCULTA.menos19) - 2 * q.gEsp) / 2;
+const caixaComp = (m) => corredica(m) - (gcfg(m).gCorr === 'oculta' ? OCULTA.encurta : 0);
 const gcfg = (m) => ({ ...PADRAO_GAV, ...Object.fromEntries(Object.entries(m).filter(([k, v]) => k in PADRAO_GAV && v !== undefined && v !== null)) });
 // alturas das frentes, de cima para baixo: valores digitados fixos, o resto dividido por igual ('' = todas iguais)
 function alturasFrentes(m, n) {
   const total = m.A - (m.rodape > 0 ? m.rodape : 0) - C.folgaPorta * n;
-  const dig = String(gcfg(m).gAlturas || '').split(/[;,]/).map(t => Number(t.trim().replace(',', '.')));
+  const a = gcfg(m).gAlturas, dig = (Array.isArray(a) ? a : String(a || '').split(/[;,]/)).map(t => Number(String(t ?? '').trim().replace(',', '.')));
   const hs = Array.from({ length: n }, (_, k) => (dig[k] > 0 ? dig[k] : null));
   const fixo = hs.reduce((a, h) => a + (h || 0), 0), livres = hs.filter(h => h === null).length;
   const auto = livres ? (total - fixo) / livres : 0;
@@ -124,9 +130,9 @@ function pecasModulo(m) {
 function gavetas(m, n, { R, xi0, xi1, yi0, yi1 }, add) {
   const { L, A, P } = m, f = C.folgaPorta, q = gcfg(m), g = q.gEsp, fe = q.gFundoEsp;
   const { hs } = alturasFrentes(m, n);
-  const largCx = xi1 - xi0 - 2 * q.gFolga;                // largura externa da caixa da gaveta
-  const profCx = corredica(m);
-  const x0 = xi0 + q.gFolga, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
+  const fl = folgaLado(q), largCx = xi1 - xi0 - 2 * fl;   // largura externa da caixa da gaveta
+  const profCx = caixaComp(m);
+  const x0 = xi0 + fl, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
   const r = G.fundoProf - 1;                              // o fundo entra no rasgo/rebaixo com 1 mm de folga
   let topo = A - f / 2;
   for (let k = 0; k < n; k++) {                           // de cima para baixo
@@ -179,7 +185,12 @@ function problemas(m) {
       if (corredica(m) < G.corrMin) e.push(`Profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
       if (Math.abs(soma - total) > 0.5) e.push(`As alturas das frentes somam ${mm(soma)}; precisam somar ${mm(total)} (ou deixe alguma em branco para o sistema calcular).`);
       else if (hs.some(h => h - q.gFolgaAlt < G.minCaixa)) e.push('Frente de gaveta baixa demais para a caixa (gavetas demais ou altura pequena).');
-      if (m.L - 2 * m.esp - 2 * q.gFolga < 2 * q.gEsp + 50) e.push('Largura pequena demais para gaveta.');
+      if (m.L - 2 * m.esp - 2 * folgaLado(q) < 2 * q.gEsp + 50) e.push('Largura pequena demais para gaveta.');
+      if (q.gCorr === 'oculta') {
+        if (q.gEsp > 19) e.push('Corrediça oculta aceita lateral de gaveta de até 19 mm.');
+        if (q.gFundo !== 'rasgo') e.push('Corrediça oculta: o fundo vai em rasgo (a lateral apoia no trilho por baixo).');
+        else if (q.gFundoDist < OCULTA.fundoMin) e.push(`Corrediça oculta: o fundo precisa ficar a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (use 15).`);
+      }
       if (q.gFundo !== 'pregado' && q.gFundoEsp > G.fundoProf + 10) e.push('Fundo grosso em rasgo/rebaixo: use fundo pregado (o fundo reforçado ainda vamos combinar).');
     }
   }
@@ -281,7 +292,7 @@ function cota(a, b, t) {
 function cotas(xs, total) {
   let topo = 0;
   const maior = Math.max(total, ...ambiente.map(m => (m.chao || 0) + (m.A || 0)));
-  tamTexto = Math.min(220, Math.max(80, maior * 0.045));
+  tamTexto = Math.min(220, Math.max(40, maior * 0.045));
   ambiente.forEach((m, i) => {
     if (problemas(m).length) return;
     const x = xs[i], z = m.P + m.esp + 30, yT = m.chao + m.A;
@@ -329,8 +340,9 @@ function editorGavetas(m) {
     <div class="amb-campos">
       <div class="campo"><label>Corrediça</label>${opcoes('gCorr', { telescopica: 'Telescópica', oculta: 'Oculta' }, q.gCorr)}</div>
       <div class="campo"><label>Abertura</label>${opcoes('gAbertura', { total: 'Total', parcial: 'Parcial' }, q.gAbertura)}</div>
-      ${campoNum('gFolga', 'Folga por lado (mm)', q.gFolga)}
-      <div class="campo"><label>Comprimento</label><input value="${corredica(m)} mm" disabled></div>
+      ${q.gCorr === 'oculta' ? `<div class="campo"><label>Folga por lado</label><input value="${mm(folgaLado(q))} mm" disabled></div>`
+        : campoNum('gFolga', 'Folga por lado (mm)', q.gFolga)}
+      <div class="campo"><label>Corrediça</label><input value="${corredica(m)} mm${q.gCorr === 'oculta' ? ` (caixa ${caixaComp(m)})` : ''}" disabled></div>
       <div class="campo"><label>Espessura da caixa</label>${opcoes('gEsp', esp, q.gEsp)}</div>
       <div class="campo"><label>Contra fundo</label>${opcoes('gTraseira', { inteira: 'Altura toda', sobre: 'Apoiado no fundo' }, q.gTraseira)}</div>
       <div class="campo"><label>Fundo</label>${opcoes('gFundo', { rasgo: 'Em rasgo', rebaixo: 'Em rebaixo', pregado: 'Pregado embaixo' }, q.gFundo)}</div>
@@ -338,9 +350,14 @@ function editorGavetas(m) {
       ${q.gFundo === 'rasgo' ? `<div class="campo"><label>Rasgo: da borda de baixo</label>${opcoes('gFundoDist', { 10: '10 mm', 15: '15 mm' }, q.gFundoDist)}</div>` : ''}
       ${campoNum('gFolgaAlt', 'Caixa mais baixa que a frente (mm)', q.gFolgaAlt)}
     </div>
-    <div class="campo"><label>Altura das frentes, de cima para baixo (mm)</label>
-      <input data-campo="gAlturas" value="${q.gAlturas}" placeholder="em branco = todas iguais (ex.: 150, , )"></div>
-    <p class="dica" style="margin-top:-6px">Agora: ${hs.map(h => mm(h)).join(' · ')}. Deixe uma posição vazia para o sistema calcular.</p>`;
+    ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Corrediça oculta: largura interna da gaveta = vão − ${q.gEsp <= 16 ? OCULTA.menos16 : OCULTA.menos19}, caixa ${OCULTA.encurta} mm mais curta que a corrediça e fundo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo.</p>` : ''}
+    <h3 class="amb-tit" style="margin-top:8px">Altura de cada frente</h3>
+    <p class="dica" style="margin-top:0">Digite só as que forem diferentes. As que ficarem em branco dividem por igual o que sobra (o número cinza é o que vai sair).</p>
+    <div class="amb-campos">${hs.map((h, k) => {
+      const v = Array.isArray(q.gAlturas) && q.gAlturas[k] > 0 ? q.gAlturas[k] : '';
+      const nome = hs.length === 1 ? 'Frente' : k === 0 ? '1ª (em cima)' : k === hs.length - 1 ? `${k + 1}ª (embaixo)` : `${k + 1}ª`;
+      return `<div class="campo"><label>${nome}</label><input data-gal="${k}" inputmode="decimal" value="${v}" placeholder="${mm(h)}"></div>`;
+    }).join('')}</div>`;
 }
 
 function desenharEditor() {
@@ -370,11 +387,17 @@ function desenharEditor() {
     </div>`;
   $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.campo, txt = String(el.value).trim().replace(',', '.');
-    m[k] = ['montagem', 'tampo', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo', 'gAlturas'].includes(k) ? el.value : Number(txt);
+    m[k] = ['montagem', 'tampo', 'fundo', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'].includes(k) ? el.value : Number(txt);
+    // corrediça oculta: já ajusta o fundo para o que ela exige (rasgo a 15)
+    if (k === 'gCorr' && m.gCorr === 'oculta') { m.gFundo = 'rasgo'; if (!(m.gFundoDist >= OCULTA.fundoMin)) m.gFundoDist = 15; }
     // campos que mudam o próprio editor: redesenha (os de digitar só quando saem do campo, para não perder o foco)
     tudo(['gavetas', 'gFundo'].includes(k) || el.tagName === 'SELECT');
   }));
-  $('ambEditor').querySelector('[data-campo=gAlturas]')?.addEventListener('change', () => tudo());
+  $('ambEditor').querySelectorAll('[data-gal]').forEach(el => el.addEventListener('change', () => {
+    const arr = Array.isArray(m.gAlturas) ? m.gAlturas.slice() : [], n = Number(String(el.value).trim().replace(',', '.'));
+    arr[Number(el.dataset.gal)] = n > 0 ? n : null;
+    m.gAlturas = arr; tudo();
+  }));
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);
