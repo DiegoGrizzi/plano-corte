@@ -11,6 +11,7 @@ test('balcão 800: caixa, rodapé em quadro com reforço, 2 portas e 1 prateleir
   assert.deepStrictEqual(avisos, []);
   assert.deepStrictEqual(medidasDe(pecas, 'Lateral'), ['720x550', '720x550']);
   assert.strictEqual(pecas.filter(p => p.nome.startsWith('Rodapé')).length, 5);   // frente, traseira, 2 lados, 1 reforço
+  assert.strictEqual(M.montar(M.novoModulo('balcaoGav')).pecas.filter(p => p.nome === 'Rodapé · reforço').length, 0);   // 500: vão interno < 600, sem reforço
   assert.deepStrictEqual(medidasDe(pecas, 'Porta'), ['618x398', '618x398']);
   assert.deepStrictEqual(medidasDe(pecas, 'Prateleira'), ['768x514']);
 });
@@ -76,4 +77,20 @@ test('migra módulo salvo na versão 1', () => {
   const v = M.migrarV1({ tipo: 'gaveteiro', L: 500, A: 720, P: 550, chao: 0, esp: 15, rodape: 100, tampo: 'travessas', montagem: 'base', fundo: 'encaixado', prateleiras: 0, portas: 0, gavetas: 3 });
   assert.strictEqual(v.vao.frente, 'gavetas'); assert.strictEqual(v.over.montagem, 'base');
   assert.deepStrictEqual(M.problemas(v), []);
+});
+
+test('erro no vão: avisa, marca o vão e ainda desenha as frentes', () => {
+  const m = M.novoModulo('balcaoGav');
+  m.vao.gav = 8;
+  const r = M.montar(m);
+  assert.ok(r.avisos.some(a => /frente baixa demais/.test(a)));
+  assert.deepStrictEqual(r.erros, [m.vao.id]);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Frente de gaveta').length, 8);
+  assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta · lateral').length, 0);
+});
+
+test('medidas internas: espaços entre prateleiras soltas', () => {
+  const m = M.novoModulo('balcao');   // vão 770 x 590, 1 prateleira
+  const reg = M.montar(m).regioes[0];
+  assert.deepStrictEqual(reg.alturas.map(([a, b]) => b - a), [287.5, 287.5]);
 });

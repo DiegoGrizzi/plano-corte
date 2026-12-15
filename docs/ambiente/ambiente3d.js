@@ -3,7 +3,7 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151348';
+import * as M from './modelo.js?v=202612151457';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -14,7 +14,7 @@ let espLista = [15, 18, 25];
 let padrao = lerJson(CHAVE_PADRAO, {});
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
-let mostrarPortas = true, mostrarMedidas = true;
+let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false;
 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
 function carregar() {
@@ -32,7 +32,9 @@ const problemas = (m) => M.problemas(m, padrao);
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
 const CORES = { caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
-const AZUL = 0x1f6feb;
+const AZUL = 0x1f6feb, VERMELHO = 0xd1242f;
+// dá para desenhar mesmo com aviso (o 3D não some; o problema fica em vermelho)
+const desenhavel = (m) => [m.L, m.A, m.P, m.esp].every(v => Number.isFinite(v) && v > 0) && m.L > 2 * m.esp && m.A > (m.rodape || 0) + 2 * m.esp;
 
 function iniciar3d() {
   const box = $('amb3d');
@@ -71,7 +73,7 @@ function ajustarTamanho() {
 }
 
 function caixa3d(x0, x1, y0, y1, z0, z1, mat) {
-  const sx = x1 - x0, sy = y1 - y0, sz = z1 - z0, geo = new THREE.BoxGeometry(sx, sy, sz);
+  const sx = Math.max(x1 - x0, 0.1), sy = Math.max(y1 - y0, 0.1), sz = Math.max(z1 - z0, 0.1), geo = new THREE.BoxGeometry(sx, sy, sz);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x0 + sx / 2, y0 + sy / 2, z0 + sz / 2);
   return mesh;
@@ -79,18 +81,22 @@ function caixa3d(x0, x1, y0, y1, z0, z1, mat) {
 
 function desenhar3d() {
   grupo.children.slice().forEach(o => { grupo.remove(o); if (!o.isSprite) o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+  const maior = Math.max(ambiente.reduce((s, m) => s + (m.L || 0), 0), ...ambiente.map(m => (m.chao || 0) + (m.A || 0)));
+  tamTexto = Math.min(220, Math.max(40, maior * 0.045));
   let x = 0;
   const xs = [];
   ambiente.forEach((m, i) => {
     xs.push(x);
-    if (!problemas(m).length) {
-      const { pecas, regioes } = M.montar(m, padrao);
+    if (desenhavel(m)) {
+      const { pecas, regioes, erros } = M.montar(m, padrao);
+      const comErro = problemas(m).length > 0;
+      const corBorda = comErro ? VERMELHO : i === sel ? AZUL : 0x6b5d45;
       for (const p of pecas) {
         if (p.cls === 'porta' && !mostrarPortas) continue;
         const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
         const mesh = caixa3d(x + p.x0, x + p.x1, m.chao + p.y0, m.chao + p.y1, p.z0, p.z1, mat);
         mesh.userData = { mod: i, vao: p.vao };
-        const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: i === sel ? AZUL : 0x6b5d45 }));
+        const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
         linhas.position.copy(mesh.position);
         grupo.add(mesh, linhas);
       }
@@ -101,15 +107,20 @@ function desenhar3d() {
         alvo.userData = { mod: i, vao: r.id };
         grupo.add(alvo);
       }
+      // vãos com problema: caixa vermelha transparente + aviso em cima do módulo
+      for (const id of erros) {
+        const r = regioes.find(g => g.id === id);
+        if (r) realcar(x, m, r, VERMELHO, 0.22);
+      }
+      if (comErro) {
+        const sp = rotulo('⚠ ver aviso', '#d1242f');
+        sp.position.set(x + m.L / 2, m.chao + m.A + (mostrarMedidas ? 200 : 80), m.P);
+        grupo.add(sp);
+      }
       // vão selecionado: caixa azul transparente
       const rs = i === sel && regioes.find(r => r.id === selVao);
-      if (rs && rs.id !== m.vao.id) {
-        const realce = caixa3d(x + rs.x0 + 2, x + rs.x1 - 2, m.chao + rs.y0 + 2, m.chao + rs.y1 - 2, rs.z0 + 2, rs.z1 + (mostrarPortas ? m.esp + 4 : 2),
-          new THREE.MeshBasicMaterial({ color: AZUL, transparent: true, opacity: 0.16, depthWrite: false }));
-        const borda = new THREE.LineSegments(new THREE.EdgesGeometry(realce.geometry), new THREE.LineBasicMaterial({ color: AZUL }));
-        borda.position.copy(realce.position);
-        grupo.add(realce, borda);
-      }
+      if (rs && rs.id !== m.vao.id && !erros.includes(rs.id)) realcar(x, m, rs, AZUL, 0.16);
+      if (mostrarInternas) internas(x, m, regioes);
     }
     x += m.L || 0;
   });
@@ -120,35 +131,56 @@ function desenhar3d() {
   grupo.add(chao);
 }
 
+function realcar(x, m, r, cor, opac) {
+  const realce = caixa3d(x + r.x0 + 2, x + r.x1 - 2, m.chao + r.y0 + 2, m.chao + r.y1 - 2, r.z0 + 2, r.z1 + (mostrarPortas ? m.esp + 4 : 2),
+    new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: opac, depthWrite: false }));
+  const borda = new THREE.LineSegments(new THREE.EdgesGeometry(realce.geometry), new THREE.LineBasicMaterial({ color: cor }));
+  borda.position.copy(realce.position);
+  grupo.add(realce, borda);
+}
+
+// medidas internas: largura e altura livres de cada vão final (e o espaço entre as prateleiras soltas)
+const COR_INT = '#9a3412';
+function internas(x, m, regioes) {
+  const t = tamTexto;
+  tamTexto = Math.max(30, t * 0.7);
+  for (const r of regioes) {
+    if (!r.folha) continue;
+    const z = r.z1 + 2, w = r.x1 - r.x0, h = r.y1 - r.y0;
+    const y = m.chao + r.y0 + Math.min(h * 0.25, 120);
+    cota([x + r.x0, y, z], [x + r.x1, y, z], [0, 15, 0], COR_INT);
+    const xv = x + r.x0 + Math.min(w * 0.25, 120);
+    for (const [a, b] of r.alturas) cota([xv, m.chao + a, z], [xv, m.chao + b, z], [15, 0, 0], COR_INT);
+  }
+  tamTexto = t;
+}
+
 // ---------- Medidas (cotas) no 3D ----------
-const COR_COTA = 0x1f3b5c;
 let tamTexto = 64;
-function rotulo(texto) {
+function rotulo(texto, cor = '#1f3b5c') {
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), fs = 44, fonte = `600 ${fs}px system-ui, sans-serif`;
   ctx.font = fonte;
   cv.width = Math.ceil(ctx.measureText(texto).width) + 24; cv.height = fs + 18;
   ctx.font = fonte; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = '#1f3b5c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, cv.width / 2, cv.height / 2 + 2);
+  ctx.fillStyle = cor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, cv.width / 2, cv.height / 2 + 2);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   sp.scale.set(tamTexto * cv.width / cv.height, tamTexto, 1); sp.renderOrder = 11;
   return sp;
 }
-function cota(a, b, t) {
+function cota(a, b, t, cor = '#1f3b5c') {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), T = new THREE.Vector3(...t);
   const pts = [A, B, A.clone().add(T), A.clone().sub(T), B.clone().add(T), B.clone().sub(T)];
-  const linha = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: COR_COTA, depthTest: false }));
+  const linha = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: cor, depthTest: false }));
   linha.renderOrder = 10;
-  const sp = rotulo(mm(A.distanceTo(B)));
+  const sp = rotulo(mm(A.distanceTo(B)), cor);
   sp.position.copy(A).add(B).multiplyScalar(0.5);
   grupo.add(linha, sp);
 }
 function cotas(xs, total) {
   let topo = 0;
-  const maior = Math.max(total, ...ambiente.map(m => (m.chao || 0) + (m.A || 0)));
-  tamTexto = Math.min(220, Math.max(40, maior * 0.045));
   ambiente.forEach((m, i) => {
-    if (problemas(m).length) return;
+    if (!desenhavel(m)) return;
     const x = xs[i], z = m.P + m.esp + 30, yT = m.chao + m.A;
     topo = Math.max(topo, yT);
     cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);
@@ -404,6 +436,7 @@ async function preparar() {
   });
   $('ambPortas').onchange = (ev) => { mostrarPortas = ev.target.checked; desenhar3d(); };
   $('ambMedidas').onchange = (ev) => { mostrarMedidas = ev.target.checked; desenhar3d(); };
+  $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
   $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; selVao = null; tudo(); } };
   desenharPadrao();

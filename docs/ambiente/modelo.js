@@ -95,7 +95,7 @@ export function migrarV1(m) {
 export function montar(m, padrao = {}) {
   const q = cfg(m, padrao);
   const { L, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
-  const pecas = [], regioes = [], avisos = [];
+  const pecas = [], regioes = [], avisos = [], erros = [];
   const raiz = m.vao || novoVao();
   const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, vao, esp = e) => pecas.push({ nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao });
   const zb = q.fundo === 'sobreposto' ? fe : 0;   // fundo pregado atrás: a caixa começa depois dele
@@ -118,7 +118,8 @@ export function montar(m, padrao = {}) {
     add('Rodapé · traseira', 'rodape', q0, q1, 0, R, zb, zb + e, '', raiz.id);
     add('Rodapé · lateral', 'rodape', q0, q0 + e, 0, R, zb + e, z1 - e, '', raiz.id);
     add('Rodapé · lateral', 'rodape', q1 - e, q1, 0, R, zb + e, z1 - e, '', raiz.id);
-    const ix0 = q0 + e, ix1 = q1 - e, nr = Math.max(1, Math.ceil((ix1 - ix0) / q.vaoReforco) - 1);
+    // reforço só quando o vão interno passa da medida do padrão (600: até 600 nenhum, até 1200 um, ...)
+    const ix0 = q0 + e, ix1 = q1 - e, nr = Math.max(0, Math.ceil((ix1 - ix0) / q.vaoReforco) - 1);
     const vr = (ix1 - ix0 - nr * e) / (nr + 1);
     for (let k = 0; k < nr; k++) { const x0 = ix0 + vr * (k + 1) + e * k; add('Rodapé · reforço', 'rodape', x0, x0 + e, 0, R, zb + e, z1 - e, '', raiz.id); }
   }
@@ -130,9 +131,10 @@ export function montar(m, padrao = {}) {
     zf = q.fundoDist + fe;
   } else if (q.fundo === 'sobreposto') add('Fundo', 'fundo', 0, L, R, A, 0, fe, '', raiz.id, fe);
 
-  const ctx = { m, q, e, P, zf, add, regioes, avisos };
+  const avisar = (texto, id) => { avisos.push(texto); if (id && !erros.includes(id)) erros.push(id); };
+  const ctx = { m, q, e, P, zf, add, regioes, avisar };
   vao(raiz, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, { x0: 0, x1: L, y0: R, y1: A }, ctx, []);
-  return { pecas, regioes, avisos };
+  return { pecas, regioes, avisos, erros };
 }
 
 const nomeVao = (cam) => cam.length ? `vão ${cam.join('.')}` : 'vão';
@@ -140,15 +142,16 @@ const nomeVao = (cam) => cam.length ? `vão ${cam.join('.')}` : 'vão';
 // rect = espaço interno do vão; capa = área que a frente cobre (vai até o meio das prateleiras fixas/divisórias
 // vizinhas e até a borda de fora do móvel)
 function vao(v, rect, capa, ctx, cam) {
-  const { e, P, zf, add, regioes, avisos, q } = ctx;
-  regioes.push({ id: v.id, ...rect, z0: zf, z1: P, folha: !v.div, cam });
+  const { e, P, zf, add, regioes, avisar, q } = ctx;
+  const reg = { id: v.id, ...rect, z0: zf, z1: P, folha: !v.div, cam, alturas: [[rect.y0, rect.y1]] };
+  regioes.push(reg);
   const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
-  if (w < LIMITES.vaoMin || h < LIMITES.vaoMin) { avisos.push(`O ${nomeVao(cam)} ficou pequeno demais (${Math.round(w)} × ${Math.round(h)}).`); return; }
+  if (w < LIMITES.vaoMin || h < LIMITES.vaoMin) { avisar(`O ${nomeVao(cam)} ficou pequeno demais (${Math.round(w)} × ${Math.round(h)}).`, v.id); return; }
 
   if (v.div === 'h' || v.div === 'v') {
     const n = v.filhos.length, alt = v.div === 'h';
     const { lens, livre, soma } = dividir(alt ? h : w, n, v.tam, e);
-    if (Math.abs(soma - livre) > 0.5) avisos.push(`As medidas do ${nomeVao(cam)} somam ${fmt(soma)}; precisam somar ${fmt(livre)} (deixe algum em branco para o sistema calcular).`);
+    if (Math.abs(soma - livre) > 0.5) avisar(`As medidas do ${nomeVao(cam)} somam ${fmt(soma)}; precisam somar ${fmt(livre)} (deixe algum em branco para o sistema calcular).`, v.id);
     if (lens.some(l => l <= 0)) return;
     // na altura: de cima para baixo; na largura: da esquerda para a direita
     let pos = alt ? rect.y1 : rect.x0, capaIni = alt ? capa.y1 : capa.x0;
@@ -180,6 +183,8 @@ function vao(v, rect, capa, ctx, cam) {
   if (v.frente === 'gavetas') { gavetas(v, rect, capa, ctx, cam); return; }
   const n = Math.max(0, Math.floor(v.prat || 0));
   const passo = (h - n * e) / (n + 1);
+  reg.alturas = [];   // espaços livres entre as prateleiras (para as medidas internas)
+  for (let k = 0; k <= n; k++) reg.alturas.push([rect.y0 + k * (passo + e), rect.y0 + k * (passo + e) + passo]);
   for (let k = 0; k < n; k++) {
     const y0 = rect.y0 + passo * (k + 1) + e * k;
     add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zf, P - q.recuoPrat, '1 comprimento', v.id);
@@ -206,22 +211,21 @@ export function alturasFrentes(v, capaH, f) {
 export function corredica(P, zf) { return Math.min(G.corrMax, Math.floor((P - zf - G.folgaFundoCaixa) / 50) * 50); }
 
 function gavetas(v, rect, capa, ctx, cam) {
-  const { q, P, zf, add, avisos, m } = ctx, f = q.folgaPorta, g = q.gEsp, fe = q.gFundoEsp;
+  const { q, P, zf, add, avisar, m } = ctx, f = q.folgaPorta, g = q.gEsp, fe = q.gFundoEsp;
   const n = Math.max(1, Math.floor(v.gav || 1));
   const { hs, total, soma } = alturasFrentes(v, capa.y1 - capa.y0, f);
   const nome = nomeVao(cam);
   const corr = corredica(P, zf);
   const fl = folgaLado(q), largCx = rect.x1 - rect.x0 - 2 * fl;
-  // avisos
-  if (Math.abs(soma - total) > 0.5) { avisos.push(`Gavetas do ${nome}: as frentes somam ${fmt(soma)}; precisam somar ${fmt(total)} (deixe alguma em branco).`); return; }
-  if (corr < G.corrMin) { avisos.push(`Gavetas do ${nome}: profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`); return; }
-  if (hs.some(h => h - q.gFolgaAlt < G.minCaixa)) { avisos.push(`Gavetas do ${nome}: frente baixa demais para a caixa (gavetas demais ou vão pequeno).`); return; }
-  if (largCx < 2 * g + 50) { avisos.push(`Gavetas do ${nome}: vão estreito demais.`); return; }
-  if (q.gCorr === 'oculta') {
-    if (g > 19) { avisos.push('Corrediça oculta aceita lateral de gaveta de até 19 mm (padrão da fábrica).'); return; }
-    if (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin) { avisos.push(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`); return; }
-  }
-  if (q.gFundo !== 'pregado' && fe > 18) { avisos.push('Fundo de gaveta grosso em rasgo/rebaixo: use fundo pregado (padrão da fábrica).'); return; }
+  const erro = (t) => { avisar(t, v.id); return true; };
+  if (Math.abs(soma - total) > 0.5) { erro(`Gavetas do ${nome}: as frentes somam ${fmt(soma)}; precisam somar ${fmt(total)} (deixe alguma em branco).`); return; }
+  let semCaixa = false;
+  if (corr < G.corrMin) semCaixa = erro(`Gavetas do ${nome}: profundidade pequena demais para corrediça (mínimo ${G.corrMin}).`);
+  else if (hs.some(h => h - q.gFolgaAlt < G.minCaixa)) semCaixa = erro(`Gavetas do ${nome}: frente baixa demais para a caixa (gavetas demais ou vão pequeno).`);
+  else if (largCx < 2 * g + 50) semCaixa = erro(`Gavetas do ${nome}: vão estreito demais.`);
+  else if (q.gCorr === 'oculta' && g > 19) semCaixa = erro('Corrediça oculta aceita lateral de gaveta de até 19 mm (padrão da fábrica).');
+  else if (q.gCorr === 'oculta' && (q.gFundo !== 'rasgo' || q.gFundoDist < OCULTA.fundoMin)) semCaixa = erro(`Corrediça oculta: o fundo da gaveta vai em rasgo a pelo menos ${OCULTA.fundoMin} mm da borda de baixo (padrão da fábrica).`);
+  else if (q.gFundo !== 'pregado' && fe > 18) semCaixa = erro('Fundo de gaveta grosso em rasgo/rebaixo: use fundo pregado (padrão da fábrica).');
 
   const profCx = corr - (q.gCorr === 'oculta' ? OCULTA.encurta : 0);
   const x0 = rect.x0 + fl, x1 = x0 + largCx, z1 = P - 1, z0 = z1 - profCx;
@@ -231,6 +235,7 @@ function gavetas(v, rect, capa, ctx, cam) {
     const fy1 = topo, fy0 = topo - hs[k];
     topo = fy0 - f;
     add('Frente de gaveta', 'porta', capa.x0 + f / 2, capa.x1 - f / 2, fy0, fy1, P, P + m.esp, '4 lados', v.id);
+    if (semCaixa) continue;
     const v0 = Math.max(fy0, rect.y0) + G.folgaBaixo, v1 = Math.min(fy1, rect.y1) - G.folgaBaixo;
     const cy0 = v0, cy1 = Math.min(v1, cy0 + hs[k] - q.gFolgaAlt);
     let py0 = cy0, fy = null, fz0 = z0 + g - r;
