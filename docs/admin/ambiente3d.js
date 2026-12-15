@@ -1,0 +1,276 @@
+// Aba "Ambiente 3D" do ADM (experimental, 15/12/2026): monta móveis por módulos com medidas (como a modulação do
+// Cortecloud) e mostra em 3D, com a lista de peças. Tudo desta aba fica neste arquivo, na <section id="aba-ambiente">,
+// no botão do menu e em docs/vendor/three. Para tirar a aba, apague esses quatro e a linha 'ambiente' do abrirAba.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+
+const $ = (id) => document.getElementById(id);
+const CHAVE = 'ambiente3d.v1';
+const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+// Pontos de partida de cada tipo (o operador muda tudo depois)
+const TIPOS = {
+  balcao: { nome: 'Balcão', L: 800, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', portas: 2, prateleiras: 1 },
+  aereo: { nome: 'Aéreo', L: 800, A: 700, P: 350, chao: 1500, rodape: 0, tampo: 'inteiro', portas: 2, prateleiras: 1 },
+  torre: { nome: 'Torre', L: 600, A: 2100, P: 550, chao: 0, rodape: 100, tampo: 'inteiro', portas: 2, prateleiras: 4 },
+  nicho: { nome: 'Nicho', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', portas: 0, prateleiras: 0 },
+};
+// Construção padrão (por enquanto fixa aqui; depois pode ir para o ADM → Usinagem)
+const C = { espFundo: 6, fundoDist: 10, fundoProf: 8, folgaPorta: 2, travessa: 100, recuoRodape: 50, recuoPrat: 20, folgaPrat: 1 };
+
+let espLista = [15, 18, 25];
+let ambiente = carregar();
+let sel = 0;
+let mostrarPortas = true;
+
+function carregar() {
+  try { const a = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(a)) return a; } catch { /* nada salvo */ }
+  return [novoModulo('balcao'), novoModulo('balcao'), novoModulo('aereo'), novoModulo('aereo')];
+}
+const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(ambiente));
+
+function novoModulo(tipo) {
+  const t = TIPOS[tipo];
+  return { tipo, L: t.L, A: t.A, P: t.P, chao: t.chao, esp: espLista.includes(15) ? 15 : espLista[0], montagem: 'laterais',
+    fundo: 'encaixado', tampo: t.tampo, rodape: t.rodape, prateleiras: t.prateleiras, portas: t.portas };
+}
+
+// ---------- Peças de um módulo ----------
+// Coordenadas do módulo em mm: x = largura (0 = esquerda), y = altura (0 = chão do módulo), z = profundidade (0 = parede).
+// Cada peça é uma caixa [x0,x1]×[y0,y1]×[z0,z1]; a espessura é o lado igual a `esp`.
+function pecasModulo(m) {
+  const { L, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = C.espFundo;
+  const ps = [];
+  const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, esp = e) => ps.push({ nome, cls, x0, x1, y0, y1, z0, z1, fita, esp });
+  const zb = m.fundo === 'sobreposto' ? fe : 0;   // fundo pregado atrás: a caixa começa depois dele
+  const lat = m.montagem === 'laterais';           // laterais por fora (base e tampo entre elas) ou base e tampo por fora
+
+  // laterais
+  const yl0 = lat ? 0 : R + e, yl1 = lat ? A : A - e;
+  add('Lateral', 'caixa', 0, e, yl0, yl1, zb, P, '1 comprimento');
+  add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, P, '1 comprimento');
+  const xa = lat ? e : 0, xb = lat ? L - e : L;     // base e tampo
+  add('Base', 'caixa', xa, xb, R, R + e, zb, P, '1 comprimento');
+  if (m.tampo === 'travessas') {
+    add('Travessa', 'caixa', xa, xb, A - e, A, P - C.travessa, P, '1 comprimento');
+    add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + C.travessa, '');
+  } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento');
+  if (R > 0) {
+    const z1 = P - C.recuoRodape;
+    add('Rodapé', 'rodape', lat ? e : 0, lat ? L - e : L, 0, R, z1 - e, z1, '1 comprimento');
+  }
+  // fundo
+  const yi0 = R + e, yi1 = A - e, xi0 = e, xi1 = L - e;
+  let zf = zb;
+  if (m.fundo === 'encaixado') {
+    const r = C.fundoProf - 1;   // entra no rasgo, com 1 mm de folga
+    add('Fundo', 'fundo', xi0 - r, xi1 + r, yi0 - r, yi1 + r, C.fundoDist, C.fundoDist + fe, '', fe);
+    zf = C.fundoDist + fe;
+  } else if (m.fundo === 'sobreposto') add('Fundo', 'fundo', 0, L, R, A, 0, fe, '', fe);
+  // prateleiras soltas, divididas por igual no vão
+  const n = Math.max(0, Math.floor(m.prateleiras || 0));
+  const vao = (yi1 - yi0 - n * e) / (n + 1);
+  for (let k = 0; k < n; k++) {
+    const y0 = yi0 + vao * (k + 1) + e * k;
+    add('Prateleira', 'caixa', xi0 + C.folgaPrat, xi1 - C.folgaPrat, y0, y0 + e, zf, P - C.recuoPrat, '1 comprimento');
+  }
+  // portas sobrepostas (cobrem a caixa inteira, menos a folga)
+  const np = Number(m.portas) || 0, f = C.folgaPorta;
+  if (np > 0) {
+    const w = (L - f * np) / np;
+    for (let k = 0; k < np; k++) {
+      const x0 = f / 2 + k * (w + f);
+      add('Porta', 'porta', x0, x0 + w, R + f / 2, A - f / 2, P, P + e, '4 lados');
+    }
+  }
+  return ps;
+}
+
+// medidas de corte: os 2 lados que não são a espessura (comprimento = o maior)
+function medidas(p) {
+  const d = [p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0].map(v => Math.round(v * 10) / 10);
+  const i = d.findIndex(v => Math.abs(v - p.esp) < 0.01);
+  const [c, l] = d.filter((_, j) => j !== i).sort((a, b) => b - a);
+  return { c, l };
+}
+
+function problemas(m) {
+  const e = [], ok = (v) => Number.isFinite(v) && v > 0;
+  if (!ok(m.L) || !ok(m.A) || !ok(m.P)) e.push('Preencha largura, altura e profundidade.');
+  else {
+    if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
+    if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
+    if (m.P < C.travessa + 50) e.push('Profundidade pequena demais.');
+    if (m.tampo === 'travessas' && m.P < 2 * C.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
+  }
+  return e;
+}
+
+// ---------- 3D ----------
+let renderer, cena, camera, controles, grupo, iniciado = false;
+const CORES = { caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a };
+
+function iniciar3d() {
+  const box = $('amb3d');
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  box.appendChild(renderer.domElement);
+  cena = new THREE.Scene();
+  cena.background = new THREE.Color(0xf4f2ee);
+  camera = new THREE.PerspectiveCamera(40, 1, 10, 50000);
+  controles = new OrbitControls(camera, renderer.domElement);
+  controles.enableDamping = true;
+  cena.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a0, 1.6));
+  const sol = new THREE.DirectionalLight(0xffffff, 1.4); sol.position.set(1500, 3000, 4000); cena.add(sol);
+  grupo = new THREE.Group(); cena.add(grupo);
+  new ResizeObserver(ajustarTamanho).observe(box);
+  ajustarTamanho();
+  // clique (sem arrastar) num móvel seleciona o módulo
+  let ini = null;
+  renderer.domElement.addEventListener('pointerdown', (ev) => { ini = [ev.clientX, ev.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    if (!ini || Math.hypot(ev.clientX - ini[0], ev.clientY - ini[1]) > 4) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    const hit = ray.intersectObjects(grupo.children.filter(o => o.isMesh))[0];
+    if (hit) { sel = hit.object.userData.mod; tudo(); }
+  });
+  (function loop() { requestAnimationFrame(loop); controles.update(); renderer.render(cena, camera); })();
+  iniciado = true;
+}
+
+function ajustarTamanho() {
+  const box = $('amb3d'), w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+function desenhar3d() {
+  grupo.children.slice().forEach(o => { grupo.remove(o); o.geometry?.dispose(); });
+  let x = 0;
+  ambiente.forEach((m, i) => {
+    if (!problemas(m).length) for (const p of pecasModulo(m)) {
+      if (p.cls === 'porta' && !mostrarPortas) continue;
+      const sx = p.x1 - p.x0, sy = p.y1 - p.y0, sz = p.z1 - p.z0;
+      const geo = new THREE.BoxGeometry(sx, sy, sz);
+      const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x + p.x0 + sx / 2, m.chao + p.y0 + sy / 2, p.z0 + sz / 2);
+      mesh.userData.mod = i;
+      const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: i === sel ? 0x1f6feb : 0x6b5d45 }));
+      linhas.position.copy(mesh.position);
+      grupo.add(mesh, linhas);
+    }
+    x += m.L || 0;
+  });
+  // chão
+  const larg = Math.max(x, 1000);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + 2000, 3000), new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
+  chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, -1, 1500 - 300);
+  grupo.add(chao);
+}
+
+function enquadrar() {
+  const larg = Math.max(ambiente.reduce((s, m) => s + (m.L || 0), 0), 800);
+  const alt = Math.max(...ambiente.map(m => (m.chao || 0) + (m.A || 0)), 800);
+  controles.target.set(larg / 2, alt / 2, 300);
+  // distância para caber a largura e a altura do ambiente na tela, com uma sobra
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
+  const dist = Math.max(larg / 2 / th, alt / 2 / tv) * 1.25 + 600;
+  camera.position.set(larg / 2 + dist * 0.3, alt / 2 + dist * 0.18, dist);
+  controles.update();
+}
+
+// ---------- Tela ----------
+const opcoes = (nome, valores, atual) => `<select data-campo="${nome}">${Object.entries(valores).map(([v, t]) =>
+  `<option value="${v}" ${String(atual) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+const campoNum = (nome, rotulo, v) => `<div class="campo"><label>${rotulo}</label><input data-campo="${nome}" inputmode="decimal" value="${v ?? ''}"></div>`;
+
+function desenharLista() {
+  $('ambLista').innerHTML = ambiente.map((m, i) =>
+    `<button class="amb-mod ${i === sel ? 'ativo' : ''}" data-i="${i}">${i + 1} · ${TIPOS[m.tipo].nome} ${mm(m.L)}</button>`).join('')
+    || '<p class="dica">Nenhum módulo. Adicione um acima.</p>';
+  $('ambLista').querySelectorAll('button').forEach(b => b.onclick = () => { sel = Number(b.dataset.i); tudo(); });
+}
+
+function desenharEditor() {
+  const m = ambiente[sel];
+  if (!m) { $('ambEditor').innerHTML = ''; return; }
+  if (!espLista.includes(m.esp)) { m.esp = espLista.includes(15) ? 15 : espLista[0]; salvar(); }
+  const esp = Object.fromEntries(espLista.map(n => [String(n), `${mm(n)} mm`]));
+  $('ambEditor').innerHTML = `
+    <h3 class="amb-tit">Módulo ${sel + 1} · ${TIPOS[m.tipo].nome}</h3>
+    <div class="amb-campos">
+      ${campoNum('L', 'Largura (mm)', m.L)}${campoNum('A', 'Altura (mm)', m.A)}
+      ${campoNum('P', 'Profundidade (mm)', m.P)}${campoNum('chao', 'Altura do chão (mm)', m.chao)}
+      <div class="campo"><label>Espessura</label>${opcoes('esp', esp, m.esp)}</div>
+      ${campoNum('rodape', 'Rodapé (mm, 0 = sem)', m.rodape)}
+      <div class="campo"><label>Montagem</label>${opcoes('montagem', { laterais: 'Laterais por fora', base: 'Base e tampo por fora' }, m.montagem)}</div>
+      <div class="campo"><label>Tampo</label>${opcoes('tampo', { inteiro: 'Inteiro', travessas: `2 travessas de ${C.travessa}` }, m.tampo)}</div>
+      <div class="campo"><label>Fundo</label>${opcoes('fundo', { encaixado: 'Encaixado no rasgo', sobreposto: 'Pregado atrás', sem: 'Sem fundo' }, m.fundo)}</div>
+      ${campoNum('prateleiras', 'Prateleiras', m.prateleiras)}
+      <div class="campo"><label>Portas</label>${opcoes('portas', { 0: 'Sem porta', 1: '1 porta', 2: '2 portas' }, m.portas)}</div>
+    </div>
+    <p class="erro" id="ambErro"></p>
+    <div class="acoes" style="justify-content:flex-start">
+      <button id="ambEsq" title="Mover para a esquerda">←</button><button id="ambDir" title="Mover para a direita">→</button>
+      <button id="ambDup">Duplicar</button><button id="ambDel" class="perigo">Remover</button>
+    </div>`;
+  $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    const k = el.dataset.campo, txt = String(el.value).trim().replace(',', '.');
+    m[k] = ['montagem', 'tampo', 'fundo'].includes(k) ? el.value : Number(txt);
+    tudo(false);
+  }));
+  const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
+  $('ambEsq').onclick = () => mover(-1);
+  $('ambDir').onclick = () => mover(1);
+  $('ambDup').onclick = () => { ambiente.splice(sel + 1, 0, { ...m }); sel++; tudo(); };
+  $('ambDel').onclick = () => { ambiente.splice(sel, 1); sel = Math.max(0, sel - 1); tudo(); };
+}
+
+function desenharPecas() {
+  const linhas = [], area = {};
+  ambiente.forEach((m, i) => {
+    if (problemas(m).length) { linhas.push(`<tr><td>${i + 1} · ${TIPOS[m.tipo].nome}</td><td colspan="5" class="erro">${problemas(m).join(' ')}</td></tr>`); return; }
+    const grupos = new Map();
+    for (const p of pecasModulo(m)) {
+      const { c, l } = medidas(p), k = [p.nome, c, l, p.esp, p.fita].join('|');
+      const g = grupos.get(k) || { ...p, c, l, qtd: 0 };
+      g.qtd++; grupos.set(k, g);
+      area[p.esp] = (area[p.esp] || 0) + (c * l) / 1e6;
+    }
+    [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : `${i + 1} · ${TIPOS[m.tipo].nome}`}</td><td>${g.nome}</td><td class="num">${g.qtd}</td>
+      <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.fita || '—'}</td></tr>`));
+  });
+  $('ambPecas').innerHTML = `<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Fita de borda</th></tr></thead>
+    <tbody>${linhas.join('')}</tbody></table>
+    <p class="dica">Área de chapa: ${Object.entries(area).sort((a, b) => a[0] - b[0]).map(([e, a]) => `${mm(Number(e))} mm = ${a.toFixed(2).replace('.', ',')} m²`).join(' · ') || '—'}</p>`;
+}
+
+// reEditor = false quando a mudança veio do próprio editor (não redesenha os campos, para não perder o foco)
+function tudo(reEditor = true) {
+  salvar();
+  desenharLista();
+  if (reEditor) desenharEditor();
+  const m = ambiente[sel];
+  if ($('ambErro')) $('ambErro').textContent = m ? problemas(m).join(' ') : '';
+  desenharPecas();
+  if (iniciado) desenhar3d();
+}
+
+async function abrir() {
+  if (!iniciado) {
+    try { const l = await window.Banco?.espessurasUsinagem?.(); if (Array.isArray(l) && l.length) espLista = l.map(e => Number(e.espessura ?? e)).filter(n => n > 0).sort((a, b) => a - b); } catch { /* fica a lista padrão */ }
+    $('ambAdd').innerHTML = Object.entries(TIPOS).map(([k, t]) => `<button data-tipo="${k}">+ ${t.nome}</button>`).join('');
+    $('ambAdd').querySelectorAll('button').forEach(b => b.onclick = () => { ambiente.push(novoModulo(b.dataset.tipo)); sel = ambiente.length - 1; tudo(); enquadrar(); });
+    $('ambPortas').onchange = (ev) => { mostrarPortas = ev.target.checked; desenhar3d(); };
+    $('ambVista').onclick = enquadrar;
+    $('ambLimpar').onclick = () => { if (confirm('Apagar todos os módulos do ambiente?')) { ambiente = []; sel = 0; tudo(); } };
+    iniciar3d();
+    tudo();
+    enquadrar();
+  } else ajustarTamanho();
+}
+
+window.Ambiente3D = { abrir, pecasModulo, medidas };
