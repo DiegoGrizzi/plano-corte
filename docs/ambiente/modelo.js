@@ -35,7 +35,9 @@ export const PADRAO = {
   gMinCaixa: 45,             // caixa mais baixa que isso não segura a corrediça (telescópica comum tem 45 de altura)
   gMinCaixaOc: 68,
   lateral: 'simples',        // simples | duplada (duas chapas coladas)
-  abertura: 'puxador',       // puxador | pulsador (porta e gaveta sem puxador, abre empurrando)
+  abertura: 'puxador',       // pega das frentes: puxador | nenhum | pulsador | cava | perfil | travessa | passante
+  puxBorda: 'auto',          // borda da pega (cava, perfil, travessa, passante): auto (balcão em cima, aéreo embaixo) | cima | baixo | lado
+  passante: 25,              // porta passante: quanto a frente passa da caixa para servir de pega
   dobAmort: 'sim',           // dobradiça com amortecedor (com pulsador vai sem)
   // furação da dobradiça (usinagem): caneco Ø35 na porta e base de CALÇO ÚNICO (2 furos em linha) na lateral
   dobBorda: 4.5,             // caneco a 4,5 da borda da porta (centro a 4,5 + 17,5 = 22)
@@ -66,7 +68,9 @@ export const NOMES_PADRAO = {
   fita: { padrao: 'Só os lados que aparecem', premium: 'Todos os lados (premium)' },
   fixCaixa: { minifix: 'Minifix + cavilha', parafuso: 'Parafuso', parafusoCav: 'Parafuso + cavilha', cavilha: 'Só cavilha', vb: 'VB', sem: 'Sem furação' },
   lateral: { simples: 'Simples', duplada: 'Duplada (2 chapas)' },
-  abertura: { puxador: 'Com puxador', pulsador: 'Pulsador (sem puxador)' },
+  abertura: { puxador: 'Puxador', nenhum: 'Sem puxador', pulsador: 'Fecho toque (pulsador)', cava: 'Cava usinada',
+    perfil: 'Perfil de alumínio', travessa: 'Puxador travessa', passante: 'Porta passante' },
+  puxBorda: { auto: 'Automática', cima: 'Em cima', baixo: 'Embaixo', lado: 'No lado' },
   dobAmort: { sim: 'Com amortecedor', nao: 'Sem amortecedor' },
   fixPrat: { pino: 'Pino metálico', queijinho: 'Queijinho', vb: 'VB', cadeirinha: 'Suporte em L', parafuso: 'Parafuso' },
 };
@@ -392,8 +396,17 @@ function vao(v, rect, capa, ctx, cam) {
   }
   if (ni0) gavetasInternas(v, rect, ni0, { ...ctx, Pf: PfV }, cam);
   internos(v, rect, yb, { ...ctx, Pf: PfV }, reg);
-  const ef = ctx.ef, x0c = capa.x0 + f / 2, x1c = capa.x1 - f / 2, y0c = capa.y0 + f / 2, y1c = capa.y1 - f / 2;
+  const ef = ctx.ef, x0c = capa.x0 + f / 2, x1c = capa.x1 - f / 2;
+  let y0c = capa.y0 + f / 2, y1c = capa.y1 - f / 2;
   const c0 = ctx.capa0, dentro = (a, b) => Math.abs(a - b) > 0.01;   // borda que não é a de fora do móvel = meia divisória
+  const aber = v.abertura || q.abertura, borda = bordaPega(q, ctx.m);
+  // porta passante: a frente que encosta na borda de fora do móvel passa dela (aéreo embaixo, balcão em cima)
+  if (aber === 'passante' && ['porta', '2portas', 'basculante', 'correr'].includes(v.frente)) {
+    if (borda === 'baixo' && !dentro(capa.y0, c0.y0)) y0c -= q.passante;
+    else if (borda === 'cima' && !dentro(capa.y1, c0.y1)) y1c += q.passante;
+    else avisar(`Porta passante do ${nomeVao(cam)}: a frente não encosta na borda ${borda === 'cima' ? 'de cima' : borda === 'baixo' ? 'de baixo' : 'do lado'} do móvel.`, v.id);
+  }
+  const pega = (p) => marcarPega(p, aber, borda, q);
   const dob = (p, lado) => {
     // tipo da dobradiça: embutida = super curva; borda em cima de divisória/prateleira fixa = curva; senão reta
     const borda = { E: [capa.x0, c0.x0], D: [capa.x1, c0.x1], C: [capa.y1, c0.y1] }[lado];
@@ -412,12 +425,14 @@ function vao(v, rect, capa, ctx, cam) {
       const x0 = capa.x0 + f / 2 + k * (pw + f);
       const p = add('Porta', 'porta', x0, x0 + pw, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
       dob(p, np === 2 ? (k === 0 ? 'E' : 'D') : (v.ladoDob === 'D' ? 'D' : 'E'));
+      pega(p);
     }
   } else if (v.frente === 'basculante') {
     const p = add('Porta basculante', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
     dob(p, 'C');
+    pega(p);
     if (v.semPistao === 'sim') { p.obs = 'sem pistão (resolvido por fora)'; return; }
-    const ps = pistao(p.x1 - p.x0, p.y1 - p.y0, ef, q, CALCO[p.dob] ?? 0, Number(v.pistaoAng) || q.pistaoAng);
+    const ps = pistao(p.x1 - p.x0, p.y1 - p.y0, ef, { ...q, abertura: aber }, CALCO[p.dob] ?? 0, Number(v.pistaoAng) || q.pistaoAng);
     // de que lado(s) vai o pistão: 2 = os dois; 1 = o escolhido (esquerdo por padrão)
     ps.lados = ps.n === 2 ? ['E', 'D'] : ps.n === 1 ? [v.ladoPistao === 'D' ? 'D' : 'E'] : [];
     ps.rect = { x0: rect.x0, x1: rect.x1 };
@@ -429,7 +444,8 @@ function vao(v, rect, capa, ctx, cam) {
     for (let k = 0; k < nf; k++) {
       const x0 = x0c + k * (fw - q.transpasse), tras = k % 2 === 0;
       const z0 = emb ? (tras ? Pf - ef - q.correrGap : Pf) : (tras ? Pf : Pf + ef + q.correrGap);
-      add('Porta de correr', 'porta', x0, x0 + fw, y0c, y1c, z0, z0 + ef, '4 lados', v.id, ef).folhas = nf;
+      const p = add('Porta de correr', 'porta', x0, x0 + fw, y0c, y1c, z0, z0 + ef, '4 lados', v.id, ef);
+      p.folhas = nf; pega(p);
     }
   }
 }
@@ -461,6 +477,24 @@ function forcaTabela(alt, peso) {
   const lin = (r) => F[r][j] + (F[r][j + 1] - F[r][j]) * tj;
   return lin(i) + (lin(i + 1) - lin(i)) * ti;
 }
+// borda onde fica a pega: automática = balcão/gaveta em cima, aéreo (fora do chão) embaixo
+export function bordaPega(q, m, gaveta = false) {
+  if (q.puxBorda !== 'auto') return q.puxBorda;
+  return !gaveta && (m.chao || 0) > 0 ? 'baixo' : 'cima';
+}
+const NOME_BORDA = { cima: 'de cima', baixo: 'de baixo', lado: 'do lado de abrir' };
+// marca a pega na frente (para a lista, a usinagem e as ferragens)
+function marcarPega(p, aber, borda, q) {
+  p.aber = aber; p.borda = borda;
+  if (aber === 'passante' && p.nome === 'Frente de gaveta') { p.aber = 'nenhum'; return p; }   // gaveta não passa
+  const comp = Math.round(borda === 'lado' ? p.y1 - p.y0 : p.x1 - p.x0);
+  p.compPega = comp;
+  const t = { cava: `cava usinada na borda ${NOME_BORDA[borda]}`, perfil: `perfil puxador na borda ${NOME_BORDA[borda]} (${comp} mm)`,
+    travessa: `puxador travessa ${comp} mm na borda ${NOME_BORDA[borda]}`, passante: `porta passante: passa ${fmt(q.passante)} da caixa ${borda === 'cima' ? 'em cima' : 'embaixo'}` }[aber];
+  if (t) p.obs = p.obs ? `${p.obs}; ${t}` : t;
+  return p;
+}
+
 // pistão da basculante: força SÓ pela tabela do fabricante. Porta fora da tabela (mais alta ou mais pesada) é erro:
 // o usuário tira o pistão do vão e resolve por fora. Usa o MENOR número de pistões (1 sempre que der) e a menor
 // força que segura. Devolve também a furação.
@@ -557,7 +591,8 @@ function gavetas(v, rect, capa, ctx, cam) {
   const r = q.fundoProf - 1;
   for (let k = 0; k < n; k++) {
     const { fy0, fy1 } = caixas[k], cy0 = caixas[k].cy0, cy1 = Math.max(cy0 + 30, caixas[k].cy1);
-    add('Frente de gaveta', 'porta', capa.x0 + f / 2, capa.x1 - f / 2, fy0, fy1, P, P + ef, '4 lados', v.id, ef);
+    marcarPega(add('Frente de gaveta', 'porta', capa.x0 + f / 2, capa.x1 - f / 2, fy0, fy1, P, P + ef, '4 lados', v.id, ef),
+      v.abertura || q.abertura, bordaPega(q, ctx.m, true), q);
     let py0 = cy0, fy = null, fz0 = z0 + g - r;
     if (q.gFundo === 'pregado') { addC('Gaveta · fundo', 'fundo', x0, x1, cy0, cy0 + fe, z0, z1, '', v.id, fe); py0 = cy0 + fe; }
     else {
@@ -639,13 +674,16 @@ export function ferragens(m, padrao = {}) {
   const lat = so.find(p => p.nome === 'Gaveta · lateral');
   if (internas && lat) out.push(`${internas} par${internas > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} para gaveta interna`);
   if (frentes && lat) out.push(`${frentes} par${frentes > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} ${Math.round((lat.z1 - lat.z0 + (q.gCorr === 'oculta' ? OCULTA.encurta : 0)) / 50) * 50} mm, abertura ${q.gAbertura}`);
-  if (frentes && q.abertura === 'pulsador') out.push('(corrediças com abertura por toque, push)');
+  const gavPush = so.filter(p => p.nome === 'Frente de gaveta' && p.aber === 'pulsador').length;
+  if (gavPush) out.push(`(${gavPush === frentes ? 'corrediças' : `${gavPush} pares de corrediça`} com abertura por toque, push)`);
   // dobradiças por tipo (2 até 900 de altura, 3 até 1600, 4 até 2100)
   const NOME_DOB = { reta: ['reta', 'retas'], curva: ['curva', 'curvas'], supercurva: ['super curva', 'super curvas'], '165': ['de 165°', 'de 165°'] };
-  const amort = q.abertura === 'pulsador' || q.dobAmort === 'nao' ? 'sem amortecedor' : 'com amortecedor';
   const porTipo = {};
-  for (const p of so) if (p.dob) porTipo[p.dob] = (porTipo[p.dob] || 0) + p.nDob;
-  for (const [t, n] of Object.entries(porTipo)) out.push(`${n} dobradiça${n > 1 ? 's' : ''} ${NOME_DOB[t][n > 1 ? 1 : 0]} ${amort}, calço único (caneco 35)`);
+  for (const p of so) if (p.dob) {
+    const k = `${p.dob}|${p.aber === 'pulsador' || q.dobAmort === 'nao' ? 'sem amortecedor' : 'com amortecedor'}`;
+    porTipo[k] = (porTipo[k] || 0) + p.nDob;
+  }
+  for (const [k, n] of Object.entries(porTipo)) { const [t, amort] = k.split('|'); out.push(`${n} dobradiça${n > 1 ? 's' : ''} ${NOME_DOB[t][n > 1 ? 1 : 0]} ${amort}, calço único (caneco 35)`); }
   // pistões: cada basculante com a conta exata
   for (const p of so) if (p.pistao?.n) out.push(`${p.pistao.n} ${p.pistao.n > 1 ? 'pistões' : 'pistão'} a gás ${p.pistao.F} N (basculante ${fmt(p.x1 - p.x0)} × ${fmt(p.y1 - p.y0)}, ${fmt(p.pistao.peso)} kg)`);
   // portas de correr: um kit por vão
@@ -654,12 +692,18 @@ export function ferragens(m, padrao = {}) {
     const fs = folhas.filter(p => p.vao === vid), w = Math.max(...fs.map(p => p.x1)) - Math.min(...fs.map(p => p.x0));
     out.push(`1 kit porta de correr ${fs.length} folhas: trilho superior e inferior ${Math.round(w)} mm, ${fs.length * 2} roldanas`);
   }
+  // pega das frentes
   const abrir = so.filter(p => /^Porta( basculante)?$|^Frente de gaveta/.test(p.nome));
-  if (q.abertura === 'pulsador') {
-    const pul = abrir.filter(p => !/gaveta/.test(p.nome)).reduce((s, p) => s + (p.y1 - p.y0 > 1400 ? 2 : 1), 0);
-    if (pul) out.push(`${pul} pulsador${pul > 1 ? 'es' : ''} (fecho toque) para porta`);
-  } else if (abrir.length) out.push(`${abrir.length} puxador${abrir.length > 1 ? 'es' : ''}`);
-  if (folhas.length) out.push(`${folhas.length} puxador${folhas.length > 1 ? 'es' : ''} concha (porta de correr)`);
+  const pul = abrir.filter(p => p.aber === 'pulsador' && !/gaveta/.test(p.nome)).reduce((s, p) => s + (p.y1 - p.y0 > 1400 ? 2 : 1), 0);
+  if (pul) out.push(`${pul} pulsador${pul > 1 ? 'es' : ''} (fecho toque) para porta`);
+  const pux = abrir.filter(p => p.aber === 'puxador').length;
+  if (pux) out.push(`${pux} puxador${pux > 1 ? 'es' : ''}`);
+  const concha = folhas.filter(p => p.aber === 'puxador').length;
+  if (concha) out.push(`${concha} puxador${concha > 1 ? 'es' : ''} concha (porta de correr)`);
+  for (const [tipo, nome] of [['perfil', 'perfil puxador de alumínio'], ['travessa', 'puxador travessa']]) {
+    const ps = so.filter(p => p.aber === tipo && p.compPega);
+    if (ps.length) out.push(`${nome}: ${ps.length} peça${ps.length > 1 ? 's' : ''}, ${fmt(ps.reduce((s, p) => s + p.compPega, 0) / 1000)} m (${ps.map(p => p.compPega).join(' + ')} mm)`);
+  }
   // internos (cabideiro, sapateira, aramado)
   const ferr = {};
   for (const p of pecas) if (p.ferr) ferr[p.ferr] = (ferr[p.ferr] || 0) + 1;

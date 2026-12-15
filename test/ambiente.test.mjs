@@ -371,3 +371,35 @@ test('porta por dentro da lateral que passa das frentes usa super curva', () => 
   m.vao = M.novoVao({ frente: 'porta' });
   assert.strictEqual(M.montar(m).pecas.find(p => p.nome === 'Porta').dob, 'supercurva');
 });
+
+test('pega das frentes: sem puxador não é pulsador; cava, perfil, travessa e passante', () => {
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao({ frente: 'gavetas', gav: 1 }), M.novoVao({ frente: '2portas' })], tam: [150] });
+  m.over = { abertura: 'nenhum' };
+  let f = M.ferragens(m);
+  assert.ok(!f.some(t => /pulsador|puxador|push/.test(t)));
+  assert.ok(f.some(t => /com amortecedor/.test(t)));
+  m.over = { abertura: 'perfil' };
+  f = M.ferragens(m);
+  assert.ok(f.some(t => /^perfil puxador de alumínio: 3 peças/.test(t)));
+  assert.ok(M.montar(m).pecas.filter(p => p.cls === 'porta').every(p => /perfil puxador na borda de cima/.test(p.obs)));
+  // vão com pega própria: gaveta com cava, portas com travessa
+  m.over = {};
+  m.vao.filhos[0].abertura = 'cava'; m.vao.filhos[1].abertura = 'travessa';
+  const pe = M.montar(m).pecas;
+  assert.match(pe.find(p => p.nome === 'Frente de gaveta').obs, /cava usinada na borda de cima/);
+  assert.ok(M.ferragens(m).some(t => /^puxador travessa: 2 peças/.test(t)));
+});
+
+test('porta passante: aéreo passa embaixo da caixa', () => {
+  const m = M.novoModulo('aereo');
+  m.vao = M.novoVao({ frente: '2portas' });
+  const antes = M.montar(m).pecas.find(p => p.nome === 'Porta').y0;
+  m.over = { abertura: 'passante' };
+  const r = M.montar(m);
+  const p = r.pecas.find(x => x.nome === 'Porta');
+  assert.strictEqual(p.y0, antes - 25);
+  assert.match(p.obs, /passa 25 da caixa embaixo/);
+  assert.deepStrictEqual(r.avisos, []);
+  assert.ok(!M.ferragens(m).some(t => /puxador/.test(t)));
+});

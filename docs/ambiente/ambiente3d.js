@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151842';
-import { DESENHOS } from './desenhos.js?v=202612151842';
+import * as M from './modelo.js?v=202612151845';
+import { DESENHOS } from './desenhos.js?v=202612151845';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -273,7 +273,9 @@ function desenharPadrao() {
     <p class="amb-sec">Frentes</p>
     <div class="amb-campos">
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
-      ${cartoes('Abrir', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
+      ${cartoes('Pega das frentes', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
+      ${['cava', 'perfil', 'travessa', 'passante'].includes(q.abertura) ? cartoes('Borda da pega', P, 'puxBorda', M.NOMES_PADRAO.puxBorda, q.puxBorda) : ''}
+      ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(P, 'passante', q.passante)) : ''}
       ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
     </div>
     <p class="amb-sec">Furação da dobradiça (calço único)</p>
@@ -354,7 +356,7 @@ function desenharPadrao() {
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['puxBorda', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -427,7 +429,9 @@ function desenharEditor() {
       ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
       ${escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
-      ${escolha('Abrir', 'abertura', m.over?.abertura, pq.abertura)}
+      ${escolha('Pega das frentes', 'abertura', m.over?.abertura, pq.abertura)}
+      ${['cava', 'perfil', 'travessa', 'passante'].includes(q.abertura) ? escolha('Borda da pega', 'puxBorda', m.over?.puxBorda, pq.puxBorda) : ''}
+      ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(D, 'o_passante', m.over?.passante ?? '', `${mm(pq.passante)} (padrão)`)) : ''}
       ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
     </div>
     <p class="amb-sec">Tamponamento (acabamento por fora)</p>
@@ -526,6 +530,7 @@ function desenharVao() {
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
+        ${v.frente !== 'nenhuma' ? escolha('Pega desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
         ${v.frente === 'basculante' ? cartoes('Pistão', V, 'semPistao', { nao: 'Com pistão', sim: 'Sem pistão (resolvo por fora)' }, v.semPistao === 'sim' ? 'sim' : 'nao') : ''}
         ${v.frente === 'basculante' && v.semPistao !== 'sim' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
         ${v.frente === 'basculante' && M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.n === 1 ? cartoes('Pistão do lado', V, 'ladoPistao', { E: 'Esquerdo', D: 'Direito' }, v.ladoPistao === 'D' ? 'D' : 'E') : ''}
@@ -548,7 +553,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));
