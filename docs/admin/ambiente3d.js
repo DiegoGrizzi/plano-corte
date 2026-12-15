@@ -252,12 +252,13 @@ function cotas(xs, total) {
     if (problemas(m).length) return;
     const x = xs[i], z = m.P + m.esp + 30, yT = m.chao + m.A;
     topo = Math.max(topo, yT);
-    cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);              // largura de cada módulo
-    if (i !== sel) return;
-    const xd = x + m.L + 90;                                                 // do módulo selecionado: altura, profundidade, altura do chão
-    cota([xd, m.chao, z], [xd, yT, z], [25, 0, 0]);
-    cota([xd, yT + 90, 0], [xd, yT + 90, m.P], [25, 0, 0]);
-    if (m.chao > 0) cota([xd, 0, z], [xd, m.chao, z], [25, 0, 0]);
+    // de cada módulo: largura (em cima), altura e altura do chão (na frente, junto da borda esquerda), profundidade (em cima, à direita)
+    cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);
+    const xa = x + Math.min(70, m.L / 4);
+    cota([xa, m.chao, z], [xa, yT, z], [25, 0, 0]);
+    if (m.chao > 0) cota([xa, 0, z], [xa, m.chao, z], [25, 0, 0]);
+    const xp = x + m.L - Math.min(70, m.L / 4);
+    cota([xp, yT + 30, 0], [xp, yT + 30, m.P], [25, 0, 0]);
   });
   if (ambiente.length > 1 && total > 0) cota([0, topo + 260, 30], [total, topo + 260, 30], [0, 25, 0]);   // comprimento total
 }
