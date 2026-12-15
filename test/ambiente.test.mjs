@@ -232,9 +232,9 @@ test('ferragens: dobradiças, puxadores, fixação e suportes; fita premium', ()
   m.vao = M.novoVao({ frente: '2portas', prat: 1 });
   m.over = { fita: 'premium', fixCaixa: 'parafusoCav' };
   const f = M.ferragens(m);
-  assert.ok(f.includes('4 dobradiças (caneco 35)'));
+  assert.ok(f.includes('4 dobradiças retas com amortecedor (caneco 35)'));
   assert.ok(f.includes('2 puxadores'));
-  assert.ok(f.some(t => /parafuso 4,0 × 40/.test(t)) && f.some(t => /cavilha/.test(t)));
+  assert.ok(f.some(t => /parafusos 4,0 × 40/.test(t)) && f.some(t => /cavilha/.test(t)));
   assert.ok(f.includes('4 suportes de prateleira (pino metálico)'));
   assert.ok(M.montar(m).pecas.filter(p => p.cls === 'caixa').every(p => p.fita === '4 lados'));
 });
@@ -250,4 +250,74 @@ test('gaveta interna atrás da porta, com afastador; prateleira solta fica acima
   assert.strictEqual(lat.x0, 15 + 15 + 12.5);              // lateral + afastador + folga da corrediça
   assert.ok(pecas.find(p => p.nome === 'Prateleira').y0 > 115 + 300);
   assert.ok(M.ferragens(m).some(t => /2 pares de corrediça .* gaveta interna/.test(t)));
+});
+
+test('porta de correr: folhas com transpasse em 2 trilhos e kit nas ferragens', () => {
+  const m = M.novoModulo('balcao');   // frente cobre 0..800 (folga lat 1): 1+1..799-1
+  m.vao = M.novoVao({ frente: 'correr', folhas: 2 });
+  const { pecas } = M.montar(m);
+  const fs = pecas.filter(p => p.nome === 'Porta de correr').sort((a, b) => a.x0 - b.x0);
+  assert.strictEqual(fs.length, 2);
+  const W = fs[1].x1 - fs[0].x0;
+  assert.strictEqual(Math.round((fs[0].x1 - fs[0].x0) * 10) / 10, Math.round((W + 20) / 2 * 10) / 10);
+  assert.notStrictEqual(fs[0].z0, fs[1].z0);
+  assert.ok(M.ferragens(m).some(t => /kit porta de correr 2 folhas/.test(t)));
+  assert.ok(!M.ferragens(m).some(t => /dobradiça/.test(t)));
+});
+
+test('basculante: só 1 pistão quando um basta, com a força exata', () => {
+  const q = { ...M.PADRAO };
+  // 600 x 350 x 15: 0,6 × 0,35 × 15 × 0,73 = 2,3 kg + puxador 0,15 = 2,45 kg; momento = 2,45 × 9,81 × 0,175 = 4,2 N·m; ÷ 0,09 = 46,7 N
+  const a = M.pistao(600, 350, 15, q);
+  assert.strictEqual(a.n, 1); assert.strictEqual(a.F, 50);
+  // pulsador: sem o peso do puxador
+  assert.ok(M.pistao(600, 350, 15, { ...q, abertura: 'pulsador' }).precisa < a.precisa);
+  // porta pesada: 1 de 150 não segura, vai 2
+  const b = M.pistao(800, 600, 18, q);
+  assert.strictEqual(b.n, 2);
+  assert.ok(b.F * 2 >= b.precisa && b.F < b.precisa);
+  // larga demais: 2 por causa da torção
+  assert.strictEqual(M.pistao(1000, 300, 15, q).n, 2);
+  assert.strictEqual(M.pistao(1000, 300, 15, { ...q, pistaoLarg2: 0 }).n, 1);
+  const m = M.novoModulo('aereo');
+  m.vao = M.novoVao({ frente: 'basculante' });
+  const f = M.ferragens(m);
+  assert.strictEqual(f.filter(t => /pistão|pistões/.test(t)).length, 1);
+});
+
+test('dobradiça curva em divisória, super curva na embutida e pulsador', () => {
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ frente: 'porta', ladoDob: 'D' }), M.novoVao({ frente: 'porta' })] });
+  let { pecas } = M.montar(m);
+  assert.deepStrictEqual(pecas.filter(p => p.dob).map(p => p.dob), ['curva', 'curva']);
+  m.vao.filhos[0].ladoDob = 'E';
+  assert.deepStrictEqual(M.montar(m).pecas.filter(p => p.dob).map(p => p.dob), ['reta', 'curva']);
+  m.over = { frentes: 'embutida', abertura: 'pulsador' };
+  assert.ok(M.montar(m).pecas.filter(p => p.dob).every(p => p.dob === 'supercurva'));
+  const f = M.ferragens(m);
+  assert.ok(f.some(t => /super curvas sem amortecedor/.test(t)));
+  assert.ok(f.includes('2 pulsadores (fecho toque) para porta') && !f.some(t => /^\d+ puxador/.test(t)));
+});
+
+test('lateral duplada e tamponamento cabem na largura total', () => {
+  const m = M.novoModulo('balcao');
+  m.over = { lateral: 'duplada' };
+  m.tampE = 'sim'; m.tampT = 'sim';
+  const { pecas } = M.montar(m);
+  assert.strictEqual(pecas.filter(p => p.nome === 'Lateral · duplagem').length, 2);
+  const tl = pecas.find(p => p.nome === 'Tamponamento lateral'), tc = pecas.find(p => p.nome === 'Tamponamento de cima');
+  assert.deepStrictEqual([tl.x0, tl.x1, tc.x0, tc.x1, tc.y1], [0, 15, 0, 800, 720]);
+  assert.ok(pecas.every(p => p.x0 >= 0 && p.x1 <= 800 && p.y1 <= 720));
+  const base = pecas.find(p => p.nome === 'Base');
+  assert.deepStrictEqual([base.x0, base.x1], [15 + 30, 800 - 30]);
+});
+
+test('internos: cabideiro, sapateira e aramado vão para as ferragens, não para a lista de chapas', () => {
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ div: 'v', filhos: [M.novoVao({ interno: 'cabideiro' }), M.novoVao({ interno: 'sapateira', qtd: 2 }), M.novoVao({ interno: 'aramado' })] });
+  const f = M.ferragens(m);
+  assert.ok(f.some(t => /^1 cabideiro tubo oblongo/.test(t)));
+  assert.ok(f.some(t => /^2 sapateira aramada/.test(t)));
+  assert.ok(f.some(t => /^1 cesto aramado/.test(t)));
+  assert.ok(M.montar(m).pecas.filter(p => p.cls === 'metal').every(p => p.so3d));
 });

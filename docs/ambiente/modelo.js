@@ -34,6 +34,19 @@ export const PADRAO = {
   gFundo: 'rasgo', gFundoDist: 10, gFundoEsp: 6, gFolgaAlt: 40,
   gMinCaixa: 45,             // caixa mais baixa que isso não segura a corrediça (telescópica comum tem 45 de altura)
   gMinCaixaOc: 68,
+  lateral: 'simples',        // simples | duplada (duas chapas coladas)
+  abertura: 'puxador',       // puxador | pulsador (porta e gaveta sem puxador, abre empurrando)
+  dobAmort: 'sim',           // dobradiça com amortecedor (com pulsador vai sem)
+  transpasse: 20, correrGap: 8,    // porta de correr: transpasse entre folhas e espaço entre os trilhos
+  // basculante: pistão escolhido pela força exata (momento da porta aberta na horizontal ÷ braço do pistão)
+  densidade: 0.73,           // kg por m² por mm de espessura (MDF ≈ 730 kg/m³)
+  pesoPux: 0.15,             // kg do puxador (pulsador: 0)
+  pistaoBraco: 90,           // mm: braço do pistão no ponto mais pesado (porta na horizontal); ajuste pelo fornecedor
+  pistoes: '50, 60, 80, 100, 120, 150',   // forças disponíveis (N)
+  pistaoMargem: 0,           // % a mais na força (0 = exata)
+  pistaoLarg2: 900,          // porta mais larga que isso leva 2 pistões (uma só torce); 0 = nunca obriga
+  cabDist: 60,               // cabideiro: abaixo do topo do vão
+  sapPasso: 180, aramAlt: 150,     // sapateira: uma a cada 180; cesto aramado: altura
   gIntAlt: 150,              // gaveta interna (atrás da porta): altura de cada uma
   afastEsp: 15, afastAlt: 45,      // afastador na lateral para a gaveta interna passar pela dobradiça (0 = sem)           // oculta: menor lateral de madeira prática (fundo a 13 + fundo + gancho de trás); Blum usa 68 na gaveta mais baixa
 };
@@ -46,6 +59,9 @@ export const NOMES_PADRAO = {
   reguaDiv: { rasgo: 'Inteira, divisória com rasgo', porVao: 'Uma em cada vão' },
   fita: { padrao: 'Só os lados que aparecem', premium: 'Todos os lados (premium)' },
   fixCaixa: { minifix: 'Minifix + cavilha', parafuso: 'Parafuso', parafusoCav: 'Parafuso + cavilha', cavilha: 'Só cavilha', vb: 'VB', sem: 'Sem furação' },
+  lateral: { simples: 'Simples', duplada: 'Duplada (2 chapas)' },
+  abertura: { puxador: 'Com puxador', pulsador: 'Pulsador (sem puxador)' },
+  dobAmort: { sim: 'Com amortecedor', nao: 'Sem amortecedor' },
   fixPrat: { pino: 'Pino metálico', queijinho: 'Queijinho', vb: 'VB', cadeirinha: 'Suporte em L', parafuso: 'Parafuso' },
 };
 // Corrediça oculta, pelo manual da Blum TANDEM (563H, confere com Salice Unica): largura interna da gaveta = vão − 42
@@ -124,7 +140,25 @@ export function migrarV1(m) {
 
 // ---------- Montagem das peças ----------
 // Devolve { pecas, regioes, avisos }. regioes = área de cada vão (para clicar e destacar no 3D).
+// tamponamento: painel de acabamento por fora (lados e/ou em cima). A largura/altura digitada é a TOTAL (com o
+// tamponamento), para caber no espaço medido; a caixa fica mais estreita/baixa por dentro dele.
 export function montar(m, padrao = {}) {
+  const t = m.esp > 0 ? (m.espTamp > 0 ? m.espTamp : m.esp) : 0;
+  const te = m.tampE === 'sim' ? t : 0, td = m.tampD === 'sim' ? t : 0, tt = m.tampT === 'sim' ? t : 0;
+  if (!te && !td && !tt) return montarCaixa(m, padrao);
+  const r = montarCaixa({ ...m, L: m.L - te - td, A: m.A - tt }, padrao);
+  for (const p of r.pecas) { p.x0 += te; p.x1 += te; }
+  for (const g of r.regioes) { g.x0 += te; g.x1 += te; }
+  const ef = m.espFrente > 0 ? m.espFrente : m.esp;
+  const fr = r.pecas.filter(p => p.cls === 'porta'), zF = fr.length ? Math.max(...fr.map(p => p.z1)) : m.P;   // até a face das frentes
+  const add = (nome, x0, x1, y0, y1, z1) => r.pecas.push({ nome, cls: 'tamp', x0, x1, y0, y1, z0: 0, z1, fita: '4 lados', esp: t, vao: m.vao?.id });
+  if (te) add('Tamponamento lateral', 0, te, 0, m.A - tt, zF);
+  if (td) add('Tamponamento lateral', m.L - td, m.L, 0, m.A - tt, zF);
+  if (tt) add('Tamponamento de cima', 0, m.L, m.A - tt, m.A, zF);
+  return r;
+}
+
+function montarCaixa(m, padrao = {}) {
   // (peças com so3d: true só aparecem no 3D; quem lista peças deve filtrar)
   const q = cfg(m, padrao);
   const { L, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
@@ -135,6 +169,7 @@ export function montar(m, padrao = {}) {
   const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, vao, esp = e) => { const p = { nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao }; pecas.push(p); return p; };
   const zb = q.fundo === 'sobreposto' ? fe : 0;   // fundo pregado atrás: a caixa começa depois dele
   const baseDentro = q.base !== 'baixo', topoDentro = q.topo !== 'cima';
+  const dupla = q.lateral === 'duplada', el = dupla ? 2 * e : e;   // espessura da lateral
 
   // caixa
   // travessas: cada uma deitada (horizontal) ou em pé (vertical, sempre por dentro, entre as laterais); a de trás pode não ter
@@ -144,19 +179,24 @@ export function montar(m, padrao = {}) {
   const yl0 = baseDentro ? 0 : R + e, yl1 = topoDentro || !temTopo ? A : A - e;   // base por dentro: a lateral desce até o chão, com o rodapé por dentro
   // lateral que passa das frentes: avança a espessura da porta e as frentes daquele lado ficam por dentro dela
   const passaE = m.latE === 'frente', passaD = m.latD === 'frente';
-  add('Lateral', 'caixa', 0, e, yl0, yl1, zb, passaE && !emb ? P + ef : P, '1 comprimento', raiz.id);
-  add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, passaD && !emb ? P + ef : P, '1 comprimento', raiz.id);
-  add('Base', 'caixa', baseDentro ? e : 0, baseDentro ? L - e : L, R, R + e, zb, P, '1 comprimento', raiz.id);
-  const xa = topoDentro ? e : 0, xb = topoDentro ? L - e : L;   // tampo e travessas deitadas
+  const zLE = passaE && !emb ? P + ef : P, zLD = passaD && !emb ? P + ef : P;
+  add('Lateral', 'caixa', 0, e, yl0, yl1, zb, zLE, '1 comprimento', raiz.id);
+  add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, zLD, '1 comprimento', raiz.id);
+  if (dupla) {
+    add('Lateral · duplagem', 'caixa', e, el, yl0, yl1, zb, zLE, '1 comprimento', raiz.id);
+    add('Lateral · duplagem', 'caixa', L - el, L - e, yl0, yl1, zb, zLD, '1 comprimento', raiz.id);
+  }
+  add('Base', 'caixa', baseDentro ? el : 0, baseDentro ? L - el : L, R, R + e, zb, P, '1 comprimento', raiz.id);
+  const xa = topoDentro ? el : 0, xb = topoDentro ? L - el : L;   // tampo e travessas deitadas
   const yTopo = temTopo ? A - e : A;     // até onde vão as divisórias
   const topoV = topoDentro ? A : yl1;    // em cima da travessa em pé
   if (trav) {
     if (tF === 'deitada') add('Travessa', 'caixa', xa, xb, A - e, A, P - tw, P, '1 comprimento', raiz.id);
-    else add('Travessa em pé', 'caixa', e, L - e, topoV - tw, topoV, P - e, P, '1 comprimento', raiz.id);
+    else add('Travessa em pé', 'caixa', el, L - el, topoV - tw, topoV, P - e, P, '1 comprimento', raiz.id);
   } else add('Tampo', 'caixa', xa, xb, A - e, A, zb, P, '1 comprimento', raiz.id);
   if (R > 0) {
     // rodapé: quadro fechado nos 4 lados, por dentro das laterais, com reforço(s) no meio
-    const z1 = P - q.recuoRodape, q0 = e, q1 = L - e;
+    const z1 = P - q.recuoRodape, q0 = el, q1 = L - el;
     add('Rodapé · frente', 'rodape', q0, q1, 0, R, z1 - e, z1, '1 comprimento', raiz.id);
     add('Rodapé · traseira', 'rodape', q0, q1, 0, R, zb, zb + e, '', raiz.id);
     add('Rodapé · lateral', 'rodape', q0, q0 + e, 0, R, zb + e, z1 - e, '', raiz.id);
@@ -167,7 +207,7 @@ export function montar(m, padrao = {}) {
     for (let k = 0; k < nr; k++) { const x0 = ix0 + vr * (k + 1) + e * k; add('Rodapé · reforço', 'rodape', x0, x0 + e, 0, R, zb + e, z1 - e, '', raiz.id); }
   }
   // o vão vai até embaixo da travessa da frente quando ela está em pé (é o que dá para usar na frente)
-  const yi0 = R + e, yi1 = tF === 'empe' ? topoV - tw : yTopo, xi0 = e, xi1 = L - e;
+  const yi0 = R + e, yi1 = tF === 'empe' ? topoV - tw : yTopo, xi0 = el, xi1 = L - el;
   let zf = zb;
   if (q.fundo === 'encaixado') {
     const r = q.fundoProf - q.folgaFundo;
@@ -181,7 +221,7 @@ export function montar(m, padrao = {}) {
   } else if (q.fundo === 'sobreposto') add('Fundo', 'fundo', 0, L, R, A, 0, fe, '', raiz.id, fe);
   if (trav && tT !== 'sem') {
     if (tT === 'deitada') add('Travessa', 'caixa', xa, xb, A - e, A, zb, zb + tw, '', raiz.id);
-    else add('Travessa em pé', 'caixa', e, L - e, topoV - tw, topoV, zf, zf + e, '', raiz.id);
+    else add('Travessa em pé', 'caixa', el, L - el, topoV - tw, topoV, zf, zf + e, '', raiz.id);
   }
 
   const avisar = (texto, id) => { avisos.push(texto); if (id && !erros.includes(id)) erros.push(id); };
@@ -191,11 +231,11 @@ export function montar(m, padrao = {}) {
   const capaEmb = (r) => ({ x0: r.x0 + ge, x1: r.x1 - ge, y0: r.y0 + ge, y1: r.y1 - ge });
   const temReg = q.reguas !== 'sem';
   const zc = temReg ? zf + e : zf;      // gavetas e prateleiras soltas ficam na frente das réguas
-  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb };
   const rect0 = { x0: xi0, x1: xi1, y0: yi0, y1: yi1 };
   const capa0 = emb ? capaEmb(rect0) : {
-    x0: passaE ? e + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - e - f / 2 : L - q.folgaLat + f / 2,
+    x0: passaE ? el + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - el - f / 2 : L - q.folgaLat + f / 2,
     y0: R + q.folgaBase - f / 2, y1: A - q.folgaTopo + f / 2 };
+  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0 };
   vao(raiz, rect0, capa0, ctx, []);
   // réguas de reforço atrás, na frente do fundo
   const ra = q.reguaAlt, hor = [], ver = [];
@@ -285,7 +325,11 @@ function vao(v, rect, capa, ctx, cam) {
   // vão final: prateleiras soltas + frente
   const f = q.folgaPorta;
   if (v.frente === 'gavetas') { gavetas(v, rect, capa, ctx, cam); return; }
-  const np0 = v.frente === '2portas' || v.frente === 'porta';
+  const correr = v.frente === 'correr', nf = Math.min(4, Math.max(2, Math.floor(v.folhas || 2)));
+  // porta de correr embutida corre por dentro: o conteúdo recua os dois trilhos
+  const recCorrer = correr && emb ? ctx.ef + q.correrGap : 0;
+  const PfV = Pf - recCorrer;
+  const np0 = v.frente === '2portas' || v.frente === 'porta' || correr || v.frente === 'basculante';
   const ni0 = np0 ? Math.max(0, Math.floor(v.gInt || 0)) : 0;
   const yb = rect.y0 + ni0 * q.gIntAlt;          // prateleiras soltas ficam acima das gavetas internas
   const n = Math.max(0, Math.floor(v.prat || 0));
@@ -294,17 +338,86 @@ function vao(v, rect, capa, ctx, cam) {
   for (let k = 0; k <= n; k++) reg.alturas.push([yb + k * (passo + e), yb + k * (passo + e) + passo]);
   for (let k = 0; k < n; k++) {
     const y0 = yb + passo * (k + 1) + e * k;
-    add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zc, Pf - q.recuoPrat, '1 comprimento', v.id, e);
+    add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zc, PfV - q.recuoPrat, '1 comprimento', v.id, e);
   }
-  const np = v.frente === '2portas' ? 2 : v.frente === 'porta' ? 1 : 0;
-  const ni = np ? Math.max(0, Math.floor(v.gInt || 0)) : 0;
-  let yPrat = rect.y0;
-  if (ni) yPrat = gavetasInternas(v, rect, ni, ctx, cam);
-  if (np) {
-    const pw = (capa.x1 - capa.x0 - f * np) / np;
+  if (ni0) gavetasInternas(v, rect, ni0, { ...ctx, Pf: PfV }, cam);
+  internos(v, rect, yb, { ...ctx, Pf: PfV }, reg);
+  const ef = ctx.ef, x0c = capa.x0 + f / 2, x1c = capa.x1 - f / 2, y0c = capa.y0 + f / 2, y1c = capa.y1 - f / 2;
+  const c0 = ctx.capa0, dentro = (a, b) => Math.abs(a - b) > 0.01;   // borda que não é a de fora do móvel = meia divisória
+  const dob = (p, lado) => {
+    // tipo da dobradiça: embutida = super curva; borda em cima de divisória/prateleira fixa = curva; senão reta
+    const borda = { E: [capa.x0, c0.x0], D: [capa.x1, c0.x1], C: [capa.y1, c0.y1] }[lado];
+    const auto = emb ? 'supercurva' : dentro(...borda) ? 'curva' : 'reta';
+    p.dob = !v.dob || v.dob === 'auto' ? auto : v.dob;
+    const comp = lado === 'C' ? p.x1 - p.x0 : p.y1 - p.y0;
+    p.nDob = comp <= 900 ? 2 : comp <= 1600 ? 3 : comp <= 2100 ? 4 : 5;
+    p.lado = lado;
+  };
+  if (v.frente === 'porta' || v.frente === '2portas') {
+    const np = v.frente === '2portas' ? 2 : 1, pw = (capa.x1 - capa.x0 - f * np) / np;
     for (let k = 0; k < np; k++) {
       const x0 = capa.x0 + f / 2 + k * (pw + f);
-      add('Porta', 'porta', x0, x0 + pw, capa.y0 + f / 2, capa.y1 - f / 2, Pf, Pf + ctx.ef, '4 lados', v.id, ctx.ef);
+      const p = add('Porta', 'porta', x0, x0 + pw, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
+      dob(p, np === 2 ? (k === 0 ? 'E' : 'D') : (v.ladoDob === 'D' ? 'D' : 'E'));
+    }
+  } else if (v.frente === 'basculante') {
+    const p = add('Porta basculante', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
+    dob(p, 'C');
+    const ps = pistao(p.x1 - p.x0, p.y1 - p.y0, ef, q);
+    p.pistao = ps;
+    if (ps.erro) avisar(`Basculante do ${nomeVao(cam)}: ${ps.erro}`, v.id);
+    p.obs = ps.texto;
+  } else if (correr) {
+    // folhas em 2 trilhos, alternadas; cada folha cobre (largura + transpasses) ÷ folhas
+    const W = x1c - x0c, fw = (W + (nf - 1) * q.transpasse) / nf;
+    for (let k = 0; k < nf; k++) {
+      const x0 = x0c + k * (fw - q.transpasse), tras = k % 2 === 0;
+      const z0 = emb ? (tras ? Pf - ef - q.correrGap : Pf) : (tras ? Pf : Pf + ef + q.correrGap);
+      add('Porta de correr', 'porta', x0, x0 + fw, y0c, y1c, z0, z0 + ef, '4 lados', v.id, ef).folhas = nf;
+    }
+  }
+}
+
+// pistão da basculante: momento da porta aberta (na horizontal) = peso × g × metade da altura;
+// força = momento ÷ braço do pistão. Usa o MENOR número de pistões (1 sempre que der) e a menor força que segura.
+export function pistao(larg, alt, esp, q) {
+  const pesoPorta = (larg / 1000) * (alt / 1000) * esp * q.densidade;
+  const peso = pesoPorta + (q.abertura === 'pulsador' ? 0 : q.pesoPux);
+  const momento = peso * 9.81 * (alt / 2000);                 // N·m
+  const precisa = momento / (q.pistaoBraco / 1000) * (1 + (q.pistaoMargem || 0) / 100);
+  const forcas = String(q.pistoes).split(/[^\d.]+/).map(Number).filter(n => n > 0).sort((a, b) => a - b);
+  const min = q.pistaoLarg2 > 0 && larg > q.pistaoLarg2 ? 2 : 1;
+  const base = `porta ${fmt(peso)} kg, ${fmt(momento)} N·m: precisa de ${Math.ceil(precisa)} N`;
+  for (let n = min; n <= 2; n++) {
+    const F = forcas.find(x => x * n >= precisa);
+    if (F) return { n, F, precisa, peso, texto: `${n} ${n > 1 ? 'pistões' : 'pistão'} de ${F} N (${base}${n === 2 && min === 2 ? `; 2 porque passa de ${q.pistaoLarg2} de largura` : ''})` };
+  }
+  return { n: 0, F: 0, precisa, peso, erro: `porta pesada demais (${base}; o maior pistão é ${forcas.at(-1) || 0} N).`, texto: base };
+}
+
+// internos do vão: cabideiro, sapateira e cesto aramado (ferragem: aparece no 3D, fora da lista de chapas)
+function internos(v, rect, yb, ctx, reg) {
+  const { q, Pf, zc, add } = ctx, w = rect.x1 - rect.x0, prof = Pf - zc;
+  const met = (nome, x0, x1, y0, y1, z0, z1, ferr) => { const p = add(nome, 'metal', x0, x1, y0, y1, z0, z1, '', v.id, 1); p.so3d = true; p.ferr = ferr; return p; };
+  if (v.interno === 'cabideiro') {
+    const y = rect.y1 - q.cabDist, zm = zc + prof / 2;
+    met('Cabideiro', rect.x0, rect.x1, y - 15, y, zm - 7.5, zm + 7.5, `cabideiro tubo oblongo ${Math.round(w - 2)} mm + 2 suportes`);
+  } else if (v.interno === 'sapateira') {
+    const n = v.qtd > 0 ? Math.floor(v.qtd) : Math.max(1, Math.floor((rect.y1 - yb) / q.sapPasso));
+    for (let k = 0; k < n; k++) {
+      const y = yb + 40 + k * q.sapPasso;
+      // inclinada: barra da frente baixa e a de trás alta
+      met('Sapateira', rect.x0 + 5, rect.x1 - 5, y, y + 10, Pf - 60, Pf - 50, null);
+      met('Sapateira', rect.x0 + 5, rect.x1 - 5, y + 90, y + 100, zc + 30, zc + 40, `sapateira aramada ${Math.round(w)} mm (prof. ${Math.round(Math.min(prof, 400))})`);
+    }
+  } else if (v.interno === 'aramado') {
+    const n = v.qtd > 0 ? Math.floor(v.qtd) : 1, h = q.aramAlt;
+    for (let k = 0; k < n; k++) {
+      const y0 = yb + 10 + k * (h + 30);
+      const z0 = Pf - Math.min(500, Math.floor((prof - 10) / 50) * 50), z1 = Pf - 5;
+      met('Cesto aramado', rect.x0 + 13, rect.x1 - 13, y0, y0 + 4, z0, z1, null);
+      met('Cesto aramado', rect.x0 + 13, rect.x1 - 13, y0, y0 + h, z1 - 4, z1, `cesto aramado ${Math.round(w)} × ${Math.round(z1 - z0)} × ${h} com corrediça`);
+      met('Cesto aramado', rect.x0 + 13, rect.x1 - 13, y0, y0 + h, z0, z0 + 4, null);
     }
   }
 }
@@ -436,11 +549,31 @@ export function ferragens(m, padrao = {}) {
   const lat = so.find(p => p.nome === 'Gaveta · lateral');
   if (internas && lat) out.push(`${internas} par${internas > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} para gaveta interna`);
   if (frentes && lat) out.push(`${frentes} par${frentes > 1 ? 'es' : ''} de corrediça ${q.gCorr === 'oculta' ? 'oculta' : 'telescópica'} ${Math.round((lat.z1 - lat.z0 + (q.gCorr === 'oculta' ? OCULTA.encurta : 0)) / 50) * 50} mm, abertura ${q.gAbertura}`);
-  // dobradiças: 2 até 900 de altura, 3 até 1600, 4 acima
-  const dob = so.filter(p => p.nome === 'Porta').reduce((s, p) => { const h = p.y1 - p.y0; return s + (h <= 900 ? 2 : h <= 1600 ? 3 : 4); }, 0);
-  if (dob) out.push(`${dob} dobradiças (caneco 35)`);
-  const puxa = conta(/^Porta$|^Frente de gaveta/);
-  if (puxa) out.push(`${puxa} puxador${puxa > 1 ? 'es' : ''}`);
+  if (frentes && q.abertura === 'pulsador') out.push('(corrediças com abertura por toque, push)');
+  // dobradiças por tipo (2 até 900 de altura, 3 até 1600, 4 até 2100)
+  const NOME_DOB = { reta: ['reta', 'retas'], curva: ['curva', 'curvas'], supercurva: ['super curva', 'super curvas'], '165': ['de 165°', 'de 165°'] };
+  const amort = q.abertura === 'pulsador' || q.dobAmort === 'nao' ? 'sem amortecedor' : 'com amortecedor';
+  const porTipo = {};
+  for (const p of so) if (p.dob) porTipo[p.dob] = (porTipo[p.dob] || 0) + p.nDob;
+  for (const [t, n] of Object.entries(porTipo)) out.push(`${n} dobradiça${n > 1 ? 's' : ''} ${NOME_DOB[t][n > 1 ? 1 : 0]} ${amort} (caneco 35)`);
+  // pistões: cada basculante com a conta exata
+  for (const p of so) if (p.pistao?.n) out.push(`${p.pistao.n} ${p.pistao.n > 1 ? 'pistões' : 'pistão'} a gás ${p.pistao.F} N (basculante ${fmt(p.x1 - p.x0)} × ${fmt(p.y1 - p.y0)}, ${fmt(p.pistao.peso)} kg)`);
+  // portas de correr: um kit por vão
+  const folhas = so.filter(p => p.nome === 'Porta de correr');
+  for (const vid of [...new Set(folhas.map(p => p.vao))]) {
+    const fs = folhas.filter(p => p.vao === vid), w = Math.max(...fs.map(p => p.x1)) - Math.min(...fs.map(p => p.x0));
+    out.push(`1 kit porta de correr ${fs.length} folhas: trilho superior e inferior ${Math.round(w)} mm, ${fs.length * 2} roldanas`);
+  }
+  const abrir = so.filter(p => /^Porta( basculante)?$|^Frente de gaveta/.test(p.nome));
+  if (q.abertura === 'pulsador') {
+    const pul = abrir.filter(p => !/gaveta/.test(p.nome)).reduce((s, p) => s + (p.y1 - p.y0 > 1400 ? 2 : 1), 0);
+    if (pul) out.push(`${pul} pulsador${pul > 1 ? 'es' : ''} (fecho toque) para porta`);
+  } else if (abrir.length) out.push(`${abrir.length} puxador${abrir.length > 1 ? 'es' : ''}`);
+  if (folhas.length) out.push(`${folhas.length} puxador${folhas.length > 1 ? 'es' : ''} concha (porta de correr)`);
+  // internos (cabideiro, sapateira, aramado)
+  const ferr = {};
+  for (const p of pecas) if (p.ferr) ferr[p.ferr] = (ferr[p.ferr] || 0) + 1;
+  for (const [t, n] of Object.entries(ferr)) out.push(`${n} ${t}`);
   // fixação da caixa: cada encontro de peça com a lateral/divisória leva 2 pontos (3 se tiver mais de 400 de fundo)
   if (q.fixCaixa !== 'sem') {
     let pontos = 0;
@@ -449,7 +582,7 @@ export function ferragens(m, padrao = {}) {
       const prof = /Travessa|Régua/.test(p.nome) ? Math.min(p.z1 - p.z0, p.y1 - p.y0) : p.z1 - p.z0;
       pontos += 2 * (prof > 400 ? 3 : prof > 150 ? 2 : 1);
     }
-    const tipos = { minifix: ['minifix', 'cavilha 8 × 30'], parafuso: ['parafuso 4,0 × 40'], parafusoCav: ['parafuso 4,0 × 40', 'cavilha 8 × 30'], cavilha: ['cavilha 8 × 30'], vb: ['VB'] }[q.fixCaixa];
+    const tipos = { minifix: ['minifix', 'cavilhas 8 × 30'], parafuso: ['parafusos 4,0 × 40'], parafusoCav: ['parafusos 4,0 × 40', 'cavilhas 8 × 30'], cavilha: ['cavilhas 8 × 30'], vb: ['VB'] }[q.fixCaixa];
     for (const t of tipos) out.push(`${pontos} ${t}`);
   }
   const soltas = conta(/^Prateleira$/);

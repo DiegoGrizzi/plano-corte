@@ -21,7 +21,32 @@ const paraf = (x, y) => `<line x1="${x}" y1="${y}" x2="${x + 16}" y2="${y}" stro
 const minifix = (x, y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="${AZL}" stroke-width="1.2"/><line x1="${x - 8}" y1="${y}" x2="${x - 3}" y2="${y}" stroke="${AZL}" stroke-width="1.5"/>`;
 const prat = () => r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(13, 20, 34, 3);
 
+const porta1 = (x, w) => r(x, 5, w, 34, true);
 export const DESENHOS = {
+  'frente:correr': svg(r(8, 5, 24, 34, true) + r(28, 7, 24, 32, false, AZ) + `<path d="M36 22 h10 m-3 -3 l3 3 -3 3" stroke="${AZL}" fill="none"/>`, 'de frente'),
+  'frente:basculante': svg(r(9, 18, 42, 21, false, CLARO) + `<path d="M9 8 L51 8 L51 16 L9 16 Z" fill="${AZ}" stroke="${AZL}" transform="skewX(-12) translate(4 0)"/><path d="M30 26 v-8 m-3 3 l3 -3 3 3" stroke="${AZL}" fill="none"/>`, 'de frente'),
+  'ladoDob:E': svg(porta1(9, 42) + r(10, 10, 3, 5, false, '#fff') + r(10, 29, 3, 5, false, '#fff') + bola(46, 22), 'de frente'),
+  'ladoDob:D': svg(porta1(9, 42) + r(47, 10, 3, 5, false, '#fff') + r(47, 29, 3, 5, false, '#fff') + bola(14, 22), 'de frente'),
+  // dobradiças: de cima, lateral/divisória em bege, porta em azul
+  'dob:auto': svg(r(8, 4, 4, 30) + r(8, 34, 30, 4, true) + `<text x="40" y="22" font-size="9" fill="${AZL}">A</text>`, 'de cima'),
+  'dob:reta': svg(r(10, 4, 5, 30) + r(10, 34, 34, 4, true), 'de cima'),
+  'dob:curva': svg(r(28, 4, 5, 30) + r(30.5, 34, 22, 4, true) + r(8, 34, 21, 4), 'de cima'),
+  'dob:supercurva': svg(r(10, 4, 5, 34) + r(16, 34, 30, 4, true), 'de cima'),
+  'dob:165': svg(r(10, 4, 5, 30) + `<rect x="10" y="34" width="34" height="4" fill="${AZ}" stroke="${AZL}" transform="rotate(165 12 36)"/>` + `<path d="M24 34 a12 12 0 0 1 -22 -4" stroke="${AZL}" fill="none" stroke-dasharray="2 2"/>`, 'de cima'),
+  'abertura:puxador': svg(porta1(9, 42) + r(44, 14, 3, 16, false, LINHA), 'de frente'),
+  'abertura:pulsador': svg(porta1(9, 42) + `<circle cx="46" cy="22" r="3" fill="#fff" stroke="${AZL}"/><path d="M52 22 h5" stroke="${AZL}"/>`, 'de frente'),
+  'dobAmort:sim': svg(r(10, 4, 5, 30) + r(10, 34, 34, 4, true) + `<rect x="16" y="26" width="10" height="5" rx="2" fill="#fff" stroke="${AZL}"/>`, 'de cima'),
+  'dobAmort:nao': svg(r(10, 4, 5, 30) + r(10, 34, 34, 4, true), 'de cima'),
+  'lateral:simples': svg(r(8, 4, 4, 38, true) + r(48, 4, 4, 38, true) + r(12, 4, 36, 4) + r(12, 38, 36, 4), 'de frente'),
+  'lateral:duplada': svg(r(6, 4, 4, 38, true) + r(10, 4, 4, 38, true) + r(46, 4, 4, 38, true) + r(50, 4, 4, 38, true) + r(14, 4, 32, 4) + r(14, 38, 32, 4), 'de frente'),
+  'tampE:nao': svg(caixaF(), 'de frente'), 'tampD:nao': svg(caixaF(), 'de frente'), 'tampT:nao': svg(caixaF(), 'de frente'),
+  'tampE:sim': svg(caixaF() + r(3, 2, 5, 42, true), 'de frente'),
+  'tampD:sim': svg(caixaF() + r(52, 2, 5, 42, true), 'de frente'),
+  'tampT:sim': svg(caixaF() + r(6, 0.5, 48, 3.5, true), 'de frente'),
+  'interno:nenhum': svg(caixaF(), 'de frente'),
+  'interno:cabideiro': svg(caixaF() + `<rect x="12" y="13" width="36" height="2.5" rx="1" fill="${AZL}"/><path d="M22 15 v3 l-5 6 h10 z M34 15 v3 l-5 6 h10 z" fill="none" stroke="${AZL}"/>`, 'de frente'),
+  'interno:sapateira': svg(caixaF() + `<path d="M12 22 L48 16 M12 34 L48 28" stroke="${AZL}" stroke-width="2"/>`, 'de lado'),
+  'interno:aramado': svg(caixaF() + `<rect x="14" y="26" width="32" height="10" fill="none" stroke="${AZL}"/><path d="M18 26 v10 M22 26 v10 M26 26 v10 M30 26 v10 M34 26 v10 M38 26 v10 M42 26 v10" stroke="${AZL}" stroke-width=".6"/>`, 'de frente'),
   // réguas de reforço (de frente, sem frentes): régua em azul na frente do fundo
   'reguas:sem': svg(caixaF(), 'de frente'),
   'reguas:cima': svg(caixaF() + r(12, 8, 36, 6, true), 'de frente'),

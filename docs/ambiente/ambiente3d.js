@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612151744';
-import { DESENHOS } from './desenhos.js?v=202612151744';
+import * as M from './modelo.js?v=202612151757';
+import { DESENHOS } from './desenhos.js?v=202612151757';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -32,7 +32,7 @@ const problemas = (m) => M.problemas(m, padrao);
 
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
-const CORES = { caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
+const CORES = { tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
 const AZUL = 0x1f6feb, VERMELHO = 0xd1242f;
 // dá para desenhar mesmo com aviso (o 3D não some; o problema fica em vermelho)
 const desenhavel = (m) => [m.L, m.A, m.P, m.esp].every(v => Number.isFinite(v) && v > 0) && m.L > 2 * m.esp && m.A > (m.rodape || 0) + 2 * m.esp;
@@ -244,6 +244,7 @@ function desenharPadrao() {
     <p class="dica" style="margin-top:0">Vale para todos os módulos. Cada módulo pode trocar o que quiser no próprio módulo.</p>
     <p class="amb-sec">Caixa</p>
     <div class="amb-campos">
+      ${cartoes('Laterais', P, 'lateral', M.NOMES_PADRAO.lateral, q.lateral)}
       ${cartoes('Base', P, 'base', M.NOMES_PADRAO.base, q.base)}
       ${cartoes('Tampo / travessas', P, 'topo', M.NOMES_PADRAO.topo, q.topo)}
       ${campo('Largura da travessa', inp(P, 'travessa', q.travessa))}
@@ -259,9 +260,33 @@ function desenharPadrao() {
     <p class="amb-sec">Frentes</p>
     <div class="amb-campos">
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
+      ${cartoes('Abrir', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
+      ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
       ${campo('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
       ${q.frentes === 'embutida' ? campo('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
         : campo('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campo('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campo('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
+    </div>
+    <p class="amb-sec">Porta de correr</p>
+    <div class="amb-campos">
+      ${campo('Transpasse entre folhas', inp(P, 'transpasse', q.transpasse))}
+      ${campo('Espaço entre os trilhos', inp(P, 'correrGap', q.correrGap))}
+    </div>
+    <p class="amb-sec">Basculante: pistão a gás</p>
+    <p class="dica" style="margin-top:-4px">Conta: peso da porta × 9,81 × metade da altura (porta aberta na horizontal, o ponto mais pesado) ÷ braço do pistão.
+      Vai sempre o menor número de pistões (1 quando um basta) e a menor força que segura. Confira o braço com a tabela do fornecedor.</p>
+    <div class="amb-campos">
+      ${campo('Forças disponíveis (N)', `<input data-pcampo="pistoes" value="${q.pistoes}">`)}
+      ${campo('Braço do pistão (mm)', inp(P, 'pistaoBraco', q.pistaoBraco))}
+      ${campo('Margem (%)', inp(P, 'pistaoMargem', q.pistaoMargem))}
+      ${campo('2 pistões acima de (largura, 0 = nunca)', inp(P, 'pistaoLarg2', q.pistaoLarg2))}
+      ${campo('MDF: kg por m² por mm', inp(P, 'densidade', q.densidade))}
+      ${campo('Peso do puxador (kg)', inp(P, 'pesoPux', q.pesoPux))}
+    </div>
+    <p class="amb-sec">Internos</p>
+    <div class="amb-campos">
+      ${campo('Cabideiro: abaixo do topo', inp(P, 'cabDist', q.cabDist))}
+      ${campo('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
+      ${campo('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
     </div>
     <p class="amb-sec">Réguas de reforço (atrás)</p>
     <div class="amb-campos">
@@ -304,7 +329,7 @@ function desenharPadrao() {
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -365,6 +390,16 @@ function desenharEditor() {
       ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
       ${cartoes('Frentes', D, 'o_frentes', comPadrao('frentes'), m.over?.frentes || '', 'frentes', pq.frentes)}
+      ${cartoes('Abrir', D, 'o_abertura', comPadrao('abertura'), m.over?.abertura || '', 'abertura', pq.abertura)}
+      ${cartoes('Laterais', D, 'o_lateral', comPadrao('lateral'), m.over?.lateral || '', 'lateral', pq.lateral)}
+    </div>
+    <p class="amb-sec">Tamponamento (acabamento por fora)</p>
+    <p class="dica" style="margin-top:-4px">A largura e a altura do módulo são as de fora, já com o tamponamento.</p>
+    <div class="amb-campos">
+      ${cartoes('Lado esquerdo', D, 'tampE', { nao: 'Sem', sim: 'Com' }, m.tampE || 'nao')}
+      ${cartoes('Lado direito', D, 'tampD', { nao: 'Sem', sim: 'Com' }, m.tampD || 'nao')}
+      ${cartoes('Em cima', D, 'tampT', { nao: 'Sem', sim: 'Com' }, m.tampT || 'nao')}
+      ${[m.tampE, m.tampD, m.tampT].includes('sim') ? campo('Espessura do tamponamento', sel_(D, 'espTamp', { 0: 'Igual à caixa', ...espOpc() }, m.espTamp || 0)) : ''}
     </div>
     <p class="amb-sec">Reforço, fita e fixação</p>
     <div class="amb-campos">
@@ -393,8 +428,8 @@ function desenharEditor() {
       m.over = { ...(m.over || {}) }; const c = k.slice(2), n = num(el.value);
       if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD'].includes(k) ? el.value : num(el.value);
-    if ((k === 'espInt' || k === 'espFrente') && !m[k]) delete m[k];
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT'].includes(k) ? el.value : num(el.value);
+    if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
@@ -448,9 +483,15 @@ function desenharVao() {
         <button class="pequeno" id="vLarg" title="Divisórias entre as partes">na largura</button>
       </div>
       <div class="amb-campos">
-        ${cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas' }, v.frente)}
+        ${cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
         ${gav ? campo('Quantas gavetas', inp(V, 'gav', v.gav)) : campo('Prateleiras soltas', inp(V, 'prat', v.prat))}
-        ${v.frente === 'porta' || v.frente === '2portas' ? campo(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
+        ${v.frente === 'correr' ? campo('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
+        ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campo(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
+        ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
+        ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
+        ${v.frente === 'basculante' ? `<p class="dica largo" style="grid-column:1/-1;margin:0 0 6px">${M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.texto || ''}</p>` : ''}
+        ${!gav ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado' }, v.interno || 'nenhum') : ''}
+        ${v.interno === 'sapateira' || v.interno === 'aramado' ? campo(v.interno === 'sapateira' ? 'Quantas sapateiras (0 = enche)' : 'Quantos cestos', inp(V, 'qtd', v.qtd || 0)) : ''}
       </div>${alturas}`;
   }
   box.innerHTML = `<div class="amb-vao-cab"><b>${titulo}</b><span class="dica">${tam}</span></div>
@@ -467,15 +508,16 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = k === 'frente' ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['frente', 'ladoDob', 'dob', 'interno'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));
   const fazerDiv = (d) => {
     const n = Number(box.querySelector('#vN').value);
     // o conteúdo atual vai para a 1ª parte; as outras começam vazias
-    const primeiro = M.novoVao({ prat: v.prat, frente: v.frente, gav: v.gav, gAlturas: v.gAlturas, gInt: v.gInt });
-    Object.assign(v, { div: d, filhos: [primeiro, ...Array.from({ length: n - 1 }, () => M.novoVao())], tam: [], prat: 0, frente: 'nenhuma', gInt: 0 });
+    const { prat, frente, gav, gAlturas, gInt, folhas, ladoDob, dob, interno, qtd } = v;
+    const primeiro = M.novoVao({ prat, frente, gav, gAlturas, gInt, folhas, ladoDob, dob, interno, qtd });
+    Object.assign(v, { div: d, filhos: [primeiro, ...Array.from({ length: n - 1 }, () => M.novoVao())], tam: [], prat: 0, frente: 'nenhuma', gInt: 0, interno: 'nenhum', qtd: 0 });
     selVao = v.id; redesenha();
   };
   box.querySelector('#vAlt')?.addEventListener('click', () => fazerDiv('h'));
