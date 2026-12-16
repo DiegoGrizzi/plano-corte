@@ -958,3 +958,13 @@ test('chapa 2750 × 1850 (útil 2735 × 1835): peça maior avisa; fundo grande s
   assert.ok(!r.avisos.some(t => /não cabe/.test(t)));
   assert.ok(Math.abs(fd.reduce((s, p) => s + p.x1 - p.x0, 0) - (Math.max(...fd.map(p => p.x1)) - Math.min(...fd.map(p => p.x0)))) < 0.01);
 });
+
+test('painel ripado: largura da ripa (mínimo 30), vão fixo ou ripas rentes nas pontas', () => {
+  const m = M.novoModulo('painel'), ri = () => M.montar(m).regioes[0].ripaInfo;
+  assert.deepStrictEqual(ri(), { n: 40, larg: 30, vao: 15, sobra: 7.5, ponta: false });
+  m.ripaL = 100; assert.strictEqual(ri().n, 15); assert.strictEqual(ri().sobra, 45);
+  m.ripaModo = 'ponta'; const r = ri();
+  assert.strictEqual(r.sobra, 0); assert.ok(Math.abs(r.n * 100 + (r.n - 1) * r.vao - m.L) < 0.01);
+  m.ripaL = 20; assert.strictEqual(ri().larg, 30);
+  assert.ok(M.montar(m).avisos.some(t => /mínima é 30/.test(t)));
+});

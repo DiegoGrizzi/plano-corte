@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161739';
-import { DESENHOS } from './desenhos.js?v=202612161739';
-import * as S from './sala.js?v=202612161739';
-import { folha2d } from './vista2d.js?v=202612161739';
+import * as M from './modelo.js?v=202612161752';
+import { DESENHOS } from './desenhos.js?v=202612161752';
+import * as S from './sala.js?v=202612161752';
+import { folha2d } from './vista2d.js?v=202612161752';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -798,14 +798,15 @@ function desenharEditor() {
     else if (['cego', 'reg', 'pos'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
     else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
     else if (['piaL', 'piaA', 'cubaL', 'cubaP', 'cubaF', 'cubaX'].includes(k) && String(el.value).trim() === '') delete m[k];
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'rtLados', 'sistema', 'trilho', 'pia', 'gaveteiro', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'rtLados', 'sistema', 'trilho', 'pia', 'gaveteiro', 'ripado', 'ripaModo', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     if (simples) {
       // medidas que saem de outras (cama pelo colchão, painel pela ripa): recalcula e mostra
       if (k === 'cL' || k === 'cC') m.colchao = 'outro';
       M.normalizar(m);
-      if (['colchao', 'ripado', 'esp', 'ripaEsp', 'engrossa', 'suporte', 'gaveteiro'].includes(k)) { tudo(true); return; }
+      if (['colchao', 'ripado', 'ripaModo', 'esp', 'ripaEsp', 'engrossa', 'suporte', 'gaveteiro'].includes(k)) { tudo(true); return; }
       for (const c of ['L', 'A', 'P', 'cL', 'cC']) { const i = $('ambEditor').querySelector(`[data-campo="${c}"]`); if (i && i !== el) i.value = m[c] ?? ''; }
+      if ($('ambRipaInfo')) $('ambRipaInfo').innerHTML = ripaTexto(M.montar(m, padrao).regioes[0]?.ripaInfo);
     }
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
@@ -840,15 +841,21 @@ function camposCor(m, pq) {
     + (m.forma && M.SIMPLES.includes(m.forma) ? '' : campo('Cor do fundo', txt(D, 'o_corFundo', m.over?.corFundo, ph('corFundo'))) + campo('Cor das gavetas', txt(D, 'o_corGaveta', m.over?.corGaveta, ph('corGaveta'))));
 }
 
+// resultado do ripado: quantas ripas, o vão entre elas e a sobra nas pontas
+const ripaTexto = (ri) => ri ? `<b>${ri.n} ripas de ${mm(ri.larg)} mm</b>, vão de <b>${mm(ri.vao)} mm</b> entre elas${ri.ponta ? ' (rentes nas pontas)' : `, sobra ${mm(ri.sobra)} mm em cada ponta`}.` : '';
 // editor das partes avulsas e outros móveis (painel, prateleira, mesa, cama): não têm vão
 function editorSimples(m, q, pq) {
   const D = 'data-campo', f = m.forma, fixo = (rot, val) => `<div class="campo"><label>${rot}</label><input value="${mm(val)}" disabled></div>`;
   let med = '', mais = '';
   if (f === 'painel') {
-    med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Altura', inp(D, 'A', m.A)) + campoD('Altura do chão', inp(D, 'chao', m.chao));
-    mais = cartoes('Acabamento', D, 'ripado', { liso: 'Liso', v: 'Ripado em pé', h: 'Ripado deitado' }, m.ripado || 'liso')
-      + (m.ripado === 'v' || m.ripado === 'h' ? campoD('Largura da ripa', inp(D, 'ripaL', m.ripaL || '', '30 (padrão)')) + campoD('Vão entre ripas', inp(D, 'ripaVao', m.ripaVao ?? '', '15 (padrão)'))
-        + campoD('Espessura da ripa', sel_(D, 'ripaEsp', { 0: 'Igual ao painel', ...espOpc() }, m.ripaEsp || 0)) : '');
+    const rip = m.ripado === 'v' || m.ripado === 'h', ri = rip ? M.montar(m, padrao).regioes[0]?.ripaInfo : null;
+    med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Altura', inp(D, 'A', m.A)) + campoD('Altura do chão', inp(D, 'chao', m.chao))
+      + cartoes('Acabamento', D, 'ripado', { liso: 'Liso', v: 'Ripado em pé', h: 'Ripado deitado' }, m.ripado || 'liso')
+      + (rip ? campoD(`Largura da ripa (mínimo ${M.RIPA_MIN})`, inp(D, 'ripaL', m.ripaL || '', `${M.RIPA_MIN} (padrão)`))
+        + campoD(m.ripaModo === 'ponta' ? 'Vão mínimo entre ripas' : 'Vão entre ripas', inp(D, 'ripaVao', m.ripaVao ?? '', '15 (padrão)'))
+        + cartoes('Distribuição', D, 'ripaModo', { vao: 'Vão fixo (sobra igual nas pontas)', ponta: 'Ripas rentes nas pontas (vão calculado)' }, m.ripaModo === 'ponta' ? 'ponta' : 'vao')
+        + campoD('Espessura da ripa', sel_(D, 'ripaEsp', { 0: 'Igual ao painel', ...espOpc() }, m.ripaEsp || 0))
+        + `<p class="dica largo" id="ambRipaInfo" style="grid-column:1/-1;margin:0">${ripaTexto(ri)}</p>` : '');
   } else if (f === 'prateleira') {
     med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Altura do chão', inp(D, 'chao', m.chao))
       + campoD('Engrossada para (0 = sem)', inp(D, 'engrossa', m.engrossa || 0));

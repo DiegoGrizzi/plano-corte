@@ -184,6 +184,7 @@ export const MODELOS = {
 };
 // colchão (NBR 13579): largura × comprimento
 export const COLCHOES = { solteiro: [880, 1880], solteirao: [960, 2030], casal: [1380, 1880], queen: [1580, 1980], king: [1930, 2030] };
+export const RIPA_MIN = 30;
 export const SIMPLES = ['painel', 'prateleira', 'mesa', 'cama', 'diagonal'];
 const FOLGA_CAMA = 20;
 // medidas que saem de outras: cama (pelo colchão), painel (fundura = painel + ripa), prateleira (altura = espessura vista)
@@ -584,15 +585,22 @@ function montarSimples(m, padrao = {}) {
     if (!cabeNaChapa(L, A)) avisar(`Painel de ${fmt(L)} × ${fmt(A)} não cabe numa chapa ${NOME_CHAPA}: divida em partes.`);
     add('Painel', 'tamp', 0, L, 0, A, 0, e, '4 lados');
     if (m.ripado === 'v' || m.ripado === 'h') {
-      // ripas por cima do painel: largura, vão entre elas e espessura; centralizadas (sobra igual nas pontas)
-      const rl = m.ripaL > 0 ? m.ripaL : 30, rv = m.ripaVao >= 0 && m.ripaVao !== undefined && m.ripaVao !== '' ? m.ripaVao : 15, er = m.ripaEsp > 0 ? m.ripaEsp : e;
-      const v = m.ripado === 'v', tot = v ? L : A, n = Math.max(1, Math.floor((tot + rv) / (rl + rv))), ini = (tot - (n * rl + (n - 1) * rv)) / 2;
+      // ripas por cima do painel (largura mínima 30) e espessura; dois jeitos de distribuir:
+      //   vão fixo: o vão digitado entre as ripas, a sobra fica igual nas duas pontas
+      //   rente nas pontas: a 1ª e a última ripa encostam nas bordas; o vão é calculado (o digitado é o máximo)
+      const rl = Math.max(RIPA_MIN, m.ripaL > 0 ? m.ripaL : RIPA_MIN), rv0 = m.ripaVao >= 0 && m.ripaVao !== undefined && m.ripaVao !== '' ? Number(m.ripaVao) : 15, er = m.ripaEsp > 0 ? m.ripaEsp : e;
+      if (m.ripaL > 0 && m.ripaL < RIPA_MIN) avisar(`Ripa de ${fmt(m.ripaL)}: a mínima é ${RIPA_MIN} (ficou ${RIPA_MIN}).`);
+      const v = m.ripado === 'v', tot = v ? L : A, ponta = m.ripaModo === 'ponta';
+      let n = Math.max(1, Math.floor((tot + rv0) / (rl + rv0))), rv = rv0;
+      if (ponta) { if (n < 2) n = 2; rv = (tot - n * rl) / (n - 1); if (rv < 0) { n = Math.max(1, Math.floor(tot / rl)); rv = n > 1 ? (tot - n * rl) / (n - 1) : 0; } }
+      const ini = ponta ? 0 : (tot - (n * rl + (n - 1) * rv)) / 2;
+      const info = `vão de ${fmt(rv)} entre as ripas${ponta ? ', rentes nas pontas' : `, sobra ${fmt(ini)} em cada ponta`}`;
       for (let k = 0; k < n; k++) {
         const a = ini + k * (rl + rv);
-        if (v) add('Ripa', 'porta', a, a + rl, 0, A, e, e + er, '2 comprimentos', er);
-        else add('Ripa', 'porta', 0, L, a, a + rl, e, e + er, '2 comprimentos', er);
+        const r = v ? add('Ripa', 'porta', a, a + rl, 0, A, e, e + er, '2 comprimentos', er) : add('Ripa', 'porta', 0, L, a, a + rl, e, e + er, '2 comprimentos', er);
+        r.obs = info;
       }
-      regiao.ripas = n;
+      regiao.ripas = n; regiao.ripaInfo = { n, larg: rl, vao: rv, sobra: ini, ponta };
     }
   } else if (m.forma === 'prateleira') {
     // prateleira na parede; engrossada: faixa na frente e nos lados embaixo dela (fica com a altura digitada)

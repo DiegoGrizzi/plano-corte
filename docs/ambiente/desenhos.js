@@ -390,6 +390,11 @@ Object.assign(DESENHOS, {
   'sistema:suspensa': svg(`<path d="M6 4 h48 M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(22, 5, 10, 3, false, '#888') + `<circle cx="27" cy="9" r="2.5" fill="${AZL}"/>` + r(24, 11, 6, 30, true), 'de lado'),
   'trilho:sobreposto': svg(r(6, 4, 48, 5, false, CLARO) + r(20, 9, 16, 3, false, '#888') + r(22, 12, 5, 30, true) + r(30, 12, 5, 30, true), 'de lado'),
   'trilho:embutido': svg(r(6, 4, 48, 8, false, CLARO) + `<path d="M20 12 v-4 h16 v4" fill="#fff" stroke="#888"/>` + r(22, 10, 5, 32, true) + r(30, 10, 5, 32, true), 'de lado'),
+  // painel ripado: vão fixo (sobra igual nas pontas, em azul) ou ripas rentes nas pontas (vão calculado, em azul)
+  'ripaModo:vao': svg(r(6, 6, 48, 34, false, CLARO) + [12, 20, 28, 36, 44].map(x => r(x, 6, 4, 34)).join('')
+    + `<path d="M6 43 h6 M48 43 h6" stroke="${AZL}" stroke-width="2"/>`, 'de frente'),
+  'ripaModo:ponta': svg(r(6, 6, 48, 34, false, CLARO) + [6, 17, 28, 39, 50].map(x => r(x, 6, 4, 34)).join('')
+    + `<path d="M10 43 h7 M21 43 h7 M32 43 h7 M43 43 h7" stroke="${AZL}" stroke-width="2"/>`, 'de frente'),
   // folhas de correr vistas de frente, entre as laterais (as de trás um pouco mais escuras); automático = seta da largura
   'folhas:0': svg(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 6, 13, 34, false, CLARO) + r(23, 6, 14, 34, true) + r(35, 6, 13, 34, false, CLARO)
     + `<path d="M14 23 h32 m-3 -3 l3 3 -3 3 m-26 -6 l-3 3 3 3" stroke="${AZL}" fill="none"/>`, 'automático'),
