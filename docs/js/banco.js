@@ -83,6 +83,20 @@
     },
 
     // ---------- ADM ----------
+    // ---------- Ambiente 3D: meus modelos (supabase/18-modelos-ambiente.sql) ----------
+    async modelosAmbiente() {
+      const { data, error } = await sb.from('modelos_ambiente').select('nome,modulo').order('nome');
+      falha(error, 'Não foi possível carregar os modelos.');
+      return data.map(l => ({ mod: l.modulo }));
+    },
+    async salvarModeloAmbiente(mod) {
+      const { error } = await sb.from('modelos_ambiente').upsert({ nome: mod.nome, modulo: mod, atualizado_em: new Date().toISOString() }, { onConflict: 'nome' });
+      falha(error, 'Não foi possível salvar o modelo.');
+    },
+    async excluirModeloAmbiente(nome) {
+      const { error } = await sb.from('modelos_ambiente').delete().eq('nome', nome);
+      falha(error, 'Não foi possível tirar o modelo.');
+    },
     async sessao() { const { data } = await sb.auth.getSession(); return data.session; },
     async entrar(email, senha) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha }); falha(error); },
     async sair() { await sb.auth.signOut(); },

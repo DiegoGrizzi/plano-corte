@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161355';
-import { DESENHOS } from './desenhos.js?v=202612161355';
-import * as S from './sala.js?v=202612161355';
-import { folha2d } from './vista2d.js?v=202612161355';
+import * as M from './modelo.js?v=202612161356';
+import { DESENHOS } from './desenhos.js?v=202612161356';
+import * as S from './sala.js?v=202612161356';
+import { folha2d } from './vista2d.js?v=202612161356';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -840,10 +840,22 @@ function miniatura(m) {
   // de trás para a frente: o que fica na frente cobre o de trás
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[...pc].sort((a, b) => a.z1 - b.z1).map(r).join('')}</svg>`;
 }
-// "Meus modelos": módulos que o usuário salvou para reaproveitar (ficam neste navegador)
+// "Meus modelos": módulos que o usuário salvou para reaproveitar. Ficam no banco (servem em qualquer computador);
+// sem o banco (sem internet ou sem a atualização 18 rodada), ficam neste navegador. A cópia local continua como reserva.
 const CHAVE_MEUS = 'ambiente3d.meusModelos';
-let meus = lerJson(CHAVE_MEUS, []), buscaAdd = '';
+let meus = lerJson(CHAVE_MEUS, []), buscaAdd = '', meusNoBanco = false;
 const salvarMeus = () => localStorage.setItem(CHAVE_MEUS, JSON.stringify(meus));
+async function carregarMeus() {
+  if (!window.Banco?.modelosAmbiente || !(await window.Banco.sessao?.().catch(() => null))) return;
+  try {
+    const banco = await window.Banco.modelosAmbiente();
+    // o que só existe neste navegador (salvo antes do banco) sobe uma vez
+    const nomes = new Set(banco.map(x => x.mod.nome));
+    for (const x of meus.filter(x => !nomes.has(x.mod.nome))) { await window.Banco.salvarModeloAmbiente(x.mod); banco.push(x); }
+    meus = banco.sort((a, b) => a.mod.nome.localeCompare(b.mod.nome, 'pt-BR'));
+    meusNoBanco = true; salvarMeus(); desenharAdd();
+  } catch { /* sem a tabela ou sem conexão: segue com os do navegador */ }
+}
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const cartaoMod = (attr, m, sub, extra = '') => `<div class="amb-mod">${extra}<button type="button" ${attr} title="Adicionar ${m.nome}">${miniatura(m)}<span>${m.nome}</span><small>${sub}</small></button></div>`;
 function desenharAdd() {
@@ -874,15 +886,17 @@ function listarMeus() {
   $('ambMeus').querySelectorAll('[data-tirar]').forEach(el => el.onclick = async () => {
     const x = meus[el.dataset.tirar];
     if (!await confirmar(`"${x.mod.nome}" sai de meus modelos. Os módulos que já estão no ambiente continuam.`, { titulo: 'Tirar o modelo?', ok: 'Tirar', perigo: true })) return;
+    if (meusNoBanco) { try { await window.Banco.excluirModeloAmbiente(x.mod.nome); } catch (e) { avisar(e.message, 'Não deu para tirar'); return; } }
     meus.splice(Number(el.dataset.tirar), 1); salvarMeus(); desenharAdd();
   });
 }
 async function salvarMeuModelo(m) {
   const mod = JSON.parse(JSON.stringify(m)), i = meus.findIndex(x => x.mod.nome === mod.nome);
   if (i >= 0 && !await confirmar(`Já existe "${mod.nome}" em meus modelos. Ele é trocado por este. (Para guardar os dois, mude o nome do módulo antes.)`, { titulo: 'Substituir o modelo?', ok: 'Substituir' })) return;
+  if (meusNoBanco) { try { await window.Banco.salvarModeloAmbiente(mod); } catch (e) { avisar(e.message, 'Não deu para salvar'); return; } }
   if (i >= 0) meus[i] = { mod }; else meus.push({ mod });
   salvarMeus(); desenharAdd();
-  avisar(`"${mod.nome}" está em meus modelos, no Adicionar módulo.`, 'Modelo salvo');
+  avisar(`"${mod.nome}" está em meus modelos, no Adicionar módulo${meusNoBanco ? ' (em qualquer computador)' : ' (só neste navegador: o banco não respondeu)'}.`, 'Modelo salvo');
 }
 
 let preparando = null;
@@ -940,6 +954,7 @@ async function preparar() {
   });
   desenharPadrao();
   desenharSala();
+  carregarMeus();
   iniciar3d();
   tudo();
   enquadrar();
