@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161435';
-import { DESENHOS } from './desenhos.js?v=202612161435';
-import * as S from './sala.js?v=202612161435';
-import { folha2d } from './vista2d.js?v=202612161435';
+import * as M from './modelo.js?v=202612161436';
+import { DESENHOS } from './desenhos.js?v=202612161436';
+import * as S from './sala.js?v=202612161436';
+import { folha2d } from './vista2d.js?v=202612161436';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -37,7 +37,33 @@ function carregar() {
   if (Array.isArray(v1)) return v1.map(M.migrarV1);
   return [M.novoModulo('balcaoMisto'), M.novoModulo('balcaoGav'), M.novoModulo('torre'), M.novoModulo('aereo')];
 }
-const salvar = () => { localStorage.setItem(CHAVE, JSON.stringify(ambiente)); localStorage.setItem(CHAVE_PADRAO, JSON.stringify(padrao)); localStorage.setItem(CHAVE_SALA, JSON.stringify(sala)); };
+const salvar = () => { localStorage.setItem(CHAVE, JSON.stringify(ambiente)); localStorage.setItem(CHAVE_PADRAO, JSON.stringify(padrao)); localStorage.setItem(CHAVE_SALA, JSON.stringify(sala)); guardarPasso(); };
+// desfazer / refazer: cada mudança guarda como estava antes (digitação seguida conta como uma mudança só)
+const historico = [], refazerLista = [];
+let estadoAtual = null, ultimaMudanca = 0;
+const fotoEstado = () => JSON.stringify({ ambiente, sala, padrao });
+function guardarPasso() {
+  const agora = fotoEstado();
+  if (estadoAtual === null) { estadoAtual = agora; return; }
+  if (agora === estadoAtual) return;
+  if (Date.now() - ultimaMudanca > 800) { historico.push(estadoAtual); if (historico.length > 60) historico.shift(); }
+  estadoAtual = agora; ultimaMudanca = Date.now(); refazerLista.length = 0;
+  botoesDesfazer();
+}
+function voltarPara(foto) {
+  const e = JSON.parse(foto);
+  ambiente = e.ambiente; sala = e.sala; padrao = e.padrao;
+  estadoAtual = foto; ultimaMudanca = 0;
+  sel = Math.min(sel, Math.max(0, ambiente.length - 1));
+  if (!ambiente[sel] || !M.acharVao(ambiente[sel].vao, selVao)) selVao = ambiente[sel]?.vao?.id || null;
+  desenharPadrao(); desenharSala(); tudo(); botoesDesfazer();
+}
+function desfazer() { if (!historico.length) return; refazerLista.push(estadoAtual); voltarPara(historico.pop()); }
+function refazer() { if (!refazerLista.length) return; historico.push(estadoAtual); voltarPara(refazerLista.pop()); }
+function botoesDesfazer() {
+  if ($('ambDesfazer')) $('ambDesfazer').disabled = !historico.length;
+  if ($('ambRefazer')) $('ambRefazer').disabled = !refazerLista.length;
+}
 const espPadrao = () => (espLista.includes(15) ? 15 : espLista[0]);
 const modAtual = () => ambiente[sel];
 // avisos do módulo + os do ambiente (bate em outro módulo, passa da parede ou do teto)
@@ -985,6 +1011,17 @@ async function preparar() {
   $('ambRaioX').onchange = (ev) => { raioX = ev.target.checked; desenhar3d(); };
   $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
+  $('ambDesfazer').onclick = desfazer;
+  $('ambRefazer').onclick = refazer;
+  // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z); dentro de um campo de texto fica o desfazer do próprio campo
+  document.addEventListener('keydown', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+    const t = ev.target, campoTexto = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes(t.type)));
+    if (campoTexto || !$('amb2d').classList.contains('oculto')) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); desfazer(); }
+    else if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); refazer(); }
+  });
   // vista 2D: planta, paredes e módulos com cotas; imprimir pelo navegador (lá dá para salvar em PDF)
   const v2Pecas = () => { $('amb2dPecasBox').innerHTML = $('amb2dPecas').checked ? `<h2 style="font-size:16px">Lista de peças e ferragens</h2>${$('ambPecas').innerHTML}` : ''; };
   $('amb2dBtn').onclick = () => {
@@ -995,7 +1032,7 @@ async function preparar() {
   $('amb2dPecas').onchange = v2Pecas;
   $('amb2dPdf').onclick = () => window.print();
   $('amb2dFechar').onclick = () => $('amb2d').classList.add('oculto');
-  $('ambLimpar').onclick = async () => { if (await confirmar(`Os ${ambiente.length} módulos do ambiente são apagados. Não dá para desfazer.`, { titulo: 'Limpar o ambiente?', ok: 'Apagar tudo', perigo: true })) { ambiente = []; sel = 0; selVao = null; tudo(); } };
+  $('ambLimpar').onclick = async () => { if (await confirmar(`Os ${ambiente.length} módulos do ambiente são apagados (dá para voltar com Desfazer, enquanto esta tela estiver aberta).`, { titulo: 'Limpar o ambiente?', ok: 'Apagar tudo', perigo: true })) { ambiente = []; sel = 0; selVao = null; tudo(); } };
   // cada grupo do menu lembra se ficou aberto ou fechado
   // largura do menu: arrasta a barra entre o menu e o 3D (fica salva)
   const tela = $('ambTela'), bar = $('ambArrasta');

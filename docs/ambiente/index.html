@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612161435">
+  <link rel="stylesheet" href="../estilo.css?v=202612161436">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -134,7 +134,7 @@
     <aside class="amb-lado">
       <details class="amb-grupo amb-padrao" data-grupo="padrao"><summary>Padrão da fábrica</summary><div id="ambPadrao"></div></details>
       <details class="amb-grupo" data-grupo="add" open><summary>Adicionar módulo</summary><div class="amb-add" id="ambAdd"></div></details>
-      <details class="amb-grupo" data-grupo="sala"><summary>Paredes do ambiente</summary><div id="ambSala"></div></details>
+      <details class="amb-grupo" data-grupo="sala"><summary>Cômodo (paredes)</summary><div id="ambSala"></div></details>
       <details class="amb-grupo" data-grupo="lista" open><summary>Módulos do ambiente</summary><div class="amb-lista" id="ambLista"></div></details>
       <details class="amb-grupo" data-grupo="editor" open><summary>Módulo selecionado</summary><div id="ambEditor"></div></details>
     </aside>
@@ -148,6 +148,8 @@
           <label><input type="checkbox" id="ambInternas"> Medidas internas</label>
           <label><input type="checkbox" id="ambRaioX"> Raio-x</label>
           <span style="flex:1"></span>
+          <button id="ambDesfazer" title="Desfazer a última mudança (Ctrl+Z)" disabled>↶ Desfazer</button>
+          <button id="ambRefazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
           <button id="ambVista">Enquadrar</button>
           <button id="amb2dBtn" title="Planta, paredes com cotas e módulos, para imprimir ou salvar em PDF">Vista 2D / PDF</button>
           <button id="ambLimpar" class="perigo">Limpar ambiente</button>
@@ -169,9 +171,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612161435"></script>
-  <script src="../js/banco.js?v=202612161435"></script>
+  <script src="../js/util.js?v=202612161436"></script>
+  <script src="../js/banco.js?v=202612161436"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612161435"></script>
+  <script type="module" src="ambiente3d.js?v=202612161436"></script>
 </body>
 </html>
