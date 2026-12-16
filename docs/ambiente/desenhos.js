@@ -194,6 +194,10 @@ for (const n of [2, 3]) for (let k = 0; k < n; k++) {
   DESENHOS[`parte:v:${k}:${n}`] = svg(Array.from({ length: n }, (_, j) => r(8 + j * w, 4, w, 38, j === k, j === k ? undefined : CLARO)).join(''), 'de frente');
   DESENHOS[`parte:h:${k}:${n}`] = svg(Array.from({ length: n }, (_, j) => r(8, 4 + j * h, 44, h, j === k, j === k ? undefined : CLARO)).join(''), 'de frente');
 }
+// prateleiras: espaços iguais (automático) ou a medida de cada espaço; med:pal = o espaço que o número mede
+DESENHOS['pModo:auto'] = med(caixaF() + r(12, 17, 36, 3, true) + r(12, 27, 36, 3, true) + seta(54, 8, 54, 17) + seta(54, 20, 54, 27) + seta(54, 30, 54, 38), 'de frente');
+DESENHOS['pModo:medida'] = med(caixaF() + r(12, 13, 36, 3, true) + r(12, 30, 36, 3, true) + seta(54, 16, 54, 30), 'de frente');
+DESENHOS['med:pal'] = med(caixaF() + r(12, 17, 36, 3) + r(12, 27, 36, 3) + r(12, 20, 36, 7, false, '#cfe0ff') + seta(54, 20, 54, 27), 'de frente');
 DESENHOS['med:gal'] = svg(r(8, 4, 44, 11, false, '#c7a06a') + r(8, 17, 44, 11, true) + r(8, 30, 44, 12, false, '#c7a06a'), 'de frente');
 
 // basculante: porta aberta no ângulo (de lado: caixa à esquerda, frente à direita, dobradiça em cima; pistão em azul)

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612161450">
+  <link rel="stylesheet" href="../estilo.css?v=202612161623">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -105,6 +105,12 @@
     .amb-mais summary { cursor: pointer; font-size: 13px; color: var(--texto-2, #555); margin-bottom: 6px; }
     .amb-nome { font-size: 16px; font-weight: 600; height: 38px; margin-bottom: 10px; width: 100%; }
     .amb-vao { border: 1px solid #b9cdf0; background: #f3f7fe; border-radius: var(--raio); padding: 10px 12px; margin-top: 10px; }
+    .amb-vao.foco { animation: ambFoco 1.2s ease-out; }
+    @keyframes ambFoco { from { box-shadow: 0 0 0 4px #2f6fdf; } to { box-shadow: 0 0 0 0 transparent; } }
+    .amb-prat { border-bottom: 1px solid #d6e2f6; padding-bottom: 8px; margin-bottom: 10px; }
+    .amb-prat .amb-dividir { margin-bottom: 6px; }
+    .amb-prat .amb-dividir b { margin-right: 4px; }
+    .amb-prat button[data-pmais] { width: 32px; height: 32px; font-size: 18px; padding: 0; }
     .amb-vao-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
     .amb-subir { margin-bottom: 8px; }
     .amb-dividir { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
@@ -179,9 +185,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612161450"></script>
-  <script src="../js/banco.js?v=202612161450"></script>
+  <script src="../js/util.js?v=202612161623"></script>
+  <script src="../js/banco.js?v=202612161623"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612161450"></script>
+  <script type="module" src="ambiente3d.js?v=202612161623"></script>
 </body>
 </html>

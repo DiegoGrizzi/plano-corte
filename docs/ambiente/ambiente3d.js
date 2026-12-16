@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161450';
-import { DESENHOS } from './desenhos.js?v=202612161450';
-import * as S from './sala.js?v=202612161450';
-import { folha2d } from './vista2d.js?v=202612161450';
+import * as M from './modelo.js?v=202612161623';
+import { DESENHOS } from './desenhos.js?v=202612161623';
+import * as S from './sala.js?v=202612161623';
+import { folha2d } from './vista2d.js?v=202612161623';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -146,7 +146,7 @@ function iniciar3d() {
       return;
     }
     const hit = ray.intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod !== undefined))[0];
-    if (hit) { sel = hit.object.userData.mod; selVao = hit.object.userData.vao; tudo(); }
+    if (hit) { sel = hit.object.userData.mod; selVao = hit.object.userData.vao; tudo(); focarVao(); }
   });
   (function loop() { requestAnimationFrame(loop); controles.update(); paredesVisiveis(); renderer.render(cena, camera); })();
   iniciado = true;
@@ -622,6 +622,14 @@ function desenharLista() {
 // cada seção do editor abre e fecha no título (lembra quais ficaram abertas); só Medidas começa aberta
 const CHAVE_SECOES = 'ambiente3d.secoes';
 const secoesAbertas = new Set(lerJson(CHAVE_SECOES, ['Medidas (mm)']));
+// clique num vão no 3D: abre o "Módulo selecionado" e leva a edição do vão para a vista, piscando
+function focarVao() {
+  const box = $('ambVao'), grupo = box?.closest('details');
+  if (!box || !box.innerHTML.trim()) return;
+  if (grupo && !grupo.open) grupo.open = true;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  box.classList.remove('foco'); void box.offsetWidth; box.classList.add('foco');
+}
 function secoes(raiz) {
   for (const t of [...raiz.children].filter(el => el.matches('p.amb-sec'))) {
     const nome = t.textContent.trim(), det = document.createElement('details'), sum = document.createElement('summary');
@@ -889,11 +897,11 @@ function desenharVao() {
         <button class="pequeno" id="vLarg" title="Divisórias entre as partes">na largura</button>
       </div>
       ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
+      ${blocoPrat(v, reg, gav)}
       <div class="amb-campos">
         ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
         ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
-        ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? '' : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
-        ${!gav && v.prat > 0 && !['colmeia', 'adega', 'eletro'].includes(v.interno) && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Prateleiras de', V, 'pratVidro', { nao: 'MDF', sim: 'Vidro 8 mm' }, v.pratVidro === 'sim' ? 'sim' : 'nao') : ''}
+        ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ''}
         ${gav ? '' : cartoes('LED embaixo da peça de cima', V, 'led', { nao: 'Sem', usinagem: 'Só a usinagem (canal)', perfil: 'Usinagem + perfil' }, v.led || 'nao')}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${v.frente && v.frente !== 'nenhuma' && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? corFrenteVao(v, m) : ''}
@@ -926,14 +934,23 @@ function desenharVao() {
   box.querySelectorAll('[data-tam]').forEach(el => el.addEventListener('change', () => {
     const t = [...(v.tam || [])], n = num(el.value); t[Number(el.dataset.tam)] = n > 0 ? n : null; v.tam = t; redesenha();
   }));
+  box.querySelectorAll('[data-pal]').forEach(el => el.addEventListener('change', () => {
+    const t = [...(v.pAlturas || [])], n = num(el.value); t[Number(el.dataset.pal)] = n > 0 ? n : null; v.pAlturas = t; redesenha();
+  }));
+  box.querySelectorAll('[data-pmais]').forEach(b => b.onclick = () => {
+    v.prat = Math.max(0, Math.floor(v.prat || 0) + Number(b.dataset.pmais)); v.pAlturas = (v.pAlturas || []).slice(0, v.prat + 1); redesenha();
+  });
+  box.querySelector('#pLimpar')?.addEventListener('click', () => { v.pAlturas = []; redesenha(); });
   box.querySelectorAll('[data-gal]').forEach(el => el.addEventListener('change', () => {
     const t = [...(v.gAlturas || [])], n = num(el.value); t[Number(el.dataset.gal)] = n > 0 ? n : null; v.gAlturas = t; redesenha();
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
     if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
-    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led', 'pModo'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
+    if (k === 'prat') v.pAlturas = (v.pAlturas || []).slice(0, v.prat + 1);
+    if (k === 'pModo') { delete v.pModo; if (el.value === 'auto') v.pAlturas = []; else v.pModo = 'medida'; }
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
     redesenha();
   }));
@@ -953,6 +970,32 @@ function desenharVao() {
     if (!(await confirmar('O vão volta a ser um só. O que estiver dentro das partes (prateleiras, frentes, gavetas) some.', { titulo: 'Desfazer a divisão?', ok: 'Desfazer', perigo: true }))) return;
     Object.assign(v, { div: null, filhos: [], tam: [] }); redesenha();
   });
+}
+
+// bloco de prateleiras do vão final: quantidade com − / +, espaços iguais (automático) ou a medida de cada espaço
+function blocoPrat(v, reg, gav) {
+  const V = 'data-vcampo';
+  if (gav || ['colmeia', 'adega', 'eletro', 'giratoria'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente)) return '';
+  const n = Math.max(0, Math.floor(v.prat || 0));
+  const medida = v.pModo === 'medida' || (v.pAlturas || []).some(h => h > 0);
+  const hs = (reg?.alturas || []).map(([a, b]) => b - a).reverse();   // o 1º é o de cima
+  let espacos = '';
+  if (n && medida) {
+    espacos = `<p class="dica" style="margin:4px 0">Digite a medida livre de cada espaço, de cima para baixo. Os que ficarem em branco repartem o que sobra.</p>
+      <div class="amb-campos">${Array.from({ length: n + 1 }, (_, k) => {
+        const nome = k === 0 ? '1º espaço (em cima)' : k === n ? `${k + 1}º (embaixo)` : `${k + 1}º espaço`;
+        return campoD(nome, inp('data-pal', k, v.pAlturas?.[k] > 0 ? v.pAlturas[k] : '', hs[k] ? mm(hs[k]) : ''), 'pal');
+      }).join('')}</div>
+      ${(v.pAlturas || []).some(h => h > 0) ? '<div class="acoes" style="justify-content:flex-start;margin:0"><button class="pequeno" id="pLimpar">Limpar medidas</button></div>' : ''}`;
+  } else if (n && hs.length) espacos = `<p class="dica" style="margin:4px 0">${n + 1} espaços iguais de ${mm(hs[0])} mm.</p>`;
+  return `<div class="amb-prat">
+    <div class="amb-dividir"><b>Prateleiras soltas</b>
+      <button class="pequeno" data-pmais="-1" ${n ? '' : 'disabled'} title="Tirar uma prateleira">−</button>
+      ${inp(V, 'prat', n).replace('<input', '<input style="width:56px;text-align:center"')}
+      <button class="pequeno" data-pmais="1" title="Pôr mais uma prateleira">+</button></div>
+    ${n ? `<div class="amb-campos">${cartoes('Espaço entre as prateleiras', V, 'pModo', { auto: 'Iguais (automático)', medida: 'Medida de cada espaço' }, medida ? 'medida' : 'auto')}
+      ${cartoes('Prateleiras de', V, 'pratVidro', { nao: 'MDF', sim: 'Vidro 8 mm' }, v.pratVidro === 'sim' ? 'sim' : 'nao')}</div>` : ''}
+    ${espacos}</div>`;
 }
 
 // ---------- Lista de peças ----------

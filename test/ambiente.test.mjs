@@ -677,9 +677,9 @@ test('sala: cômodo automático, 4 paredes, colisão e encaixe ao arrastar', asy
   const w = ps[2].caixa({ x0: 0, x1: c.L, z0: 0, z1: c.P });
   assert.deepStrictEqual([w.x0, w.x1, w.z0, w.z1], [0, c.P, 550, 550 + c.L]);
   assert.deepStrictEqual(S.conflitos([a, b, c]).flat(), []);
-  // automático: mínimo 3000 × 3000; cresce para caber
-  assert.deepStrictEqual([S.salaDe([a]).W, S.salaDe([a]).D], [3000, 3000]);
-  assert.strictEqual(S.salaDe([a, b, { ...b, pos: 3500 }]).W, 4300);
+  // automático: começa com 5000 × 3000 × 2700; cresce para caber
+  assert.deepStrictEqual([S.salaDe([a]).W, S.salaDe([a]).D, S.salaDe([a]).H], [5000, 3000, 2700]);
+  assert.strictEqual(S.salaDe([a, b, { ...b, pos: 5500 }]).W, 6300);
   // na parede da direita e da frente ficam de costas para ela
   const s = { W: 4000, D: 3000, H: 2700, auto: false };
   const pd = S.posicoes([{ ...a, parede: 'D', pos: 1000 }], s)[0].caixa({ x0: 0, x1: a.L, z0: 0, z1: a.P });
@@ -832,4 +832,28 @@ test('nicho com LED: canal na peça de cima do vão e perfil na lista de ferrage
   const u = { ...n, vao: { ...n.vao, led: 'usinagem' } };
   assert.ok(M.montar(u).pecas.some(p => /canal para perfil LED/.test(p.obs || '')));
   assert.ok(!M.ferragens(u).some(x => /perfil LED/.test(x)));
+});
+
+test('prateleiras soltas: espaços iguais ou com a medida de cada espaço', () => {
+  const m = M.novoModulo('roupeiro');
+  const dir = m.vao.filhos[1].filhos[1];   // coluna das prateleiras
+  const prats = (mm) => M.montar(mm).pecas.filter(p => p.vao === dir.id && p.nome === 'Prateleira').map(p => p.y0).sort((a, b) => a - b);
+  const reg = (mm) => M.montar(mm).regioes.find(r => r.id === dir.id) || M.montar(mm).regioes.find(r => r.vao === dir.id);
+  // automático: 4 prateleiras, 5 espaços iguais
+  const y = prats(m), e = m.esp;
+  assert.strictEqual(y.length, 4);
+  const passos = y.slice(1).map((v, k) => v - y[k]);
+  passos.forEach(p => assert.ok(Math.abs(p - passos[0]) < 0.01));
+  // tirar e pôr: 2 prateleiras
+  dir.prat = 2; assert.strictEqual(prats(m).length, 2);
+  // medida de cada espaço: 1º (em cima) 300, os outros repartem
+  dir.prat = 2; dir.pAlturas = [300];
+  const y2 = prats(m), topo = Math.max(...M.montar(m).pecas.filter(p => p.vao === dir.id && p.nome === 'Prateleira').map(p => p.y1));
+  const esp = M.espacosPrat(dir, 1000, 2, e);
+  assert.strictEqual(esp.hs[0], 300);
+  assert.ok(Math.abs(esp.hs[1] - esp.hs[2]) < 0.01);
+  assert.strictEqual(y2.length, 2);
+  // espaços que não fecham a conta avisam
+  dir.pAlturas = [300, 300, 300];
+  assert.ok(M.montar(m).avisos.some(t => /Prateleiras do .*somam 900/.test(typeof t === 'string' ? t : t.texto || t.t || JSON.stringify(t))));
 });

@@ -139,7 +139,7 @@ export function acharVao(raiz, id, pai = null) {
   return null;
 }
 // renova os ids (ao duplicar um módulo)
-export function clonarVao(v) { return { ...v, id: nid(), filhos: (v.filhos || []).map(clonarVao), tam: [...(v.tam || [])], gAlturas: [...(v.gAlturas || [])] }; }
+export function clonarVao(v) { return { ...v, id: nid(), filhos: (v.filhos || []).map(clonarVao), tam: [...(v.tam || [])], gAlturas: [...(v.gAlturas || [])], pAlturas: [...(v.pAlturas || [])] }; }
 
 // ---------- Modelos de partida ----------
 const folha = (x) => novoVao(x);
@@ -998,11 +998,17 @@ function vao(v, rect, capa, ctx, cam) {
   const yb = rect.y0 + ni0 * ctx.q.gIntAlt;      // prateleiras soltas ficam acima das gavetas internas
   // colmeia, adega e eletro ocupam o vão: sem prateleiras soltas
   const n = ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? 0 : Math.max(0, Math.floor(v.prat || 0));
-  const passo = (rect.y1 - yb - n * e) / (n + 1);
+  // espaços entre as prateleiras: iguais (automático) ou com a medida de cada um (pAlturas, o 1º é o de cima;
+  // os em branco repartem o que sobra)
+  const esp = espacosPrat(v, rect.y1 - yb, n, e);
+  if (n && Math.abs(esp.soma - esp.livre) > 0.5) avisar(`Prateleiras do ${nomeVao(cam)}: os espaços somam ${fmt(esp.soma)}; precisam somar ${fmt(esp.livre)} (deixe algum em branco).`, v.id);
+  if (n && esp.hs.some(h => h < 50)) avisar(`Prateleiras do ${nomeVao(cam)}: sobrou espaço com menos de 50 mm entre prateleiras.`, v.id);
+  const ys = [];   // y de baixo de cada prateleira, de baixo para cima
+  { let y = yb; const hs = [...esp.hs].reverse(); for (let k = 0; k < n; k++) { y += hs[k]; ys.push(y); y += e; } }
   reg.alturas = [];   // espaços livres entre as prateleiras (para as medidas internas)
-  for (let k = 0; k <= n; k++) reg.alturas.push([yb + k * (passo + e), yb + k * (passo + e) + passo]);
+  { let y = yb; const hs = [...esp.hs].reverse(); for (let k = 0; k <= n; k++) { reg.alturas.push([y, y + hs[k]]); y += hs[k] + e; } }
   for (let k = 0; k < n; k++) {
-    const y0 = yb + passo * (k + 1) + e * k;
+    const y0 = ys[k];
     if (v.pratVidro === 'sim') {
       // prateleira de vidro (não sai da chapa): vai na lista de vidros, apoiada em suporte de vidro nos mesmos furos
       const pv = add('Prateleira de vidro', 'vidro', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + VIDRO_PRAT, zc, PfV - q.recuoPrat, '', v.id, VIDRO_PRAT);
@@ -1330,6 +1336,11 @@ export const ELETRO = {
 };
 
 // alturas das frentes de gaveta (de cima para baixo): digitadas ficam fixas, as vazias dividem o resto
+// espaços livres de um vão com n prateleiras soltas (o 1º é o de cima); h = altura útil, e = espessura
+export function espacosPrat(v, h, n, e) {
+  const { lens, livre, soma } = dividir(h, n + 1, (v.pAlturas || []).slice(0, n + 1), e);
+  return { hs: lens, livre, soma };
+}
 export function alturasFrentes(v, capaH, f) {
   const n = Math.max(1, Math.floor(v.gav || 1));
   const { lens, livre, soma } = dividir(capaH - f * n + f * (n - 1), n, v.gAlturas, f);

@@ -6,9 +6,9 @@
 // m.pos = distância do canto até o módulo, ao longo da parede (fundo e frente: a partir da parede da esquerda;
 // esquerda e direita: a partir da parede do fundo). Sem pos, encosta no anterior da mesma parede.
 
-export const SALA_PADRAO = { W: 3000, D: 3000, H: 2700, auto: true };
+export const SALA_PADRAO = { W: 5000, D: 3000, H: 2700, auto: true };
 export const PAREDES = { fundo: 'Fundo', E: 'Esquerda', D: 'Direita', F: 'Frente' };
-const MIN = 3000;
+const MIN_W = 5000, MIN = 3000;   // cômodo automático começa com 5000 × 3000 × 2700
 
 // até onde o módulo vem para a frente (o canto em L vem até a medida da outra parede)
 export const fundura = (m) => (m.forma === 'L' || m.forma === 'diagonal' ? Math.max(m.L2 || 0, m.P || 0) : m.P || 0);
@@ -34,13 +34,13 @@ function ao(ambiente) {
   });
 }
 
-// cômodo de verdade: o digitado ou, no automático, o que cabe os módulos (mínimo 3000 × 3000)
+// cômodo de verdade: o digitado ou, no automático, o que cabe os módulos (mínimo 5000 × 3000)
 export function salaDe(ambiente, sala = SALA_PADRAO) {
   const s = migrarSala(sala);
   if (!s.auto) return s;
   const os = ao(ambiente), ext = (ps) => Math.max(0, ...ambiente.map((m, i) => (ps.includes(os[i].parede) ? os[i].o + (m.L || 0) : 0)));
   const fund = (p) => Math.max(0, ...ambiente.map((m, i) => (os[i].parede === p ? fundura(m) : 0)));
-  const W = subir(Math.max(MIN, ext(['fundo', 'F']), fund('E') + fund('D') + 600));
+  const W = subir(Math.max(MIN_W, ext(['fundo', 'F']), fund('E') + fund('D') + 600));
   const D = subir(Math.max(MIN, ext(['E', 'D']), fund('fundo') + fund('F') + 600));
   return { ...s, W, D };
 }
