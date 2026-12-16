@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161421';
-import { DESENHOS } from './desenhos.js?v=202612161421';
-import * as S from './sala.js?v=202612161421';
-import { folha2d } from './vista2d.js?v=202612161421';
+import * as M from './modelo.js?v=202612161435';
+import { DESENHOS } from './desenhos.js?v=202612161435';
+import * as S from './sala.js?v=202612161435';
+import { folha2d } from './vista2d.js?v=202612161435';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -20,7 +20,8 @@ padrao = M.migPega(padrao, 0);   // pega antiga → posição + modelo do puxado
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
 const CHAVE_SALA = 'ambiente3d.sala';
-let sala = { ...S.SALA_PADRAO, ...lerJson(CHAVE_SALA, {}) };
+let sala = S.migrarSala(lerJson(CHAVE_SALA, null));
+const salaAgora = () => S.salaDe(ambiente, sala);   // o cômodo de verdade (no automático, o que cabe os módulos)
 let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;
 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
@@ -77,10 +78,12 @@ function iniciar3d() {
     if (ev.button !== 0) return;
     const hit = raio(ev).intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod === sel))[0];
     if (!hit) return;
-    const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y), ps = S.posicoes(ambiente, sala);
-    // fixa a posição de quem está na mesma parede (senão os automáticos andariam junto)
-    ambiente.forEach((m, i) => { if (ps[i].parede === ps[sel].parede && !Number.isFinite(m.pos)) m.pos = ps[i].o; });
-    arr = { plano, p0: hit.point.clone(), o0: ps[sel].o, parede: ps[sel].parede, mexeu: false };
+    const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y), ps = S.posicoes(ambiente, sala), s0 = salaAgora();
+    // fixa a posição de todos (senão os automáticos andariam junto) e o tamanho do cômodo enquanto arrasta
+    ambiente.forEach((m, i) => { if (!Number.isFinite(m.pos)) m.pos = ps[i].o; m.parede = ps[i].parede; });
+    const pp = S.paredePerto(s0, hit.point.x, hit.point.z);
+    // onde pegou no módulo (para ele não pular para o meio do cursor)
+    arr = { plano, s0, pega: pp.parede === ps[sel].parede ? pp.ao - ps[sel].o : (ambiente[sel].L || 0) / 2, mexeu: false };
     controles.enabled = false;
     renderer.domElement.setPointerCapture(ev.pointerId);
   });
@@ -88,14 +91,19 @@ function iniciar3d() {
     if (!arr) return;
     const p = new THREE.Vector3();
     if (!raio(ev).ray.intersectPlane(arr.plano, p)) return;
-    const d = arr.parede === 'fundo' ? p.x - arr.p0.x : arr.parede === 'E' ? p.z - arr.p0.z : p.z - arr.p0.z;
-    const o = S.encaixar(ambiente, sel, arr.o0 + d, sala);
-    if (o === ambiente[sel].pos) return;
-    ambiente[sel].pos = o; arr.mexeu = true;
+    // encosta na parede mais perto do cursor (de costas para ela) e corre ao longo dela, encaixando nos vizinhos
+    const m = ambiente[sel], pp = S.paredePerto(arr.s0, p.x, p.z), L = m.L || 0;
+    if (pp.parede !== m.parede) arr.pega = L / 2;
+    // canto da esquerda e da frente contam ao contrário (o módulo está girado)
+    const pega = pp.parede === 'E' || pp.parede === 'F' ? L - arr.pega : arr.pega;
+    const o = S.encaixar(ambiente, sel, pp.ao - pega, { ...arr.s0, auto: false }, 40, pp.parede);
+    if (o === m.pos && pp.parede === m.parede) return;
+    m.pos = o; m.parede = pp.parede; arr.mexeu = true;
     if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; desenhar3d(); });
   });
   const soltar = () => {
     if (!arr) return;
+    // soltou: o automático volta a valer só para o tamanho do cômodo (as posições ficam fixas)
     const mexeu = arr.mexeu; arr = null; controles.enabled = true;
     if (mexeu) { ini = null; tudo(); }
   };
@@ -114,7 +122,7 @@ function iniciar3d() {
     const hit = ray.intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod !== undefined))[0];
     if (hit) { sel = hit.object.userData.mod; selVao = hit.object.userData.vao; tudo(); }
   });
-  (function loop() { requestAnimationFrame(loop); controles.update(); renderer.render(cena, camera); })();
+  (function loop() { requestAnimationFrame(loop); controles.update(); paredesVisiveis(); renderer.render(cena, camera); })();
   iniciado = true;
 }
 
@@ -180,29 +188,37 @@ function desenhar3d() {
     }
   });
   if (mostrarMedidas) cotas(ps);
-  // chão e paredes da sala
-  const cx0 = Math.min(lim.x0, 0) - 1000, cx1 = Math.max(lim.x1, sala.W || 0) + 1000, cz1 = Math.max(lim.z1, sala.prof || 0) + 1500;
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(cx1 - cx0, cz1 + 300), new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
-  chao.rotation.x = -Math.PI / 2; chao.position.set((cx0 + cx1) / 2, -1, (cz1 - 300) / 2);
+  // cômodo: o chão é ele (W × D) e as 4 paredes ficam por fora; a parede entre a câmera e o cômodo some (loop)
+  const s = salaAgora(), H = s.H > 0 ? s.H : 2700, E = 100;
+  const chao = caixa3d(-E, s.W + E, -20, 0, -E, s.D + E, new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
   grupo.add(chao);
-  if (sala.W > 0) {
-    const H = sala.H > 0 ? sala.H : 2700, matP = new THREE.MeshStandardMaterial({ color: 0xf7f4ee, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
-    const parede = (x0, x1, z0, z1) => { const pm = caixa3d(x0, x1, 0, H, z0, z1, matP); pm.renderOrder = -1; grupo.add(pm);
-      const l = new THREE.LineSegments(new THREE.EdgesGeometry(pm.geometry), new THREE.LineBasicMaterial({ color: 0xb8ad98 })); l.position.copy(pm.position); grupo.add(l); };
-    parede(sala.E ? -100 : 0, sala.D ? sala.W + 100 : sala.W, -100, 0);
-    if (sala.E && sala.prof > 0) parede(-100, 0, 0, sala.prof);
-    if (sala.D && sala.prof > 0) parede(sala.W, sala.W + 100, 0, sala.prof);
-  }
+  const matP = new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: 0.95 });
+  const parede = (lado, x0, x1, z0, z1) => {
+    const pm = caixa3d(x0, x1, 0, H, z0, z1, matP); pm.userData.parede = lado; grupo.add(pm);
+    const l = new THREE.LineSegments(new THREE.EdgesGeometry(pm.geometry), new THREE.LineBasicMaterial({ color: 0xc9c0ae }));
+    l.position.copy(pm.position); l.userData.parede = lado; grupo.add(l);
+  };
+  parede('fundo', -E, s.W + E, -E, 0); parede('F', -E, s.W + E, s.D, s.D + E);
+  parede('E', -E, 0, 0, s.D); parede('D', s.W, s.W + E, 0, s.D);
+  paredesVisiveis();
+}
+
+// a parede que está entre a câmera e o cômodo não aparece (dá para ver dentro de qualquer lado)
+function paredesVisiveis() {
+  if (!camera || !grupo) return;
+  const s = salaAgora(), c = camera.position;
+  const fora = { fundo: c.z < 0, F: c.z > s.D, E: c.x < 0, D: c.x > s.W };
+  for (const o of grupo.children) if (o.userData.parede) o.visible = !fora[o.userData.parede];
 }
 
 // ponto do módulo (x, y, z dentro dele) no mundo
 function ptM(pos, x, y, z) { const w = pos.caixa({ x0: x, x1: x, z0: z, z1: z }); return [w.x0, y, w.z0]; }
 // direção "ao longo da largura" e "para a frente" do módulo no mundo (para os tracinhos das cotas)
-const eixoL = (pos, n) => (pos.parede === 'fundo' ? [n, 0, 0] : [0, 0, n]);
-const eixoP = (pos, n) => (pos.parede === 'fundo' ? [0, 0, n] : [n, 0, 0]);
+const deFrente = (pos) => pos.parede === 'fundo' || pos.parede === 'F';
+const eixoL = (pos, n) => (deFrente(pos) ? [n, 0, 0] : [0, 0, n]);
 // caixa que cabe tudo (módulos e sala), no mundo
 function limites() {
-  const ps = S.posicoes(ambiente, sala), b = { x0: 0, x1: Math.max(800, sala.W || 0), y1: 800, z1: Math.max(600, sala.prof || 0) };
+  const s = salaAgora(), ps = S.posicoes(ambiente, sala), b = { x0: 0, x1: s.W, y1: 800, z1: s.D };
   ambiente.forEach((m, i) => S.volumes(m).forEach(v => {
     const w = ps[i].caixa(v);
     b.x0 = Math.min(b.x0, w.x0); b.x1 = Math.max(b.x1, w.x1); b.z1 = Math.max(b.z1, w.z1); b.y1 = Math.max(b.y1, (m.chao || 0) + v.y1);
@@ -495,22 +511,28 @@ const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima
 const NUM_MOD = Object.keys(ROT_NUM);
 
 // ---------- Lista de módulos ----------
-// paredes da sala: medidas e quais paredes existem (sem largura = sem paredes desenhadas)
+// cômodo: largura, profundidade e pé-direito. No automático ele cresce sozinho para caber os módulos
 function desenharSala() {
-  const D = 'data-sala';
-  $('ambSala').innerHTML = `<div class="amb-campos">
-      ${campoD('Parede do fundo (0 = sem paredes)', inp(D, 'W', sala.W || 0))}
-      ${campoD('Pé-direito', inp(D, 'H', sala.H || ''))}
-      ${cartoes('Parede da esquerda', D, 'E', { nao: 'Sem', sim: 'Com' }, sala.E ? 'sim' : 'nao', 'salaE')}
-      ${cartoes('Parede da direita', D, 'D', { nao: 'Sem', sim: 'Com' }, sala.D ? 'sim' : 'nao', 'salaD')}
-      ${sala.E || sala.D ? campoD('Comprimento das paredes do lado', inp(D, 'prof', sala.prof || '')) : ''}
-    </div>`;
-  $('ambSala').querySelectorAll('[data-sala]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
-    const k = el.dataset.sala;
-    sala[k] = k === 'E' || k === 'D' ? el.value === 'sim' : Math.max(0, num(el.value) || 0);
-    if (el.tagName === 'SELECT') desenharSala();
+  const D = 'data-sala', s = salaAgora();
+  $('ambSala').innerHTML = `<p class="dica" style="margin-top:0">${sala.auto
+    ? 'O cômodo cresce sozinho para caber os módulos. Digite as medidas da obra para fixar.'
+    : 'Medidas da obra. Os módulos encostam nas paredes e avisam se passarem do fim.'}</p>
+    <div class="amb-campos">
+      ${campoD('Largura (parede do fundo)', inp(D, 'W', sala.auto ? '' : s.W, `${mm(s.W)} (automático)`), 'salaW')}
+      ${campoD('Profundidade (paredes do lado)', inp(D, 'D', sala.auto ? '' : s.D, `${mm(s.D)} (automático)`), 'salaD')}
+      ${campoD('Pé-direito', inp(D, 'H', s.H), 'H')}
+    </div>
+    ${sala.auto ? '' : '<button class="pequeno" id="ambSalaAuto">Voltar ao automático</button>'}`;
+  $('ambSala').querySelectorAll('[data-sala]').forEach(el => el.addEventListener('input', () => {
+    const k = el.dataset.sala, n = num(el.value);
+    if (k === 'H') { if (n > 0) sala.H = n; tudo(false); return; }
+    if (!(n > 0)) return;
+    if (sala.auto) { Object.assign(sala, salaAgora(), { auto: false }); }
+    sala[k] = n;
     tudo(false);
   }));
+  $('ambSala').querySelectorAll('[data-sala]').forEach(el => el.addEventListener('change', desenharSala));
+  if ($('ambSalaAuto')) $('ambSalaAuto').onclick = () => { sala.auto = true; desenharSala(); tudo(false); };
 }
 
 function desenharLista() {
@@ -594,9 +616,10 @@ function desenharEditor() {
     </details>`}
     <p class="amb-sec">Onde fica no ambiente</p>
     <div class="amb-campos">
-      ${cartoes('Parede', D, 'parede', { fundo: 'Do fundo', E: 'Da esquerda', D: 'Da direita' }, m.parede || 'fundo')}
-      ${campoD('Distância do canto', inp(D, 'pos', Number.isFinite(m.pos) ? m.pos : '', `${mm(S.posicoes(ambiente, sala)[sel].o)} (encostado no anterior)`))}
-      <p class="dica largo" style="grid-column:1/-1;margin:0">Ou arraste o módulo selecionado no 3D: ele corre na parede e encaixa nos vizinhos.</p>
+      <p class="dica largo" style="grid-column:1/-1;margin:0">Arraste o módulo no 3D: ele encosta sozinho na parede mais perto e encaixa nos vizinhos. Ou digite aqui.</p>
+      ${campo('Parede', sel_(D, 'parede', S.PAREDES, m.parede || 'fundo'))}
+      ${campoD(`Distância do canto ${{ fundo: 'esquerdo', F: 'esquerdo', E: 'do fundo', D: 'do fundo' }[m.parede || 'fundo']}`, inp(D, 'pos', Number.isFinite(m.pos) ? m.pos : '', `${mm(S.posicoes(ambiente, sala)[sel].o)} (encostado no anterior)`))}
+      ${(() => { const f = S.folgas(ambiente, sel, sala); return `<p class="dica largo" style="grid-column:1/-1;margin:0">Livre: ${mm(Math.max(0, f.antes))} mm de um lado e ${mm(Math.max(0, f.depois))} mm do outro (até o vizinho ou o canto).</p>`; })()}
     </div>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
       <button id="ambEsq" class="pequeno" title="Passar para antes na lista (e na parede, se estiver encostado)">←</button><button id="ambDir" class="pequeno" title="Passar para depois na lista (e na parede, se estiver encostado)">→</button>

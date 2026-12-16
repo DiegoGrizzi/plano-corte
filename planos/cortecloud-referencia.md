@@ -270,3 +270,15 @@ Não usar foto/trena: pegar do catálogo técnico do fabricante da ferragem que 
   8,5 (MD 0), 11,5 (MD 3), 17,5 (MD 9). No código: DOB em modelo.js.
 - Pistão: guia de instalação Renna 270 mm (já no código, PISTAO): suporte na lateral a 80–100 da frente conforme ângulo.
 - Outras dobradiças da loja (FGV, Renna, RPRO, Häfele, Hardt) e a de 165° ainda sem manual levantado.
+
+## Cortecloud: ambiente / paredes (16/12/2026, só leitura)
+- Menu do ambiente: Ambiente | Projeto | Decoração | Render | Salvar.
+- **Ambiente** = o cômodo é uma caixa: Largura, Profundidade, Altura (pé-direito), mais texturas de Paredes, Teto e Chão.
+  Não se desenha parede: são as 4 do cômodo, e as que ficam entre a câmera e o cômodo não aparecem.
+- Portas e janelas entram em **Decoração** (junto com cubas, eletrodomésticos, cadeiras...), como objetos no cômodo.
+- Cada móvel tem posição X / Y / Z (mm) e giro R (graus) numa barra embaixo, além de arrastar.
+- MD (das notas de 15/12): cômodo com piso, mover/girar/redimensionar, cotas e guias, colisão (desliga com Ctrl),
+  distâncias de proximidade. A tela de paredes da MD não deu para ver (janela de orçamento em rascunho travando).
+- Nós: cômodo Largura × Profundidade × Pé-direito, que cresce sozinho se ninguém digitar; móvel encosta sozinho na
+  parede mais perto ao arrastar (gira de frente para o cômodo) e encaixa nos vizinhos; mostra a distância até o
+  vizinho/parede de cada lado.

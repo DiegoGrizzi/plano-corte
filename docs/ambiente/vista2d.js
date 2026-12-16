@@ -1,10 +1,10 @@
 // Vista 2D do ambiente para imprimir ou salvar em PDF: planta (de cima), cada parede de frente com cotas,
 // e cada módulo de frente com as medidas. Desenho em SVG, com 1 unidade = 1 mm.
-import * as S from './sala.js?v=202612161421';
+import * as S from './sala.js?v=202612161435';
 
 const COR = { porta: ['#e8d2b4', '#6b4a2b'], gaveta: ['#efe3cf', '#6b4a2b'], tamp: ['#efe6d6', '#6b4a2b'], colchao: ['#fafaf7', '#888'] };
 const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
-const NOME_PAREDE = { fundo: 'Parede do fundo', E: 'Parede da esquerda', D: 'Parede da direita' };
+const NOME_PAREDE = { fundo: 'Parede do fundo', E: 'Parede da esquerda', D: 'Parede da direita', F: 'Parede da frente' };
 
 // cota com tracinhos; horizontal (y fixo) ou vertical (x fixo). fs = tamanho do texto em mm
 function cotaH(x0, x1, y, fs, cor = '#1f3b5c') {
@@ -53,19 +53,12 @@ function parede(itens, comp, H, nome) {
 }
 
 // planta: cada módulo visto de cima, com o número dele; paredes em cinza
-function planta(ambiente, sala, ps) {
+function planta(ambiente, s, ps) {
   const caixas = ambiente.map((m, i) => S.volumes(m).map(v => ps[i].caixa(v)));
-  const tudo = caixas.flat();
-  const x0 = Math.min(0, ...tudo.map(c => c.x0)), x1 = Math.max(sala.W || 0, ...tudo.map(c => c.x1)), z1 = Math.max(sala.prof || 0, ...tudo.map(c => c.z1));
+  const x0 = 0, x1 = s.W, z1 = s.D;
   const fs = Math.max(40, Math.min(90, (x1 - x0) * 0.016));
-  let svg = '';
-  if (sala.W > 0) {
-    svg += `<rect x="${sala.E ? -100 : 0}" y="-100" width="${sala.W + (sala.E ? 100 : 0) + (sala.D ? 100 : 0)}" height="100" fill="#cfc8ba"/>`;
-    if (sala.E && sala.prof) svg += `<rect x="-100" y="0" width="100" height="${sala.prof}" fill="#cfc8ba"/>`;
-    if (sala.D && sala.prof) svg += `<rect x="${sala.W}" y="0" width="100" height="${sala.prof}" fill="#cfc8ba"/>`;
-    svg += cotaH(0, sala.W, -100 - fs * 0.8, fs);
-    if ((sala.E || sala.D) && sala.prof) svg += cotaV(sala.E ? -100 - fs * 0.8 : sala.W + 100 + fs * 1.6, 0, sala.prof, fs);
-  }
+  let svg = `<path d="M-100 -100 H${s.W + 100} V${s.D + 100} H-100 Z M0 0 V${s.D} H${s.W} V0 Z" fill="#cfc8ba" fill-rule="evenodd"/>`;
+  svg += cotaH(0, s.W, -100 - fs * 0.8, fs) + cotaV(-100 - fs * 0.8, 0, s.D, fs);
   caixas.forEach((cs, i) => {
     for (const c of cs) svg += `<rect x="${c.x0}" y="${c.z0}" width="${c.x1 - c.x0}" height="${c.z1 - c.z0}" fill="#efe3cf" stroke="#6b4a2b" stroke-width="3"/>`;
     const c = cs[0];
@@ -86,16 +79,15 @@ function modulo(m, pecas, n) {
 }
 
 export function folha2d(ambiente, sala, montar) {
-  const ps = S.posicoes(ambiente, sala), pecas = ambiente.map(m => { try { return montar(m).pecas; } catch { return []; } });
-  let html = planta(ambiente, sala, ps);
-  for (const par of ['fundo', 'E', 'D']) {
-    const comp = par === 'fundo' ? sala.W : sala[par] ? sala.prof : 0;
+  const s = S.salaDe(ambiente, sala), ps = S.posicoes(ambiente, sala), pecas = ambiente.map(m => { try { return montar(m).pecas; } catch { return []; } });
+  let html = planta(ambiente, s, ps);
+  for (const par of ['fundo', 'E', 'D', 'F']) {
+    const comp = S.comprimento(s, par);
     const itens = ambiente.map((m, i) => ({ m, i, n: i + 1, pecas: pecas[i], o: ps[i].o, par: ps[i].parede })).filter(it => it.par === par);
-    if (!itens.length && !(par === 'fundo' && sala.W)) continue;
-    // no papel, da esquerda para a direita como quem olha para a parede
-    const fim = Math.max(comp || 0, ...itens.map(it => it.o + it.m.L));
-    for (const it of itens) it.u = par === 'E' ? fim - (it.o + it.m.L) : it.o;
-    html += parede(itens, comp || 0, sala.H > 0 && sala.W > 0 ? sala.H : 0, NOME_PAREDE[par]);
+    if (!itens.length) continue;
+    // no papel, da esquerda para a direita como quem olha para a parede (esquerda e frente contam ao contrário)
+    for (const it of itens) it.u = par === 'E' || par === 'F' ? comp - (it.o + it.m.L) : it.o;
+    html += parede(itens, comp, s.H, NOME_PAREDE[par]);
   }
   html += `<section class="v2-folha"><h2>Módulos</h2><div class="v2-mods">${ambiente.map((m, i) => modulo(m, pecas[i], i + 1)).join('')}</div></section>`;
   return html;

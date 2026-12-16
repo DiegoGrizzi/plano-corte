@@ -386,3 +386,9 @@ Object.assign(DESENHOS, {
   'med:H': med(`<path d="M6 44 H54 M6 4 H54" stroke="${LINHA}" stroke-width="3"/>` + seta(30, 4, 30, 44), 'de frente'),
   'med:pos': med(planta(true, true) + r(28, 7, 16, 10, true) + seta(6, 22, 28, 22), 'de cima'),
 });
+// cômodo (de cima): largura e profundidade
+const comodo = `<rect x="8" y="6" width="44" height="38" fill="none" stroke="${LINHA}" stroke-width="3"/>`;
+Object.assign(DESENHOS, {
+  'med:salaW': med(comodo + seta(8, 14, 52, 14), 'de cima'),
+  'med:salaD': med(comodo + seta(16, 6, 16, 44), 'de cima'),
+});

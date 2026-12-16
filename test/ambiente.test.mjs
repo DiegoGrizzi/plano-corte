@@ -667,7 +667,7 @@ test('porta de correr: suspensa, trilho embutido com canal e descontos do kit', 
   assert.ok(M.problemas({ ...g, over: {} }).some(t => /trilho embutido .* é para frentes embutidas/.test(t)));
 });
 
-test('sala: posição nas paredes, colisão entre módulos e encaixe ao arrastar', async () => {
+test('sala: cômodo automático, 4 paredes, colisão e encaixe ao arrastar', async () => {
   const S = await import('../docs/ambiente/sala.js');
   const a = M.novoModulo('balcao'), b = M.novoModulo('balcao'), c = { ...M.novoModulo('aereo'), parede: 'E' };
   let ps = S.posicoes([a, b, c]);
@@ -676,21 +676,38 @@ test('sala: posição nas paredes, colisão entre módulos e encaixe ao arrastar
   const w = ps[2].caixa({ x0: 0, x1: c.L, z0: 0, z1: c.P });
   assert.deepStrictEqual([w.x0, w.x1, w.z0, w.z1], [0, c.P, 550, 550 + c.L]);
   assert.deepStrictEqual(S.conflitos([a, b, c]).flat(), []);
-  // um em cima do outro: os dois avisam
+  // automático: mínimo 3000 × 3000; cresce para caber
+  assert.deepStrictEqual([S.salaDe([a]).W, S.salaDe([a]).D], [3000, 3000]);
+  assert.strictEqual(S.salaDe([a, b, { ...b, pos: 3500 }]).W, 4300);
+  // na parede da direita e da frente ficam de costas para ela
+  const s = { W: 4000, D: 3000, H: 2700, auto: false };
+  const pd = S.posicoes([{ ...a, parede: 'D', pos: 1000 }], s)[0].caixa({ x0: 0, x1: a.L, z0: 0, z1: a.P });
+  assert.deepStrictEqual([pd.x0, pd.x1, pd.z0, pd.z1], [4000 - a.P, 4000, 1000, 1800]);
+  const pf = S.posicoes([{ ...a, parede: 'F', pos: 0 }], s)[0].caixa({ x0: 0, x1: a.L, z0: 0, z1: a.P });
+  assert.deepStrictEqual([pf.x0, pf.x1, pf.z0, pf.z1], [0, 800, 3000 - a.P, 3000]);
+  // um em cima do outro: os dois avisam; aéreo acima do balcão não bate
   const out = S.conflitos([a, { ...b, pos: 400 }]);
   assert.match(out[0][0], /Bate no módulo 2/);
   assert.match(out[1][0], /Bate no módulo 1/);
-  // aéreo acima do balcão, na mesma posição: não bate
   assert.deepStrictEqual(S.conflitos([a, { ...M.novoModulo('aereo'), pos: 0 }]).flat(), []);
-  // sala: passa da parede e do teto; parede que não existe
-  const sala = { W: 1500, prof: 2000, H: 2000, E: false, D: false };
-  const r = S.conflitos([a, b, { ...c, A: 700, chao: 1500 }], sala);
+  // cômodo digitado: passa da parede e do teto
+  const r = S.conflitos([a, b, { ...c, A: 700, chao: 1500 }], { W: 1500, D: 2000, H: 2000, auto: false });
   assert.match(r[1][0], /Passa 100 mm do fim da parede/);
-  assert.ok(r[2].some(t => /parede esquerda, que não existe/.test(t)) && r[2].some(t => /Passa 200 mm do teto/.test(t)));
-  // arrastar: perto do vizinho encaixa nele; longe fica onde soltou
+  assert.ok(r[2].some(t => /Passa 200 mm do teto/.test(t)));
+  // arrastar: perto do vizinho encaixa nele; longe fica onde soltou; não passa do fim da parede
   assert.strictEqual(S.encaixar([a, b], 1, 830), 800);
   assert.strictEqual(S.encaixar([a, b], 1, 1000), 1000);
-  assert.strictEqual(S.encaixar([a, { ...b, L: 600 }], 1, 880, sala), 1500 - 600);
+  assert.strictEqual(S.encaixar([a, b], 1, 9000, s), 4000 - 800);
+  // parede mais perto do cursor
+  assert.deepStrictEqual(S.paredePerto(s, 2000, 200), { parede: 'fundo', ao: 2000 });
+  assert.deepStrictEqual(S.paredePerto(s, 150, 1500), { parede: 'E', ao: 1500 });
+  assert.deepStrictEqual(S.paredePerto(s, 3900, 1500), { parede: 'D', ao: 1500 });
+  assert.deepStrictEqual(S.paredePerto(s, 2000, 2900), { parede: 'F', ao: 2000 });
+  // folgas até o vizinho / canto
+  assert.deepStrictEqual(S.folgas([a, { ...b, pos: 1000 }], 1, s), { antes: 200, depois: 2200 });
+  // sala antiga (W/prof/E/D) vira cômodo
+  assert.deepStrictEqual(S.migrarSala({ W: 4500, prof: 3000, H: 2600, E: true, D: false }), { W: 4500, D: 3000, H: 2600, auto: false });
+  assert.strictEqual(S.migrarSala({ W: 0, H: 2700 }).auto, true);
   // canto em L na parede do fundo + balcão na esquerda depois dele: não bate
   const l = M.novoModulo('cantoL');
   assert.deepStrictEqual(S.conflitos([{ ...l, ladoL: 'E' }, { ...b, parede: 'E' }]).flat(), []);
