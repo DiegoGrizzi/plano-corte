@@ -311,6 +311,15 @@ Object.assign(DESENHOS, {
   'med:reg': med(vizE + caixaC() + r(6, 32, 18, 3, false, '#c7a06a') + r(24, 32, 5, 3, true) + r(30, 32, 24, 3, false, '#c7a06a') + seta(24, 40, 29, 40), 'de cima'),
   'med:L2': med(r(6, 4, 48, 14) + r(40, 18, 14, 24) + seta(57, 4, 57, 42), 'de cima'),
 });
+// roda-teto visto de cima: caixa (bege) com a faixa (azul) na frente e nos lados escolhidos; parede em cima
+{
+  const parede = `<line x1="4" y1="8" x2="56" y2="8" stroke="${LINHA}" stroke-width="2"/>`, cx = r(12, 9, 36, 26, false, CLARO);
+  const fr = r(12, 32, 36, 4, true), e = r(12, 9, 4, 23, true), d = r(44, 9, 4, 23, true);
+  DESENHOS['rtLados:frente'] = svg(parede + cx + fr, 'de cima');
+  DESENHOS['rtLados:3'] = svg(parede + cx + fr + e + d, 'de cima');
+  DESENHOS['rtLados:E'] = svg(parede + cx + fr + e, 'de cima');
+  DESENHOS['rtLados:D'] = svg(parede + cx + fr + d, 'de cima');
+}
 // rodapé, sapata e roda-teto (de frente)
 Object.assign(DESENHOS, {
   'rodFrente:dentro': svg(r(8, 4, 4, 40) + r(48, 4, 4, 40) + r(12, 4, 36, 30, false, CLARO) + r(12, 34, 36, 3) + r(12, 37, 36, 7, true), 'de frente'),

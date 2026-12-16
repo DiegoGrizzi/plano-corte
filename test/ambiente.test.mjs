@@ -857,3 +857,17 @@ test('prateleiras soltas: espaços iguais ou com a medida de cada espaço', () =
   dir.pAlturas = [300, 300, 300];
   assert.ok(M.montar(m).avisos.some(t => /Prateleiras do .*somam 900/.test(typeof t === 'string' ? t : t.texto || t.t || JSON.stringify(t))));
 });
+
+test('roda-teto: só na frente, 3 lados ou em L', () => {
+  const base = { ...M.novoModulo('roupeiro'), rodaTeto: 60 };
+  const rts = (m) => M.montar(m).pecas.filter(p => p.nome === 'Roda-teto');
+  assert.strictEqual(rts(base).length, 1);
+  const tres = rts({ ...base, rtLados: '3' });
+  assert.strictEqual(tres.length, 3);
+  tres.forEach(p => { assert.strictEqual(p.y1, base.A); assert.strictEqual(p.y0, base.A - 60); });
+  const e = rts({ ...base, rtLados: 'E' });
+  assert.strictEqual(e.length, 2);
+  assert.ok(e.some(p => p.x0 === 0 && p.z0 === 0 && p.x1 - p.x0 < 30));
+  const d = rts({ ...base, rtLados: 'D' });
+  assert.ok(d.some(p => p.x1 === base.L && p.z0 === 0 && p.x1 - p.x0 < 30));
+});

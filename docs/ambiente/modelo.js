@@ -225,7 +225,7 @@ export const ladoDobDe = (v, m) => v.ladoDob === 'D' || v.ladoDob === 'E' ? v.la
 // tamponamento: painel de acabamento por fora (lados e/ou em cima). A largura/altura digitada é a TOTAL (com o
 // tamponamento), para caber no espaço medido; a caixa fica mais estreita/baixa por dentro dele.
 // sapata: pé nivelador embaixo das laterais; roda-teto: faixa na frente, em cima da caixa, até o teto (alinhada com a
-// face das frentes). A altura digitada é a final: a caixa diminui o que eles ocupam (como o tamponamento na largura)
+// face das frentes), e se quiser nos lados (rtLados: frente | 3 | E | D). A altura digitada é a final: a caixa diminui o que eles ocupam (como o tamponamento na largura)
 // cada peça com a cor da chapa e a fita (cor e espessura) do grupo dela; o vão pode trocar a cor das frentes dele
 export const GRUPO_COR = { caixa: 'caixa', rodape: 'caixa', fundo: 'fundo', gaveta: 'gaveta', porta: 'frente', tamp: 'frente' };
 export function corDe(q, grupo) {
@@ -326,7 +326,12 @@ function montarPes(m, padrao = {}) {
       const { L, P, L2 } = m;
       if (m.ladoL === 'E') { rod(P + ef, L, P, P + ef); rod(P, P + ef, P, L2); }
       else { rod(0, L - P - ef, P, P + ef); rod(L - P - ef, L - P, P, L2); }
-    } else rod(0, m.L, zF - ef, zF);
+    } else {
+      // frente sempre; lados (no alinhamento de fora da lateral, da parede até a frente): 3 lados, L à esquerda ou à direita
+      rod(0, m.L, zF - ef, zF);
+      const lados = m.rtLados === '3' ? ['E', 'D'] : m.rtLados === 'E' ? ['E'] : m.rtLados === 'D' ? ['D'] : [];
+      for (const l of lados) l === 'E' ? rod(0, ef, 0, zF - ef) : rod(m.L - ef, m.L, 0, zF - ef);
+    }
   }
   return r;
 }
