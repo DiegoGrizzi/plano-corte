@@ -3,9 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161353';
-import { DESENHOS } from './desenhos.js?v=202612161353';
-import * as S from './sala.js?v=202612161353';
+import * as M from './modelo.js?v=202612161355';
+import { DESENHOS } from './desenhos.js?v=202612161355';
+import * as S from './sala.js?v=202612161355';
+import { folha2d } from './vista2d.js?v=202612161355';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -898,6 +899,16 @@ async function preparar() {
   $('ambRaioX').onchange = (ev) => { raioX = ev.target.checked; desenhar3d(); };
   $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
+  // vista 2D: planta, paredes e módulos com cotas; imprimir pelo navegador (lá dá para salvar em PDF)
+  const v2Pecas = () => { $('amb2dPecasBox').innerHTML = $('amb2dPecas').checked ? `<h2 style="font-size:16px">Lista de peças e ferragens</h2>${$('ambPecas').innerHTML}` : ''; };
+  $('amb2dBtn').onclick = () => {
+    $('amb2dCorpo').innerHTML = ambiente.length ? folha2d(ambiente, sala, (m) => M.montar(m, padrao)) : '<p class="dica">Nenhum módulo no ambiente.</p>';
+    v2Pecas();
+    $('amb2d').classList.remove('oculto');
+  };
+  $('amb2dPecas').onchange = v2Pecas;
+  $('amb2dPdf').onclick = () => window.print();
+  $('amb2dFechar').onclick = () => $('amb2d').classList.add('oculto');
   $('ambLimpar').onclick = async () => { if (await confirmar(`Os ${ambiente.length} módulos do ambiente são apagados. Não dá para desfazer.`, { titulo: 'Limpar o ambiente?', ok: 'Apagar tudo', perigo: true })) { ambiente = []; sel = 0; selVao = null; tudo(); } };
   // cada grupo do menu lembra se ficou aberto ou fechado
   // largura do menu: arrasta a barra entre o menu e o 3D (fica salva)

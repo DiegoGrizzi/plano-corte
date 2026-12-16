@@ -9,7 +9,7 @@ for (const f of ['docs/index.html', 'docs/usinagem.html', 'docs/admin/index.html
   fs.writeFileSync(p, s);
 }
 // imports entre módulos JS (o navegador também guarda esses em cache)
-for (const f of ['docs/ambiente/ambiente3d.js']) {
+for (const f of ['docs/ambiente/ambiente3d.js', 'docs/ambiente/vista2d.js']) {
   const p = path.join(__dirname, f);
   const s = fs.readFileSync(p, 'utf8').replace(/(from '\.\/[^'?]+\.js)(\?v=\d+)?'/g, `$1?v=${v}'`);
   fs.writeFileSync(p, s);
