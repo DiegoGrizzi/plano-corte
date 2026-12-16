@@ -34,7 +34,6 @@ export const DESENHOS = {
   'dob:supercurva': svg(r(10, 4, 5, 34) + r(16, 34, 30, 4, true), 'de cima'),
   'dob:165': svg(r(10, 4, 5, 30) + `<rect x="10" y="34" width="34" height="4" fill="${AZ}" stroke="${AZL}" transform="rotate(165 12 36)"/>` + `<path d="M24 34 a12 12 0 0 1 -22 -4" stroke="${AZL}" fill="none" stroke-dasharray="2 2"/>`, 'de cima'),
   'abertura:puxador': svg(porta1(9, 42) + r(44, 14, 3, 16, false, LINHA), 'de frente'),
-  'abertura:pulsador': svg(porta1(9, 42) + `<circle cx="46" cy="22" r="3" fill="#fff" stroke="${AZL}"/><path d="M52 22 h5" stroke="${AZL}"/>`, 'de frente'),
   'dobAmort:sim': svg(r(10, 4, 5, 30) + r(10, 34, 34, 4, true) + `<rect x="16" y="26" width="10" height="5" rx="2" fill="#fff" stroke="${AZL}"/>`, 'de cima'),
   'dobAmort:nao': svg(r(10, 4, 5, 30) + r(10, 34, 34, 4, true), 'de cima'),
   'lateral:simples': svg(r(8, 4, 4, 38, true) + r(48, 4, 4, 38, true) + r(12, 4, 36, 4) + r(12, 38, 36, 4), 'de frente'),
@@ -227,10 +226,8 @@ Object.assign(DESENHOS, {
 // pega das frentes (de frente; a pega em azul)
 const frente1 = () => portaF(9, 5, 42, 34);
 Object.assign(DESENHOS, {
-  'abertura:nenhum': svg(frente1(), 'de frente'),
   'abertura:cava': svg(frente1() + `<path d="M15 5 h30 v4 a3 3 0 0 1 -3 3 h-24 a3 3 0 0 1 -3 -3 z" fill="#fff" stroke="${AZL}"/>`, 'de frente'),
   'abertura:travessa': svg(frente1() + r(9, 7, 42, 3, true) + r(9, 5, 2, 5, true) + r(49, 5, 2, 5, true), 'de frente'),
-  'abertura:passante': svg(r(9, 5, 42, 28, false, CLARO) + portaF(9, 5, 42, 38) + `<line x1="4" y1="33" x2="56" y2="33" stroke="${AZL}" stroke-dasharray="2 2"/>` + seta(54, 33, 54, 43), 'aéreo de frente'),
   'puxBorda:auto': svg(portaF(6, 4, 22, 16) + r(6, 4, 22, 2.5, true) + portaF(32, 24, 22, 16) + r(32, 37.5, 22, 2.5, true) + `<text x="17" y="30" font-size="6" fill="${AZL}" text-anchor="middle">balcão</text><text x="43" y="20" font-size="6" fill="${AZL}" text-anchor="middle">aéreo</text>`, ''),
   'puxBorda:cima': svg(frente1() + r(9, 5, 42, 4, true), 'de frente'),
   'puxBorda:baixo': svg(frente1() + r(9, 35, 42, 4, true), 'de frente'),
@@ -269,3 +266,21 @@ Object.assign(DESENHOS, {
   'dentroInt:nenhuma': svg(r(8, 4, 44, 36, false, CLARO) + r(10, 16, 40, 2) + r(10, 28, 40, 2), 'de frente'),
   'dentroInt:gavetas': svg(r(8, 4, 44, 36, false, CLARO) + gavs(14, 32), 'de frente'),
 });
+
+// puxador: posição (sem, em pé, passante) e o avulso (alça, ponto, concha; alça pela distância entre furos)
+const alca = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="#9aa3ad" stroke="${AZL}" stroke-width=".8"/>`;
+Object.assign(DESENHOS, {
+  'puxBorda:sem': svg(frente1(), 'de frente'),
+  'puxBorda:passCima': med(r(9, 9, 42, 30, false, CLARO) + portaF(9, 3, 42, 36) + `<line x1="4" y1="9" x2="56" y2="9" stroke="${AZL}" stroke-dasharray="2 2"/>` + seta(54, 9, 54, 3), 'balcão de frente'),
+  'puxBorda:passBaixo': med(r(9, 5, 42, 28, false, CLARO) + portaF(9, 5, 42, 38) + `<line x1="4" y1="33" x2="56" y2="33" stroke="${AZL}" stroke-dasharray="2 2"/>` + seta(54, 33, 54, 43), 'aéreo de frente'),
+  'toque:nao': svg(frente1(), 'de frente'),
+  'toque:sim': svg(frente1() + `<circle cx="46" cy="22" r="3" fill="#fff" stroke="${AZL}"/><path d="M52 22 h5" stroke="${AZL}"/>`, 'de frente'),
+  'abertura:puxador': svg(frente1() + alca(44, 12, 3, 20), 'de frente'),
+  'puxUn:alca': svg(frente1() + alca(44, 12, 3, 20), 'de frente'),
+  'puxUn:ponto': svg(frente1() + `<circle cx="45" cy="22" r="2.5" fill="#9aa3ad" stroke="${AZL}" stroke-width=".8"/>`, 'de frente'),
+  'puxUn:concha': svg(frente1() + `<path d="M42 16 h6 v12 h-6 z" fill="#9aa3ad" stroke="${AZL}" stroke-width=".8"/><path d="M43 18 q2 4 0 8" fill="none" stroke="#fff"/>`, 'de frente'),
+});
+for (const f of [64, 96, 128, 160, 192, 256]) {
+  const h = 6 + f / 10, y = 22 - h / 2;
+  DESENHOS['puxFuro:' + f] = med(frente1() + alca(44, y - 2, 3, h + 4) + `<circle cx="45.5" cy="${y}" r=".8" fill="${AZL}"/><circle cx="45.5" cy="${y + h}" r=".8" fill="${AZL}"/>` + seta(40, y, 40, y + h), 'de frente');
+}

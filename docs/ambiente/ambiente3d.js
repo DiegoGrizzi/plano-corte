@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612152002';
-import { DESENHOS } from './desenhos.js?v=202612152002';
+import * as M from './modelo.js?v=202612161020';
+import { DESENHOS } from './desenhos.js?v=202612161020';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -14,6 +14,7 @@ const num = (t) => Number(String(t ?? '').trim().replace(',', '.'));
 let espLista = [15, 18, 25];
 let padrao = M.migrarMontagem(lerJson(CHAVE_PADRAO, {})) || {};
 if (padrao.fixPrat === 'queijinho') padrao.fixPrat = 'cantoneira';   // nome antigo
+padrao = M.migPega(padrao, 0);   // pega antiga → posição + modelo do puxador
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
 let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;
@@ -21,7 +22,12 @@ let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
 function carregar() {
   const v2 = lerJson(CHAVE, null);
-  if (Array.isArray(v2)) return v2.map(m => (m.over && (m.over = M.migrarMontagem(m.over)), m));   // montagem antiga → base + topo
+  const migVao = (v, chao) => { const n = M.migPega(v, chao); if (n !== v) { delete v.abertura; Object.assign(v, n); } (v.filhos || []).forEach(f => migVao(f, chao)); };
+  if (Array.isArray(v2)) return v2.map(m => {
+    if (m.over) m.over = M.migPega(M.migrarMontagem(m.over), m.chao);   // montagem antiga → base + topo; pega antiga → posição + modelo
+    if (m.vao) migVao(m.vao, m.chao);
+    return m;
+  });
   const v1 = lerJson(CHAVE_V1, null);
   if (Array.isArray(v1)) return v1.map(M.migrarV1);
   return [M.novoModulo('balcaoMisto'), M.novoModulo('balcaoGav'), M.novoModulo('torre'), M.novoModulo('aereo')];
@@ -251,8 +257,21 @@ const escolha = (rot, k, over, pv, nomes = M.NOMES_PADRAO[k], attr = `data-campo
     ${Object.entries(nomes).map(([v, t]) => `<button type="button" data-pick="${v === pv ? '' : v}" class="${atual === v ? 'ativo' : ''}" title="${t}">
       ${v === pv ? '<em class="amb-pad">padrão</em>' : ''}${DESENHOS[`${k}:${v}`] || ''}<span>${t}</span></button>`).join('')}</div></div>`;
 };
-// travessa (L na caixa) e porta passante não vão no lado da frente
-const semLado = (aber) => Object.fromEntries(Object.entries(M.NOMES_PADRAO.puxBorda).filter(([k]) => k !== 'lado' || !['travessa', 'passante'].includes(aber)));
+// puxador em duas escolhas, como na Marcenaria Diferente: POSIÇÃO (sem, em pé, em cima, embaixo, passante) e MODELO.
+// e = valores em vigor; f(rótulo, campo, opções) = escolha com desenho; n(rótulo, campo) = medida (null = sem medidas)
+function camposPux(e, f, n, tipo = '') {
+  const pos = e.puxBorda, N = M.NOMES_PADRAO;
+  // travessa (L na caixa), gaveta e basculante não levam puxador em pé; gaveta não é passante
+  const fora = [...(e.abertura === 'travessa' || tipo === 'gavetas' || tipo === 'basculante' ? ['lado'] : []), ...(tipo === 'gavetas' ? ['passCima', 'passBaixo'] : [])];
+  const posicoes = Object.fromEntries(Object.entries(N.puxBorda).filter(([k]) => !fora.includes(k)));
+  let h = f('Posição do puxador', 'puxBorda', posicoes);
+  if (pos === 'sem') return h + f('Sem puxador', 'toque', N.toque);
+  if (pos === 'passCima' || pos === 'passBaixo') return h + (n ? n('Passante: passa da caixa', 'passante') : '');
+  h += f('Modelo do puxador', 'abertura', N.abertura);
+  if (e.abertura === 'puxador') h += f('Puxador avulso', 'puxUn', N.puxUn) + (e.puxUn === 'alca' ? f('Alça: distância entre os furos', 'puxFuro', N.puxFuro) : '');
+  if (e.abertura === 'travessa' && n) h += n('Travessa: vão da mão', 'travVao') + n('Travessa: recuo do espelho', 'travFundo');
+  return h;
+}
 const cartoes = (rot, attr, nome, valores, atual, chave = nome, padraoV) => `<div class="campo largo"><label>${rot}</label>
   <div class="amb-cards">${sel_(attr, nome, valores, atual).replace('<select', '<select hidden')}
   ${Object.entries(valores).map(([v, t]) => `<button type="button" data-pick="${v}" class="${String(atual) === v ? 'ativo' : ''}" title="${t}">
@@ -270,8 +289,8 @@ function desenharPadrao() {
     <div class="amb-campos">
       ${cartoes('Laterais', P, 'lateral', M.NOMES_PADRAO.lateral, q.lateral)}
       ${cartoes('Base', P, 'base', M.NOMES_PADRAO.base, q.base)}
-      ${cartoes('Tampo / travessas', P, 'topo', M.NOMES_PADRAO.topo, q.topo)}
-      ${campoD('Largura da travessa', inp(P, 'travessa', q.travessa))}
+      ${cartoes('Posição do tampo', P, 'topo', M.NOMES_PADRAO.topo, q.topo)}
+      ${campoD('Largura das travessas do tampo', inp(P, 'travessa', q.travessa))}
     </div>
     <p class="amb-sec">Fundo do móvel</p>
     <div class="amb-campos">
@@ -281,25 +300,43 @@ function desenharPadrao() {
       ${q.fundo === 'encaixado' || q.fundo === 'rebaixo' ? campoD(q.fundo === 'rebaixo' ? 'Largura do rebaixo' : 'Profundidade do rasgo', inp(P, 'fundoProf', q.fundoProf))
         + campoD('Folga do fundo (por lado)', inp(P, 'folgaFundo', q.folgaFundo)) : ''}
     </div>
+    <p class="amb-sec">Travessas de reforço (atrás do fundo)</p>
+    <div class="amb-campos">
+      ${cartoes('Travessas', P, 'reguas', M.NOMES_PADRAO.reguas, q.reguas)}
+      ${q.reguas !== 'sem' ? campoD('Largura da travessa de reforço', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
+      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && q.fundo === 'sobreposto' ? cartoes('Fundo pregado com divisória', P, 'reguaDiv', M.NOMES_PADRAO.reguaDiv, q.reguaDiv) : ''}
+    </div>
+    <p class="amb-sec">Divisões e prateleiras</p>
+    <div class="amb-campos">
+      ${campoD('Recuo da divisória', inp(P, 'recuoDiv', q.recuoDiv))}
+      ${campoD('Recuo da prateleira fixa', inp(P, 'recuoPratFixa', q.recuoPratFixa))}
+      ${campoD('Recuo da prateleira solta', inp(P, 'recuoPrat', q.recuoPrat))}
+      ${cartoes('Suporte da prateleira solta', P, 'fixPrat', M.NOMES_PADRAO.fixPrat, q.fixPrat)}
+    </div>
+    <p class="amb-sec">Rodapé (quadro por dentro das laterais)</p>
+    <div class="amb-campos">
+      ${campoD('Recuo da frente', inp(P, 'recuoRodape', q.recuoRodape))}
+      ${campoD('Um reforço a cada (mm)', inp(P, 'vaoReforco', q.vaoReforco))}
+    </div>
     <p class="amb-sec">Frentes</p>
     <div class="amb-campos">
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
-      ${cartoes('Tipos de puxadores', P, 'abertura', M.NOMES_PADRAO.abertura, q.abertura)}
-      ${['cava', 'travessa', 'gola', 'passante'].includes(q.abertura) ? cartoes('Posição do puxador', P, 'puxBorda', semLado(q.abertura), q.puxBorda) : ''}
-      ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(P, 'passante', q.passante)) : ''}
-      ${q.abertura === 'travessa' ? campoD('Travessa: vão da mão', inp(P, 'travVao', q.travVao)) + campoD('Travessa: recuo do espelho', inp(P, 'travFundo', q.travFundo)) : ''}
-      ${cartoes('Dobradiça', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
+      ${campoD('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
+      ${q.frentes === 'embutida' ? campoD('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
+        : campoD('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campoD('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campoD('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
     </div>
-    <p class="amb-sec">Furação da dobradiça (calço único)</p>
+    <p class="amb-sec">Puxadores</p>
+    <div class="amb-campos">
+      ${camposPux(q, (rot, k, nomes) => cartoes(rot, P, k, nomes, q[k]), (rot, k) => campoD(rot, inp(P, k, q[k])))}
+    </div>
+    <p class="amb-sec">Dobradiças</p>
     <p class="dica" style="margin-top:-4px">A usinagem fura só para calço único: 2 furos em linha na lateral.</p>
     <div class="amb-campos">
+      ${cartoes('Amortecedor', P, 'dobAmort', M.NOMES_PADRAO.dobAmort, q.dobAmort)}
       ${campoD('Caneco: da borda da porta', inp(P, 'dobBorda', q.dobBorda))}
       ${campoD('Centro: das pontas da porta', inp(P, 'dobPonta', q.dobPonta))}
       ${campoD('Calço: furos da frente', inp(P, 'calcoFrente', q.calcoFrente))}
       ${campoD('Calço: entre os 2 furos', inp(P, 'calcoPasso', q.calcoPasso))}
-      ${campoD('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
-      ${q.frentes === 'embutida' ? campoD('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
-        : campoD('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campoD('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campoD('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
     </div>
     <p class="amb-sec">Porta de correr</p>
     <div class="amb-campos">
@@ -321,35 +358,6 @@ function desenharPadrao() {
       ${campoD('MDF: kg por m² por mm', inp(P, 'densidade', q.densidade))}
       ${campoD('Peso do puxador (kg)', inp(P, 'pesoPux', q.pesoPux))}
     </div>
-    <p class="amb-sec">Internos</p>
-    <div class="amb-campos">
-      ${campoD('Cabideiro: abaixo do topo', inp(P, 'cabDist', q.cabDist))}
-      ${campoD('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
-      ${campoD('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
-    </div>
-    <p class="amb-sec">Travessas de reforço (atrás do fundo)</p>
-    <div class="amb-campos">
-      ${cartoes('Travessas', P, 'reguas', M.NOMES_PADRAO.reguas, q.reguas)}
-      ${q.reguas !== 'sem' ? campoD('Largura da travessa', inp(P, 'reguaAlt', q.reguaAlt)) : ''}
-      ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && q.fundo === 'sobreposto' ? cartoes('Fundo pregado com divisória', P, 'reguaDiv', M.NOMES_PADRAO.reguaDiv, q.reguaDiv) : ''}
-    </div>
-    <p class="amb-sec">Fita e fixação</p>
-    <div class="amb-campos">
-      ${cartoes('Fita de borda', P, 'fita', M.NOMES_PADRAO.fita, q.fita)}
-      ${cartoes('Fixação da caixa', P, 'fixCaixa', M.NOMES_PADRAO.fixCaixa, q.fixCaixa)}
-      ${cartoes('Suporte da prateleira solta', P, 'fixPrat', M.NOMES_PADRAO.fixPrat, q.fixPrat)}
-    </div>
-    <p class="amb-sec">Divisões e prateleiras</p>
-    <div class="amb-campos">
-      ${campoD('Recuo da divisória', inp(P, 'recuoDiv', q.recuoDiv))}
-      ${campoD('Recuo da prateleira fixa', inp(P, 'recuoPratFixa', q.recuoPratFixa))}
-      ${campoD('Recuo da prateleira solta', inp(P, 'recuoPrat', q.recuoPrat))}
-    </div>
-    <p class="amb-sec">Rodapé (quadro por dentro das laterais)</p>
-    <div class="amb-campos">
-      ${campoD('Recuo da frente', inp(P, 'recuoRodape', q.recuoRodape))}
-      ${campoD('Um reforço a cada (mm)', inp(P, 'vaoReforco', q.vaoReforco))}
-    </div>
     <p class="amb-sec">Gaveta</p>
     <div class="amb-campos">
       ${cartoes('Corrediça', P, 'gCorr', { telescopica: 'Telescópica', oculta: 'Oculta' }, q.gCorr)}
@@ -367,8 +375,19 @@ function desenharPadrao() {
       ${q.gCorr === 'oculta' ? campoD('Altura mínima da caixa', inp(P, 'gMinCaixaOc', q.gMinCaixaOc)) : campoD('Altura mínima da caixa', inp(P, 'gMinCaixa', q.gMinCaixa))}
     </div>
     ${q.gCorr === 'oculta' ? `<p class="dica" style="margin-top:-6px">Oculta (manual Blum TANDEM): largura interna = vão − ${q.gEsp <= 16 ? M.OCULTA.menos16 : M.OCULTA.menos19}; caixa ${M.OCULTA.encurta} mm mais curta que a corrediça; fundo a ${M.OCULTA.fundoMin} da borda de baixo; caixa ${M.OCULTA.folgaBaixo} acima do apoio e ${M.OCULTA.folgaCima} livres em cima; contra fundo apoiado no fundo (se for altura toda: rasgo 35 × 13 nos cantos de trás).</p>` : ''}
+    <p class="amb-sec">Internos</p>
+    <div class="amb-campos">
+      ${campoD('Cabideiro: abaixo do topo', inp(P, 'cabDist', q.cabDist))}
+      ${campoD('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
+      ${campoD('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
+    </div>
+    <p class="amb-sec">Fita e fixação</p>
+    <div class="amb-campos">
+      ${cartoes('Fita de borda', P, 'fita', M.NOMES_PADRAO.fita, q.fita)}
+      ${cartoes('Fixação da caixa', P, 'fixCaixa', M.NOMES_PADRAO.fixCaixa, q.fixCaixa)}
+    </div>
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['puxBorda', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['puxBorda', 'toque', 'puxUn', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -432,19 +451,18 @@ function desenharEditor() {
       ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo)}
       ${m.tampo === 'travessas' ? cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
         + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada') : ''}
+      ${escolha('Posição do tampo', 'topo', m.over?.topo, pq.topo)}
       ${escolha('Base', 'base', m.over?.base, pq.base)}
-      ${escolha('Tampo / travessas', 'topo', m.over?.topo, pq.topo)}
       ${escolha('Fundo', 'fundo', m.over?.fundo, pq.fundo)}
-    </div>
-    <p class="amb-sec">Laterais e frentes</p>
-    <div class="amb-campos">
+      ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
       ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
       ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
+    </div>
+    <p class="amb-sec">Frentes e puxadores</p>
+    <div class="amb-campos">
       ${escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
-      ${escolha('Tipos de puxadores', 'abertura', m.over?.abertura, pq.abertura)}
-      ${['cava', 'travessa', 'gola', 'passante'].includes(q.abertura) ? escolha('Posição do puxador', 'puxBorda', m.over?.puxBorda, pq.puxBorda, semLado(q.abertura)) : ''}
-      ${q.abertura === 'passante' ? campoD('Passante: passa da caixa', inp(D, 'o_passante', m.over?.passante ?? '', `${mm(pq.passante)} (padrão)`)) : ''}
-      ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
+      ${camposPux(q, (rot, k, nomes) => escolha(rot, k, m.over?.[k], pq[k], nomes),
+        (rot, k) => campoD(rot, inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`)))}
     </div>
     <p class="amb-sec">Tamponamento (acabamento por fora)</p>
     <p class="dica" style="margin-top:-4px">A largura e a altura do módulo são as de fora, já com o tamponamento.</p>
@@ -493,6 +511,14 @@ function desenharEditor() {
   desenharVao();
 }
 
+// puxador de uma frente do vão: segue o módulo, ou troca só aqui (cada escolha mostra a do módulo como "padrão")
+function puxVao(m, v) {
+  const qm = M.cfg(m, padrao), e = { ...qm };
+  for (const k of ['puxBorda', 'abertura', 'toque', 'puxUn', 'puxFuro']) if (v[k]) e[k] = v[k];
+  return `<p class="amb-sec largo" style="grid-column:1/-1;margin:4px 0 0">Puxador desta frente</p>`
+    + camposPux(e, (rot, k, nomes) => escolha(rot, k, v[k], qm[k], nomes, `data-vcampo="${k}"`), null, v.frente);
+}
+
 function desenharVao() {
   const m = modAtual(), box = $('ambVao');
   if (!m || !box) return;
@@ -517,14 +543,14 @@ function desenharVao() {
         ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
-        ${['porta', '2portas', 'correr'].includes(v.inteira) ? escolha('Tipo de puxador desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
+        ${['porta', '2portas', 'correr'].includes(v.inteira) ? puxVao(m, v) : ''}
       </div>` : ''}
       <div class="acoes" style="justify-content:flex-start">
         <button class="pequeno" id="vMais">+ 1 parte</button>${n > 2 ? '<button class="pequeno" id="vMenos">− 1 parte</button>' : ''}
         <button class="pequeno perigo" id="vJuntar">Desfazer divisão</button>
       </div>`;
   } else {
-    const gav = v.frente === 'gavetas';
+    const gav = v.frente === 'gavetas', dentroInteira = ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira);
     let alturas = '';
     if (gav && reg) {
       const capaH = M.montar(m, padrao).pecas.filter(p => p.vao === v.id && p.nome === 'Frente de gaveta');
@@ -550,7 +576,7 @@ function desenharVao() {
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
-        ${v.frente !== 'nenhuma' ? escolha('Tipo de puxador desta frente', 'abertura', v.abertura, M.cfg(m, padrao).abertura, M.NOMES_PADRAO.abertura, `data-vcampo="abertura"`) : ''}
+        ${v.frente !== 'nenhuma' && !dentroInteira ? puxVao(m, v) : ''}
         ${v.frente === 'basculante' ? cartoes('Pistão', V, 'semPistao', { nao: 'Com pistão', sim: 'Sem pistão (resolvo por fora)' }, v.semPistao === 'sim' ? 'sim' : 'nao') : ''}
         ${v.frente === 'basculante' && v.semPistao !== 'sim' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
         ${v.frente === 'basculante' && M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.n === 1 ? cartoes('Pistão do lado', V, 'ladoPistao', { E: 'Esquerdo', D: 'Direito' }, v.ladoPistao === 'D' ? 'D' : 'E') : ''}
@@ -573,7 +599,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     redesenha();
   }));

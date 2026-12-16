@@ -235,7 +235,7 @@ test('ferragens: dobradiças, puxadores, fixação e suportes; fita premium', ()
   m.over = { fita: 'premium', fixCaixa: 'parafusoCav' };
   const f = M.ferragens(m);
   assert.ok(f.includes('4 dobradiças retas com amortecedor, calço único (caneco 35)'));
-  assert.ok(f.includes('2 puxadores'));
+  assert.ok(f.includes('2 puxadores alça 128 mm'));
   assert.ok(f.some(t => /parafusos 4,0 × 40/.test(t)) && f.some(t => /cavilha/.test(t)));
   assert.ok(f.includes('4 suportes de prateleira: pino metálico'));
   assert.ok(M.montar(m).pecas.filter(p => p.cls === 'caixa').every(p => p.fita === '4 lados'));
@@ -470,4 +470,32 @@ test('gaveta embutida atrás da porta; sob frente inteira sempre embutida', () =
   m.vao.filhos[1].gEmb = 'sim';
   r = M.montar(m);
   assert.strictEqual(r.pecas.filter(p => p.nome === 'Gaveta interna · frente').length, 3);
+});
+
+test('puxador em posição + modelo (como na Marcenaria Diferente); pega antiga migra', () => {
+  assert.deepStrictEqual(M.migPega({ abertura: 'pulsador' }), { puxBorda: 'sem', toque: 'sim' });
+  assert.deepStrictEqual(M.migPega({ abertura: 'nenhum' }), { puxBorda: 'sem', toque: 'nao' });
+  assert.deepStrictEqual(M.migPega({ abertura: 'passante' }, 1500), { puxBorda: 'passBaixo' });
+  assert.deepStrictEqual(M.migPega({ abertura: 'perfil' }), { abertura: 'gola' });
+  const m = M.novoModulo('balcao');
+  m.vao = M.novoVao({ div: 'h', filhos: [M.novoVao({ frente: 'gavetas', gav: 1 }), M.novoVao({ frente: '2portas' })], tam: [150] });
+  // sem puxador + fecho toque
+  m.over = { puxBorda: 'sem', toque: 'sim' };
+  assert.ok(M.montar(m).pecas.filter(p => p.cls === 'porta').every(p => p.aber === 'pulsador'));
+  // passante em cima: portas passam, a gaveta não
+  m.over = { puxBorda: 'passCima' };
+  const pe = M.montar(m).pecas;
+  assert.strictEqual(pe.find(p => p.nome === 'Frente de gaveta').aber, 'nenhum');
+  // avulso: alça 128 em pé (no 3D) e na lista de ferragens; o vão de baixo troca para ponto
+  m.over = { puxBorda: 'lado', abertura: 'puxador', puxUn: 'alca', puxFuro: '160' };
+  m.vao.filhos[1].puxUn = 'ponto';
+  const pp = M.montar(m).pecas;
+  const pux = pp.filter(p => p.nome === 'Puxador');
+  assert.strictEqual(pux.length, 3);
+  assert.ok(pux.every(p => p.so3d && p.cls === 'metal'));
+  const alca = pux.find(p => p.y1 - p.y0 > 100 || p.x1 - p.x0 > 100);
+  assert.ok(alca && Math.round(Math.max(alca.x1 - alca.x0, alca.y1 - alca.y0)) === 184);   // gaveta: deitada (não vai em pé)
+  const f = M.ferragens(m);
+  assert.ok(f.includes('1 puxador alça 160 mm') && f.includes('2 puxadores ponto'), f.join(' | '));
+  assert.match(pp.find(p => p.nome === 'Porta').obs, /puxador ponto em pé, no lado de abrir/);
 });
