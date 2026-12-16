@@ -201,6 +201,12 @@ DESENHOS['med:pal'] = med(caixaF() + r(12, 17, 36, 3) + r(12, 27, 36, 3) + r(12,
 // porta-pano: de frente, vão com o porta-pano (azul) na lateral escolhida
 DESENHOS['ladoPano:E'] = svg(caixaF() + r(13, 10, 5, 26, true), 'de frente');
 DESENHOS['ladoPano:D'] = svg(caixaF() + r(42, 10, 5, 26, true), 'de frente');
+// esta frente cobre: só a parte (2 portas pequenas) ou junto com as de cima e de baixo / do lado (uma frente grande)
+DESENHOS['cobre:so'] = svg(r(8, 4, 44, 18, false, CLARO) + r(8, 23, 44, 19, true), 'de frente');
+for (let k = 0; k < 6; k++) {
+  DESENHOS[`cobre:h${k}`] = svg(r(8, 4, 44, 38, true) + `<line x1="8" y1="22.5" x2="52" y2="22.5" stroke="${LINHA}" stroke-dasharray="2 2"/>`, 'de frente');
+  DESENHOS[`cobre:v${k}`] = svg(r(8, 4, 44, 38, true) + `<line x1="30" y1="4" x2="30" y2="42" stroke="${LINHA}" stroke-dasharray="2 2"/>`, 'de frente');
+}
 DESENHOS['med:gal'] = svg(r(8, 4, 44, 11, false, '#c7a06a') + r(8, 17, 44, 11, true) + r(8, 30, 44, 12, false, '#c7a06a'), 'de frente');
 
 // basculante: porta aberta no ângulo (de lado: caixa à esquerda, frente à direita, dobradiça em cima; pistão em azul)

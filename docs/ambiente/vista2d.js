@@ -1,6 +1,6 @@
 // Vista 2D do ambiente para imprimir ou salvar em PDF: planta (de cima), cada parede de frente com cotas,
 // e cada módulo de frente com as medidas. Desenho em SVG, com 1 unidade = 1 mm.
-import * as S from './sala.js?v=202612161645';
+import * as S from './sala.js?v=202612161656';
 
 const COR = { porta: ['#e8d2b4', '#6b4a2b'], gaveta: ['#efe3cf', '#6b4a2b'], tamp: ['#efe6d6', '#6b4a2b'], colchao: ['#fafaf7', '#888'] };
 const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -78,7 +78,7 @@ function modulo(m, pecas, n) {
     <p><b>${n} · ${m.nome}</b><br>${mm(m.L)} × ${mm(m.A)} × ${mm(S.fundura(m))} mm${m.chao ? ` · ${mm(yb - m.A)} do chão` : ''}</p></div>`;
 }
 
-export function folha2d(ambiente, sala, montar) {
+export function folha2d(ambiente, sala, montar, explodir = null) {
   const s = S.salaDe(ambiente, sala), ps = S.posicoes(ambiente, sala), pecas = ambiente.map(m => { try { return montar(m).pecas; } catch { return []; } });
   let html = planta(ambiente, s, ps);
   for (const par of ['fundo', 'E', 'D', 'F']) {
@@ -90,5 +90,11 @@ export function folha2d(ambiente, sala, montar) {
     html += parede(itens, comp, s.H, NOME_PAREDE[par]);
   }
   html += `<section class="v2-folha"><h2>Módulos</h2><div class="v2-mods">${ambiente.map((m, i) => modulo(m, pecas[i], i + 1)).join('')}</div></section>`;
+  // vista explodida: cada módulo com as peças afastadas, para ver como monta
+  if (explodir) {
+    const exps = ambiente.map((m, i) => ({ m, n: i + 1, img: explodir(m) })).filter(e => e.img);
+    if (exps.length) html += `<section class="v2-folha"><h2>Vista explodida</h2><div class="v2-exps">${exps.map(e =>
+      `<div class="v2-exp"><img src="${e.img}" alt="Vista explodida do módulo ${e.n}"><p><b>${e.n} · ${e.m.nome}</b></p></div>`).join('')}</div></section>`;
+  }
   return html;
 }

@@ -958,8 +958,8 @@ function vao(v, rect, capa, ctx, cam) {
     if (lens.some(l => l <= 0)) return;
     // na altura: de cima para baixo; na largura: da esquerda para a direita
     let pos = alt ? rect.y1 : rect.x0, capaIni = alt ? capa.y1 : capa.x0;
-    // frente inteira: uma frente só cobre todas as partes de cima a baixo (as partes ficam sem frente)
-    const inteira = alt && !ctx.semFrente && ['porta', '2portas', 'correr'].includes(v.inteira);
+    // frente inteira: uma frente só cobre todas as partes (de cima a baixo ou de um lado ao outro); as partes ficam sem frente
+    const inteira = !ctx.semFrente && ['porta', '2portas', 'correr'].includes(v.inteira);
     // porta de correr embutida cobrindo o vão inteiro: tudo o que fica dentro (divisórias, prateleiras) recua os 2 trilhos
     const recC = inteira && v.inteira === 'correr' && emb ? ctx.ef + q.correrGap : 0;
     const ctxF = inteira ? { ...ctx, semFrente: true, Pf: ctx.Pf - recC, zFrente: (ctx.zFrente ?? P) - recC - (recC ? ctx.ef : 0) } : ctx;
@@ -977,8 +977,8 @@ function vao(v, rect, capa, ctx, cam) {
       } else {
         const d0 = r.x1, d1 = d0 + e;            // divisória logo à direita
         capaFim = ult ? capa.x1 : (d0 + d1) / 2;
-        vao(f, r, emb ? capaEmb(r) : { ...capa, x0: capaIni, x1: capaFim }, ctx, [...cam, k + 1]);
-        if (!ult) add('Divisória', 'caixa', d0, d1, rect.y0, rect.y1, zf, (ctx.zFrente ?? P) - q.recuoDiv, '1 comprimento', v.id, e);
+        vao(f, r, emb ? capaEmb(r) : { ...capa, x0: capaIni, x1: capaFim }, ctxF, [...cam, k + 1]);
+        if (!ult) add('Divisória', 'caixa', d0, d1, rect.y0, rect.y1, zf, (ctxF.zFrente ?? P) - q.recuoDiv, '1 comprimento', v.id, e);
         pos = d1;
       }
       capaIni = capaFim;

@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161645';
-import { DESENHOS } from './desenhos.js?v=202612161645';
-import * as S from './sala.js?v=202612161645';
-import { folha2d } from './vista2d.js?v=202612161645';
+import * as M from './modelo.js?v=202612161656';
+import { DESENHOS } from './desenhos.js?v=202612161656';
+import * as S from './sala.js?v=202612161656';
+import { folha2d } from './vista2d.js?v=202612161656';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -175,6 +175,42 @@ function malhaTorta(pos, m, p, mat) {
   mesh.position.set(wc[0], m.chao + (p.y0 + p.y1) / 2, wc[2]);
   mesh.rotation.y = -Math.atan2(wb[2] - wa[2], wb[0] - wa[0]);
   return mesh;
+}
+// vista explodida do módulo (para a Vista 2D / PDF): cada peça se afasta do centro do móvel na direção em que está;
+// frentes vão mais para a frente. Desenha numa tela à parte e devolve a imagem (PNG)
+let rendExp = null;
+function explodida(m) {
+  try {
+    const { pecas } = M.montar(m, padrao);
+    const W = 900, H = 720;
+    if (!rendExp) rendExp = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    rendExp.setPixelRatio(1); rendExp.setSize(W, H, false);
+    const cena2 = new THREE.Scene(); cena2.background = new THREE.Color(0xffffff);
+    cena2.add(new THREE.HemisphereLight(0xffffff, 0xb8ad98, 1.6));
+    const luz = new THREE.DirectionalLight(0xffffff, 1.2); luz.position.set(1, 2, 3); cena2.add(luz);
+    const c = { x: m.L / 2, y: m.A / 2, z: (m.P || 0) / 2 }, f = 0.55, frente = (m.P || 400) * 0.7;
+    const geos = [];
+    for (const p of pecas) {
+      if (p.cls === 'led') continue;
+      // frentes abrem também para os lados (não tapam o que está dentro)
+      const dx = ((p.x0 + p.x1) / 2 - c.x) * f * (p.cls === 'porta' ? 2.4 : 1), dy = ((p.y0 + p.y1) / 2 - c.y) * f;
+      const dz = ((p.z0 + p.z1) / 2 - c.z) * f + (p.cls === 'porta' || (p.cls === 'gaveta' && /Frente/.test(p.nome)) ? frente : 0);
+      const mat = new THREE.MeshStandardMaterial({ color: p.vidro ? CORES.vidro : CORES[p.cls] ?? CORES.caixa, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        transparent: !!p.vidro, opacity: p.vidro ? 0.4 : 1 });
+      for (const b of pedacos(p)) {
+        const mesh = caixa3d(b.x0 + dx, b.x1 + dx, b.y0 + dy, b.y1 + dy, b.z0 + dz, b.z1 + dz, mat);
+        const lin = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x6b5d45 }));
+        lin.position.copy(mesh.position); cena2.add(mesh, lin); geos.push(mesh.geometry, lin.geometry, mat);
+      }
+    }
+    const caixa = new THREE.Box3().setFromObject(cena2), centro = caixa.getCenter(new THREE.Vector3()), raio = caixa.getBoundingSphere(new THREE.Sphere()).radius;
+    const cam = new THREE.PerspectiveCamera(30, W / H, 10, 100000), dir = new THREE.Vector3(0.75, 0.55, 1.25).normalize();
+    cam.position.copy(centro).addScaledVector(dir, raio / Math.sin((30 * Math.PI / 180) / 2) * 0.92); cam.lookAt(centro);
+    rendExp.render(cena2, cam);
+    const url = rendExp.domElement.toDataURL('image/png');
+    geos.forEach(g => g.dispose());
+    return url;
+  } catch { return ''; }
 }
 function caixa3d(x0, x1, y0, y1, z0, z1, mat) {
   const sx = Math.max(x1 - x0, 0.1), sy = Math.max(y1 - y0, 0.1), sz = Math.max(z1 - z0, 0.1), geo = new THREE.BoxGeometry(sx, sy, sz);
@@ -876,7 +912,10 @@ function desenharVao() {
   let ach = M.acharVao(m.vao, selVao);
   if (!ach) { selVao = m.vao.id; ach = { no: m.vao, pai: null }; }
   const v = ach.no, raiz = v === m.vao;
-  const reg = M.montar(m, padrao).regioes.find(r => r.id === v.id);
+  // vãos de fora deste (do mais perto ao módulo todo) e o que já tem frente inteira cobrindo este vão
+  const fora = []; { let a = ach.pai; while (a) { fora.push(a); a = M.acharVao(m.vao, a.id)?.pai; } }
+  const deFora = fora.find(a => ['porta', '2portas', 'correr'].includes(a.inteira)) || null;
+  const regs = M.montar(m, padrao).regioes, reg = regs.find(r => r.id === v.id);
   const tam = reg ? `${mm(reg.x1 - reg.x0)} × ${mm(reg.y1 - reg.y0)} mm (livre)` : '';
   const titulo = raiz ? 'Vão inteiro' : `Vão ${reg?.cam.join('.') || ''}`;
   const V = 'data-vcampo';
@@ -898,8 +937,8 @@ function desenharVao() {
       Digite só as medidas que importam; as vazias dividem o resto (número cinza).</p>
       <div class="amb-partes">${v.filhos.map((f, k) => `<div class="campo"><label>${nomeParte(k)} ${alt ? 'altura' : 'largura'}</label>
         <div class="amb-linha amb-med">${DESENHOS[`parte:${alt ? 'h' : 'v'}:${Math.min(k, 2)}:${Math.min(n, 3)}`] || ''}${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
-      ${alt ? `<div class="amb-campos">
-        ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
+      ${true ? `<div class="amb-campos">
+        ${deFora ? '<p class="dica largo" style="grid-column:1/-1;margin:0">Um vão de fora já tem frente inteira cobrindo este.</p>' : cartoes(`Frentes das partes (${alt ? 'de cima a baixo' : 'de um lado ao outro'})`, V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
         ${['porta', '2portas'].includes(v.inteira) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
@@ -911,7 +950,7 @@ function desenharVao() {
         <button class="pequeno perigo" id="vJuntar">Desfazer divisão</button>
       </div>`;
   } else {
-    const gav = v.frente === 'gavetas', dentroInteira = ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira);
+    const gav = v.frente === 'gavetas', dentroInteira = !!deFora;
     let alturas = '';
     if (gav && reg) {
       const capaH = M.montar(m, padrao).pecas.filter(p => p.vao === v.id && p.nome === 'Frente de gaveta');
@@ -928,16 +967,20 @@ function desenharVao() {
         <button class="pequeno" id="vAlt" title="Prateleiras fixas entre as partes">na altura</button>
         <button class="pequeno" id="vLarg" title="Divisórias entre as partes">na largura</button>
       </div>
-      ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
+      ${!!deFora ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
       ${secV('Prateleiras', '', blocoPrat(v, reg, gav))}
       ${secV('Frente', `
-        ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
-        ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
+        ${fora.length ? cartoes('Esta frente cobre', V, 'cobre', Object.fromEntries([['so', 'Só esta parte'], ...fora.map((a, k) => {
+          const ra = regs.find(g => g.id === a.id), tam = ra ? ` (${mm(ra.x1 - ra.x0)} × ${mm(ra.y1 - ra.y0)})` : '';
+          return [`${a.div}${k}`, `Junto com ${a.div === 'h' ? 'as partes de cima e de baixo' : 'as partes do lado'}${tam}`];
+        })]), deFora ? `${deFora.div}${fora.indexOf(deFora)}` : 'so') : ''}
+        ${!!deFora ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
+        ${gav && !(!!deFora) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ''}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD('Gavetas internas', inp(V, 'gInt', v.gInt || 0)) : ''}
         ${(['porta', '2portas', 'correr', 'basculante'].includes(v.frente) && v.gInt > 0) || (gav && (v.gEmb === 'sim' || dentroInteira)) ? campoD('Altura de cada gaveta interna (bandeja: 100)', inp(V, 'gIntAlt', v.gIntAlt || '', `${mm(M.cfg(m, padrao).gIntAlt)} (padrão)`)) : ''}
-        ${['porta', '2portas'].includes(v.frente) && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
+        ${['porta', '2portas'].includes(v.frente) && !(!!deFora) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, M.ladoDobDe(v, m)) : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
         ${v.frente === 'basculante' ? cartoes('Pistão', V, 'semPistao', { nao: 'Com pistão', sim: 'Sem pistão (resolvo por fora)' }, v.semPistao === 'sim' ? 'sim' : 'nao') : ''}
@@ -947,7 +990,7 @@ function desenharVao() {
       ${secV('Puxador', `
         ${v.frente !== 'nenhuma' && !dentroInteira ? puxVao(m, v, false) : ''}`)}
       ${secV('Cor da frente', `
-        ${v.frente && v.frente !== 'nenhuma' && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? corFrenteVao(v, m) : ''}`)}
+        ${v.frente && v.frente !== 'nenhuma' && !(!!deFora) ? corFrenteVao(v, m) : ''}`)}
       ${secV('Dentro do vão', `
         ${!gav && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado', colmeia: 'Colmeia', adega: 'Adega', pano: 'Porta-pano', eletro: 'Forno / micro-ondas' }, v.interno || 'nenhum') : ''}
         ${v.interno === 'pano' ? cartoes('Porta-pano do lado (olhando de frente)', V, 'ladoPano', { E: 'Esquerdo', D: 'Direito' }, v.ladoPano === 'E' ? 'E' : 'D') : ''}
@@ -986,6 +1029,16 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
+    if (k === 'cobre') {
+      // só esta parte: tira a frente inteira dos vãos de fora; junto: o vão de fora escolhido ganha a frente inteira
+      // (1 porta até 700 de largura, senão 2) e fica selecionado para escolher o tipo
+      fora.forEach(a => { if (['porta', '2portas', 'correr'].includes(a.inteira)) a.inteira = 'sep'; });
+      if (el.value !== 'so') {
+        const a = fora[Number(el.value.slice(1))], ra = regs.find(g => g.id === a.id);
+        a.inteira = ra && ra.x1 - ra.x0 <= 700 ? 'porta' : '2portas'; selVao = a.id;
+      }
+      redesenha(); return;
+    }
     if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
     v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led', 'pModo', 'ladoPano'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
@@ -1195,7 +1248,7 @@ async function preparar() {
   // vista 2D: planta, paredes e módulos com cotas; imprimir pelo navegador (lá dá para salvar em PDF)
   const v2Pecas = () => { $('amb2dPecasBox').innerHTML = $('amb2dPecas').checked ? `<h2 style="font-size:16px">Lista de peças e ferragens</h2>${$('ambPecas').innerHTML}` : ''; };
   $('amb2dBtn').onclick = () => {
-    $('amb2dCorpo').innerHTML = ambiente.length ? folha2d(ambiente, sala, (m) => M.montar(m, padrao)) : '<p class="dica">Nenhum módulo no ambiente.</p>';
+    $('amb2dCorpo').innerHTML = ambiente.length ? folha2d(ambiente, sala, (m) => M.montar(m, padrao), (m) => (desenhavel(m) ? explodida(m) : '')) : '<p class="dica">Nenhum módulo no ambiente.</p>';
     v2Pecas();
     $('amb2d').classList.remove('oculto');
   };

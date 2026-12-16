@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612161645">
+  <link rel="stylesheet" href="../estilo.css?v=202612161656">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -30,6 +30,10 @@
     .v2-mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
     .v2-mod svg { width: 100%; height: 200px; display: block; }
     .v2-mod p { font-size: 13px; margin: 4px 0 0; }
+    .v2-exps { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+    .v2-exp { break-inside: avoid; }
+    .v2-exp img { width: 100%; display: block; border: 1px solid #e6dfd2; border-radius: 6px; }
+    .v2-exp p { font-size: 13px; margin: 4px 0 0; }
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       body { overflow: visible; display: block; height: auto; }
@@ -186,9 +190,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612161645"></script>
-  <script src="../js/banco.js?v=202612161645"></script>
+  <script src="../js/util.js?v=202612161656"></script>
+  <script src="../js/banco.js?v=202612161656"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612161645"></script>
+  <script type="module" src="ambiente3d.js?v=202612161656"></script>
 </body>
 </html>

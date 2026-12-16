@@ -883,3 +883,21 @@ test('porta-pano: lado esquerdo ou direito, olhando de frente (x = 0 é a esquer
   assert.ok(e.x1 < m.L / 2, 'esquerda');
   assert.ok(M.ferragens(m).some(t => /lateral esquerda/.test(t)));
 });
+
+test('frente inteira: de cima a baixo ou de um lado ao outro (divisória por trás)', () => {
+  const m = M.novoModulo('roupeiro');
+  const portas = (mm) => M.montar(mm).pecas.filter(p => p.cls === 'porta');
+  // padrão: maleiro com 2 portas + 1 porta em cada coluna = 4
+  assert.strictEqual(portas(m).length, 4);
+  // de cima a baixo: 2 portas do teto ao chão, nenhuma outra
+  m.vao.inteira = '2portas';
+  const a = portas(m);
+  assert.strictEqual(a.length, 2);
+  assert.ok(a.every(p => p.y1 - p.y0 > 2000));
+  // só embaixo, de um lado ao outro: maleiro 2 + 2 grandes por cima das 2 colunas
+  m.vao.inteira = 'sep'; m.vao.filhos[1].inteira = '2portas';
+  const b = portas(m);
+  assert.strictEqual(b.length, 4);
+  assert.strictEqual(b.filter(p => p.vao === m.vao.filhos[1].id).length, 2);
+  assert.ok(M.montar(m).pecas.some(p => p.nome === 'Divisória'));
+});
