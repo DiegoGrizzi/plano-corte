@@ -25,6 +25,9 @@ export const PADRAO = {
   reguaAlt: 85,              // largura da régua
   reguaDiv: 'rasgo',         // só com fundo pregado atrás (a travessa fica por dentro), com divisória: rasgo (régua inteira, divisória com recorte) | porVao (uma régua em cada vão)
   fita: 'padrao',            // padrao (só lados que aparecem) | premium (todos os lados)
+  // cor da chapa por grupo de peça (texto livre: o nome da cor/padrão do MDF); gavetas e fundo vazios = cor da caixa
+  corCaixa: 'Branco', corFrente: 'Branco', corFundo: '', corGaveta: '',
+  fitaCaixa: 0.45, fitaFrente: 1,   // espessura da fita de borda (mm); a cor da fita é a da peça
   fixCaixa: 'minifix',       // minifix (minifix + cavilha) | parafuso | parafusoCav | cavilha | vb | sem
   fixPrat: 'pino',           // suporte da prateleira solta: pino | cantoneira | vb | cadeirinha | parafuso
   travessa: 100, recuoRodape: 50, vaoReforco: 600,
@@ -212,7 +215,32 @@ export const ladoDobDe = (v, m) => v.ladoDob === 'D' || v.ladoDob === 'E' ? v.la
 // tamponamento), para caber no espaço medido; a caixa fica mais estreita/baixa por dentro dele.
 // sapata: pé nivelador embaixo das laterais (a altura digitada é a total, com a sapata); roda-teto: faixa na frente,
 // em cima do módulo, até o teto (alinhada com a face das frentes)
+// cada peça com a cor da chapa e a fita (cor e espessura) do grupo dela; o vão pode trocar a cor das frentes dele
+export const GRUPO_COR = { caixa: 'caixa', rodape: 'caixa', fundo: 'fundo', gaveta: 'gaveta', porta: 'frente', tamp: 'frente' };
+export function corDe(q, grupo) {
+  const c = (k) => String(q[k] ?? '').trim();
+  return grupo === 'frente' ? c('corFrente') || c('corCaixa') : grupo === 'fundo' ? c('corFundo') || c('corCaixa') : grupo === 'gaveta' ? c('corGaveta') || c('corCaixa') : c('corCaixa');
+}
 export function montar(m, padrao = {}) {
+  const r = montarPes(m, padrao), q = cfg(m, padrao), corVao = {};
+  const acharCor = (id) => {
+    if (!(id in corVao)) { const a = id && m.vao ? acharVao(m.vao, id) : null; corVao[id] = String(a?.no?.corFrente ?? '').trim(); }
+    return corVao[id];
+  };
+  for (const p of r.pecas) {
+    const g = GRUPO_COR[p.cls];
+    if (!g) continue;
+    p.cor = (g === 'frente' && acharCor(p.vao)) || corDe(q, g) || '—';
+    if (p.fita) p.fitaEsp = g === 'frente' ? q.fitaFrente : q.fitaCaixa;
+  }
+  return r;
+}
+// metros de fita da peça (comprimento c e largura l, em mm)
+export function metrosFita(p, c, l) {
+  const t = String(p.fita || '');
+  return (t === '4 lados' ? 2 * (c + l) : t === '2 comprimentos' ? 2 * c : t === '1 comprimento' ? c : 0) / 1000;
+}
+function montarPes(m, padrao = {}) {
   const sp = m.sapata > 0 ? m.sapata : 0, rt = m.rodaTeto > 0 ? m.rodaTeto : 0;
   if (!sp && !rt) return montarSemPes(m, padrao);
   const r = montarSemPes(sp ? { ...m, A: m.A - sp } : m, padrao);

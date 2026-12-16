@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161356';
-import { DESENHOS } from './desenhos.js?v=202612161356';
-import * as S from './sala.js?v=202612161356';
-import { folha2d } from './vista2d.js?v=202612161356';
+import * as M from './modelo.js?v=202612161421';
+import { DESENHOS } from './desenhos.js?v=202612161421';
+import * as S from './sala.js?v=202612161421';
+import { folha2d } from './vista2d.js?v=202612161421';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -302,6 +302,8 @@ function enquadrar() {
 const sel_ = (attr, nome, valores, atual) => `<select ${attr}="${nome}">${Object.entries(valores).map(([v, t]) =>
   `<option value="${v}" ${String(atual) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
 const inp = (attr, nome, v, ph = '') => `<input ${attr}="${nome}" inputmode="decimal" value="${v ?? ''}" placeholder="${ph}">`;
+const txt = (attr, nome, v, ph = '') => `<input ${attr}="${nome}" list="ambCores" value="${String(v ?? '').replace(/"/g, '&quot;')}" placeholder="${ph}">`;
+const FITAS = { 0.45: '0,45 mm', 1: '1 mm', 2: '2 mm' };
 const campo = (rot, html) => `<div class="campo"><label>${rot}</label>${html}</div>`;
 // campo de medida com desenho do que o número mede
 const campoD = (rot, html, chave = html.match(/data-\w+="(?:o_)?(\w+)"/)?.[1]) => DESENHOS['med:' + chave]
@@ -443,13 +445,23 @@ function desenharPadrao() {
       ${campoD('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
       ${campoD('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
     </div>
+    <p class="amb-sec">Cores da chapa e fita de borda</p>
+    <p class="dica" style="margin-top:-4px">Escreva o nome da cor/padrão do MDF. A fita vai da cor da peça.</p>
+    <div class="amb-campos">
+      ${campo('Cor da caixa', txt(P, 'corCaixa', q.corCaixa))}
+      ${campo('Cor das frentes', txt(P, 'corFrente', q.corFrente))}
+      ${campo('Cor do fundo', txt(P, 'corFundo', q.corFundo, 'igual à caixa'))}
+      ${campo('Cor das gavetas (caixa da gaveta)', txt(P, 'corGaveta', q.corGaveta, 'igual à caixa'))}
+      ${campo('Fita da caixa (espessura)', sel_(P, 'fitaCaixa', FITAS, q.fitaCaixa))}
+      ${campo('Fita das frentes (espessura)', sel_(P, 'fitaFrente', FITAS, q.fitaFrente))}
+    </div>
     <p class="amb-sec">Fita e fixação</p>
     <div class="amb-campos">
       ${cartoes('Fita de borda', P, 'fita', M.NOMES_PADRAO.fita, q.fita)}
       ${cartoes('Fixação da caixa', P, 'fixCaixa', M.NOMES_PADRAO.fixCaixa, q.fixCaixa)}
     </div>
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['puxBorda', 'toque', 'puxUn', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo'];
+  const textos = ['puxBorda', 'toque', 'puxUn', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo', 'corCaixa', 'corFrente', 'corFundo', 'corGaveta'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -457,7 +469,7 @@ function desenharPadrao() {
     // oculta: já deixa o recomendado pela Blum (fundo em rasgo a 13, contra fundo apoiado no fundo)
     if (k === 'gCorr' && v === 'oculta') Object.assign(padrao, { gFundo: 'rasgo', gFundoDist: M.OCULTA.fundoMin, gTraseira: 'sobre' });
     if (el.tagName === 'SELECT') desenharPadrao();
-    tudo();
+    tudo(el.tagName === 'SELECT' || !/^cor/.test(k));   // texto da cor: não redesenha o módulo (não perde o foco)
   }));
   const pt = $('ambPadrao').querySelector('[data-pcampo="travessa"]');
   pt.addEventListener('change', () => { if (!(padrao.travessa >= M.TRAV_MIN)) { padrao.travessa = M.TRAV_MIN; pt.value = M.TRAV_MIN; tudo(); } });
@@ -572,6 +584,7 @@ function desenharEditor() {
         ? escolha('Fundo pregado com divisória', 'reguaDiv', m.over?.reguaDiv, pq.reguaDiv) : ''}
       ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
       ${escolha('Fixação da caixa', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa)}
+      ${camposCor(m, pq)}
     </div>
     <details class="amb-mais"${Object.keys(m.over || {}).some(k => NUM_MOD.includes(k)) ? ' open' : ''}><summary>Folgas e recuos deste módulo</summary>
       <div class="amb-campos">
@@ -596,7 +609,8 @@ function desenharEditor() {
     if (k === 'nome') { m.nome = el.value.trim() || 'Módulo'; salvar(); desenharLista(); return; }
     if (k.startsWith('o_')) {
       m.over = { ...(m.over || {}) }; const c = k.slice(2), n = num(el.value);
-      if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
+      if (/^cor/.test(c)) { if (el.value.trim()) m.over[c] = el.value.trim(); else delete m.over[c]; }   // cor: texto
+      else if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
     else if (['cego', 'reg', 'pos'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
     else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
@@ -627,6 +641,13 @@ function desenharEditor() {
   desenharVao();
 }
 
+// cores deste módulo: vazio = segue o padrão da fábrica (mostrado em cinza)
+function camposCor(m, pq) {
+  const D = 'data-campo', ph = (k) => M.corDe(pq, { corCaixa: 'caixa', corFrente: 'frente', corFundo: 'fundo', corGaveta: 'gaveta' }[k]) + ' (padrão)';
+  return campo('Cor da caixa', txt(D, 'o_corCaixa', m.over?.corCaixa, ph('corCaixa'))) + campo('Cor das frentes', txt(D, 'o_corFrente', m.over?.corFrente, ph('corFrente')))
+    + (m.forma && M.SIMPLES.includes(m.forma) ? '' : campo('Cor do fundo', txt(D, 'o_corFundo', m.over?.corFundo, ph('corFundo'))) + campo('Cor das gavetas', txt(D, 'o_corGaveta', m.over?.corGaveta, ph('corGaveta'))));
+}
+
 // editor das partes avulsas e outros móveis (painel, prateleira, mesa, cama): não têm vão
 function editorSimples(m, q, pq) {
   const D = 'data-campo', f = m.forma, fixo = (rot, val) => `<div class="campo"><label>${rot}</label><input value="${mm(val)}" disabled></div>`;
@@ -653,9 +674,13 @@ function editorSimples(m, q, pq) {
     <p class="amb-sec">Material e acabamento</p><div class="amb-campos">
       ${campoD(f === 'painel' ? 'Espessura do painel' : 'Espessura', sel_(D, 'esp', espOpc(), m.esp))}${mais}
       ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
+      ${camposCor(m, pq)}
       ${f === 'mesa' || f === 'cama' ? escolha('Fixação', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa) : ''}
     </div>`;
 }
+
+// cor das frentes só deste vão (vazio = a do módulo)
+const corFrenteVao = (v, m) => campo('Cor desta frente', txt('data-vcampo', 'corFrente', v.corFrente, `${M.corDe(M.cfg(m, padrao), 'frente')} (do módulo)`));
 
 // porta de correr: sistema do kit, trilho e descontos (do manual do kit)
 function correrCampos(v, m) {
@@ -707,6 +732,7 @@ function desenharVao() {
         ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
+        ${['porta', '2portas', 'correr'].includes(v.inteira) ? corFrenteVao(v, m) : ''}
         ${['porta', '2portas', 'correr'].includes(v.inteira) ? puxVao(m, v) : ''}
       </div>` : ''}
       <div class="acoes" style="justify-content:flex-start">
@@ -737,6 +763,7 @@ function desenharVao() {
         ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? '' : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
+        ${v.frente && v.frente !== 'nenhuma' && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? corFrenteVao(v, m) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD('Gavetas internas', inp(V, 'gInt', v.gInt || 0)) : ''}
         ${(['porta', '2portas', 'correr', 'basculante'].includes(v.frente) && v.gInt > 0) || (gav && (v.gEmb === 'sim' || dentroInteira)) ? campoD('Altura de cada gaveta interna (bandeja: 100)', inp(V, 'gIntAlt', v.gIntAlt || '', `${mm(M.cfg(m, padrao).gIntAlt)} (padrão)`)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, M.ladoDobDe(v, m)) : ''}
@@ -770,6 +797,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
+    if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
     v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
@@ -795,31 +823,52 @@ function desenharVao() {
 
 // ---------- Lista de peças ----------
 function desenharPecas() {
-  const linhas = [], area = {}, ferr = [];
+  const linhas = [], area = {}, fita = {}, ferr = [];
   ambiente.forEach((m, i) => {
     const nome = `${i + 1} · ${m.nome}`;
     const pr = problemas(m);
-    if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="5" class="erro">${pr.join(' ')}</td></tr>`); return; }
+    if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="6" class="erro">${pr.join(' ')}</td></tr>`); return; }
     const grupos = new Map();
     for (const p of M.montar(m, padrao).pecas.filter(p => !p.so3d)) {
-      const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.fita, p.obs || ''].join('|');
+      const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.cor, p.fita, p.fitaEsp, p.obs || ''].join('|');
       const g = grupos.get(k) || { ...p, c, l, qtd: 0 };
       g.qtd++; grupos.set(k, g);
-      area[p.esp] = (area[p.esp] || 0) + (c * l) / 1e6;
+      const ka = `${p.cor || '—'}|${p.esp}`;
+      area[ka] = (area[ka] || 0) + (c * l) / 1e6;
+      const mf = M.metrosFita(p, c, l);
+      if (mf) { const kf = `${p.cor || '—'}|${p.fitaEsp}`; fita[kf] = (fita[kf] || 0) + mf; }
     }
     M.ferragens(m, padrao).forEach(t => ferr.push(`${nome}: ${t}`));
     [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : nome}</td><td>${g.nome}${g.obs ? `<br><span class="dica">${g.obs}</span>` : ''}</td><td class="num">${g.qtd}</td>
-      <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.fita || '—'}</td></tr>`));
+      <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.cor || '—'}</td><td>${g.fita ? `${g.fita} · ${String(g.fitaEsp).replace('.', ',')} mm` : '—'}</td></tr>`));
   });
-  $('ambPecas').innerHTML = `<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Fita de borda</th></tr></thead>
+  const m2 = (n) => n.toFixed(2).replace('.', ',');
+  const porCor = (obj, un, fe) => Object.entries(obj).map(([k, n]) => { const [c, e] = k.split('|'); return { c, e: Number(e), n }; })
+    .sort((a, b) => a.c.localeCompare(b.c, 'pt-BR') || a.e - b.e).map(x => `<tr><td>${x.c}</td><td class="num">${String(x.e).replace('.', ',')} mm</td><td class="num">${m2(x.n)} ${un}</td></tr>`).join('');
+  $('ambPecas').innerHTML = `<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Cor</th><th>Fita de borda</th></tr></thead>
     <tbody>${linhas.join('')}</tbody></table>
-    <p class="dica">Área de chapa: ${Object.entries(area).sort((a, b) => a[0] - b[0]).map(([e, a]) => `${mm(Number(e))} mm = ${a.toFixed(2).replace('.', ',')} m²`).join(' · ') || '—'}</p>
+    ${Object.keys(area).length ? `<h3 class="amb-tit" style="margin-top:14px">Chapa e fita por cor</h3>
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <table><thead><tr><th>Chapa</th><th class="num">Esp.</th><th class="num">Área</th></tr></thead><tbody>${porCor(area, 'm²')}</tbody></table>
+      ${Object.keys(fita).length ? `<table><thead><tr><th>Fita</th><th class="num">Esp.</th><th class="num">Metros</th></tr></thead><tbody>${porCor(fita, 'm')}</tbody></table>` : ''}
+    </div><p class="dica">Área e metros das peças, sem perda de corte nem sobra de fita.</p>` : ''}
     ${ferr.length ? `<h3 class="amb-tit" style="margin-top:14px">Ferragens</h3><ul class="dica" style="margin:0;padding-left:18px">${ferr.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`;
+}
+
+// sugestões de cor: as do padrão e as que já aparecem nos módulos e vãos
+function listaCores() {
+  let dl = $('ambCores');
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'ambCores'; document.body.appendChild(dl); }
+  const cs = new Set(['corCaixa', 'corFrente', 'corFundo', 'corGaveta'].map(k => padrao[k] ?? M.PADRAO[k]));
+  const vaos = (v) => { if (v?.corFrente) cs.add(v.corFrente); (v?.filhos || []).forEach(vaos); };
+  for (const m of ambiente) { for (const k of ['corCaixa', 'corFrente', 'corFundo', 'corGaveta']) cs.add(m.over?.[k]); vaos(m.vao); }
+  dl.innerHTML = [...cs].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(c => `<option value="${c.replace(/"/g, '&quot;')}">`).join('');
 }
 
 // reEditor = false quando a mudança veio de um campo do módulo (não redesenha os campos, para não perder o foco)
 function tudo(reEditor = true) {
   salvar();
+  listaCores();
   desenharLista();
   if (reEditor) desenharEditor(); else desenharVao();
   const m = modAtual();

@@ -695,3 +695,21 @@ test('sala: posição nas paredes, colisão entre módulos e encaixe ao arrastar
   const l = M.novoModulo('cantoL');
   assert.deepStrictEqual(S.conflitos([{ ...l, ladoL: 'E' }, { ...b, parede: 'E' }]).flat(), []);
 });
+
+test('cor da chapa e fita: por grupo, troca no módulo e no vão, metros de fita', () => {
+  const b = M.novoModulo('balcao');
+  let ps = M.montar(b, { corCaixa: 'Branco TX', corFrente: 'Freijó', fitaFrente: 2 }).pecas.filter(p => !p.so3d);
+  assert.ok(ps.filter(p => p.cls === 'caixa').every(p => p.cor === 'Branco TX'));
+  assert.ok(ps.filter(p => p.cls === 'fundo').every(p => p.cor === 'Branco TX'));   // fundo vazio = cor da caixa
+  const porta = ps.find(p => p.cls === 'porta');
+  assert.strictEqual(porta.cor, 'Freijó');
+  assert.strictEqual(porta.fitaEsp, 2);
+  assert.strictEqual(ps.find(p => p.cls === 'caixa' && p.fita).fitaEsp, 0.45);
+  // módulo troca a cor das frentes; um vão troca só a dele
+  const v = M.novoVao({ frente: 'porta' }), v2 = M.novoVao({ frente: 'porta', corFrente: 'Grafite' });
+  const m = { ...b, over: { corFrente: 'Carvalho' }, vao: { ...M.novoVao(), div: 'v', filhos: [v, v2], tam: [] } };
+  ps = M.montar(m).pecas.filter(p => p.cls === 'porta');
+  assert.deepStrictEqual(ps.map(p => p.cor).sort(), ['Carvalho', 'Grafite']);
+  assert.strictEqual(M.metrosFita({ fita: '4 lados' }, 700, 400), 2.2);
+  assert.strictEqual(M.metrosFita({ fita: '1 comprimento' }, 700, 400), 0.7);
+});
