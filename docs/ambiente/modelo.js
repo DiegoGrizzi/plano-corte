@@ -170,8 +170,7 @@ export const MODELOS = {
   rack: { nome: 'Rack de TV', dica: 'baixo e comprido, nicho aberto no meio', L: 1800, A: 500, P: 450, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('v', [folha({ frente: 'porta', ladoDob: 'E', prat: 1 }), folha({ prat: 1 }), folha({ frente: 'porta', ladoDob: 'D', prat: 1 })], [600, 0, 600]) },
   volante: { nome: 'Gaveteiro volante', dica: 'com rodízios, vai embaixo da mesa', L: 400, A: 600, P: 500, chao: 0, rodape: 0, rodizio: 50, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 3 }) },
-  nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
-  nichoLed: { nome: 'Nicho com LED', dica: 'caixa aberta com perfil de LED embaixo do tampo', L: 800, A: 350, P: 300, chao: 1400, rodape: 0, tampo: 'inteiro', vao: () => folha({ led: 'perfil' }) },
+  nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente (LED: no vão)', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
   // partes avulsas e outros móveis (não são caixa com vão)
   painel: { grupo: 'avulso', nome: 'Painel', dica: 'liso ou ripado (TV, cabeceira, parede)', forma: 'painel', L: 1800, A: 1200, P: 15, chao: 500, rodape: 0, tampo: 'inteiro', ripado: 'v', vao: () => folha({}) },
   prateleira: { grupo: 'avulso', nome: 'Prateleira avulsa', dica: 'na parede, com suporte oculto ou mão francesa', forma: 'prateleira', L: 800, A: 15, P: 250, chao: 1500, rodape: 0, tampo: 'inteiro', suporte: 'oculto', engrossa: 30, vao: () => folha({}) },

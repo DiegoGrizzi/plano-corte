@@ -822,7 +822,7 @@ test('móveis: escrivaninha e penteadeira com gaveteiro, gaveteiro volante com r
 });
 
 test('nicho com LED: canal na peça de cima do vão e perfil na lista de ferragens', () => {
-  const n = M.novoModulo('nichoLed');
+  const n = M.novoModulo('nicho'); n.L = 800; n.vao.led = 'perfil';   // LED é opção do vão em qualquer módulo
   assert.deepStrictEqual(M.problemas(n), []);
   const ps = M.montar(n).pecas;
   const t = ps.find(p => /canal para perfil LED/.test(p.obs || ''));
