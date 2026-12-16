@@ -63,7 +63,7 @@ export function noMundo(parede, o, L, b, s = SALA_PADRAO) {
 
 // volume de fora do módulo (no próprio módulo): o canto em L são 2 caixas
 export function volumes(m) {
-  const y0 = 0, y1 = (m.A || 0) + (m.rodaTeto > 0 ? m.rodaTeto : 0);
+  const y0 = 0, y1 = m.A || 0;   // a altura digitada já é a final (com sapata e roda-teto)
   if (m.forma === 'L') {
     const { L, P, L2 } = m, braco = m.ladoL === 'E' ? { x0: 0, x1: P } : { x0: L - P, x1: L };
     return [{ x0: 0, x1: L, y0, y1, z0: 0, z1: P }, { ...braco, y0, y1, z0: P, z1: L2 }];

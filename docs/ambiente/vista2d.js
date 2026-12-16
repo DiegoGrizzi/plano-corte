@@ -1,6 +1,6 @@
 // Vista 2D do ambiente para imprimir ou salvar em PDF: planta (de cima), cada parede de frente com cotas,
 // e cada módulo de frente com as medidas. Desenho em SVG, com 1 unidade = 1 mm.
-import * as S from './sala.js?v=202612161438';
+import * as S from './sala.js?v=202612161440';
 
 const COR = { porta: ['#e8d2b4', '#6b4a2b'], gaveta: ['#efe3cf', '#6b4a2b'], tamp: ['#efe6d6', '#6b4a2b'], colchao: ['#fafaf7', '#888'] };
 const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -31,7 +31,7 @@ function frente(m, pecas, u0, yb) {
 
 // uma parede de frente: módulos dela, cotas das larguras embaixo e das alturas na esquerda
 function parede(itens, comp, H, nome) {
-  const larg = Math.max(comp, ...itens.map(i => i.u + i.m.L)), alt = Math.max(H, ...itens.map(i => (i.m.chao || 0) + i.m.A + (i.m.rodaTeto || 0)));
+  const larg = Math.max(comp, ...itens.map(i => i.u + i.m.L)), alt = Math.max(H, ...itens.map(i => (i.m.chao || 0) + i.m.A));
   const fs = Math.max(40, Math.min(90, larg * 0.016)), padE = fs * 4, padB = fs * 5, padT = fs * 1.5;
   const yb = alt;   // chão
   let svg = '';

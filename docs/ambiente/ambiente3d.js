@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161438';
-import { DESENHOS } from './desenhos.js?v=202612161438';
-import * as S from './sala.js?v=202612161438';
-import { folha2d } from './vista2d.js?v=202612161438';
+import * as M from './modelo.js?v=202612161440';
+import { DESENHOS } from './desenhos.js?v=202612161440';
+import * as S from './sala.js?v=202612161440';
+import { folha2d } from './vista2d.js?v=202612161440';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -323,7 +323,7 @@ function cotas(ps) {
   let topo = 0, x0 = Infinity, x1 = -Infinity;
   ambiente.forEach((m, i) => {
     if (!desenhavel(m)) return;
-    const pos = ps[i], z = fundura(m) + m.esp + 30, yT = m.chao + m.A + (m.rodaTeto > 0 ? m.rodaTeto : 0);
+    const pos = ps[i], z = fundura(m) + m.esp + 30, yT = m.chao + m.A;
     topo = Math.max(topo, yT);
     if (pos.parede === 'fundo') { x0 = Math.min(x0, pos.o); x1 = Math.max(x1, pos.o + m.L); }
     cota(ptM(pos, 0, yT + 90, z), ptM(pos, m.L, yT + 90, z), [0, 25, 0]);
@@ -575,6 +575,22 @@ function desenharLista() {
 }
 
 // ---------- Editor do módulo e do vão ----------
+// cada seção do editor abre e fecha no título (lembra quais ficaram abertas); só Medidas começa aberta
+const CHAVE_SECOES = 'ambiente3d.secoes';
+const secoesAbertas = new Set(lerJson(CHAVE_SECOES, ['Medidas (mm)']));
+function secoes(raiz) {
+  for (const t of [...raiz.children].filter(el => el.matches('p.amb-sec'))) {
+    const nome = t.textContent.trim(), det = document.createElement('details'), sum = document.createElement('summary');
+    det.className = 'amb-secao'; det.open = secoesAbertas.has(nome);
+    sum.className = 'amb-sec'; sum.textContent = nome;
+    t.replaceWith(det); det.append(sum);
+    while (det.nextElementSibling && !det.nextElementSibling.matches('p.amb-sec, .acoes, #ambVao, #ambErro')) det.append(det.nextElementSibling);
+    det.addEventListener('toggle', () => {
+      if (det.open) secoesAbertas.add(nome); else secoesAbertas.delete(nome);
+      localStorage.setItem(CHAVE_SECOES, JSON.stringify([...secoesAbertas]));
+    });
+  }
+}
 function desenharEditor() {
   const m = modAtual();
   if (!m) { $('ambEditor').innerHTML = ''; return; }
@@ -664,6 +680,7 @@ function desenharEditor() {
     </div>
     <div id="ambVao" class="amb-vao"></div>
     <p class="erro" id="ambErro"></p>`;
+  secoes($('ambEditor'));
   $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.campo;
     if (k === 'nome') { m.nome = el.value.trim() || 'Módulo'; salvar(); desenharLista(); return; }

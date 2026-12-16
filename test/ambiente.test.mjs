@@ -599,8 +599,9 @@ test('rodapé corrido, sapata e roda-teto', () => {
   assert.deepStrictEqual(M.problemas(s), []);
   ps = M.montar(s).pecas;
   assert.strictEqual(Math.min(...ps.filter(p => !p.so3d).map(p => p.y0)), 20);
-  assert.strictEqual(Math.max(...ps.filter(p => p.nome === 'Lateral').map(p => p.y1)), s.A);
-  assert.ok(ps.find(p => p.nome === 'Roda-teto' && p.y0 === s.A && p.y1 === s.A + 150));
+  // altura digitada é a final: a caixa diminui a sapata e o roda-teto
+  assert.strictEqual(Math.max(...ps.filter(p => p.nome === 'Lateral').map(p => p.y1)), s.A - 150);
+  assert.ok(ps.find(p => p.nome === 'Roda-teto' && p.y0 === s.A - 150 && p.y1 === s.A));
   assert.ok(M.ferragens(s).some(t => /4 sapatas niveladoras de 20 mm/.test(t)));
 });
 
@@ -744,4 +745,18 @@ test('gabinete de pia: fundo com recorte, sem fundo, recorte da cuba no tampo', 
   assert.strictEqual(t.z1 - t.vazado.z1, 100);
   assert.ok(M.problemas({ ...b, cubaL: 780 }).some(x => /não cabe no tampo/.test(x)));
   assert.ok(M.problemas({ ...g, cubaL: 400, cubaP: 300 }).some(x => /só com tampo inteiro/.test(x)));
+});
+
+test('medida final: rodapé, sapata, roda-teto e tamponamento entram dentro da medida digitada; frente sobreposta soma na profundidade', () => {
+  const g = { ...M.novoModulo('roupeiro'), rodape: 100, sapata: 15, rodaTeto: 50, tampE: 'sim', tampD: 'sim', tampT: 'sim' };
+  const ps = M.montar(g).pecas.filter(p => !p.so3d || p.nome === 'Sapata');
+  const max = (k) => Math.max(...ps.map(p => p[k])), min = (k) => Math.min(...ps.map(p => p[k]));
+  assert.deepStrictEqual([min('x0'), max('x1'), min('y0'), max('y1')], [0, g.L, 0, g.A]);
+  // profundidade: sem as frentes de fora; sobreposta soma a espessura, embutida fica dentro
+  const caixa = M.montar(g).pecas.filter(p => p.cls === 'caixa');
+  assert.strictEqual(Math.max(...caixa.map(p => p.z1)), g.P);
+  const ef = M.montar(g).pecas.find(p => p.nome === 'Porta').esp;
+  assert.strictEqual(Math.max(...M.montar(g).pecas.filter(p => p.cls === 'porta').map(p => p.z1)), g.P + ef);
+  const emb = M.montar(g, { frentes: 'embutida' }).pecas;
+  assert.ok(Math.max(...emb.filter(p => p.cls === 'porta').map(p => p.z1)) <= g.P);
 });

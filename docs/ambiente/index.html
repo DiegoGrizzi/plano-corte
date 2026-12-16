@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612161438">
+  <link rel="stylesheet" href="../estilo.css?v=202612161440">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -74,6 +74,14 @@
     .amb-campos .campo select, .amb-campos .campo input { width: 100%; }
     .amb-tit { font-size: 15px; font-weight: 600; margin: 4px 0 10px; }
     .amb-sec { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto2); margin: 0 0 8px; }
+    details.amb-secao { border-top: 1px solid var(--borda); }
+    details.amb-secao > summary.amb-sec { border-top: none; padding: 10px 0; margin: 0; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.amb-secao > summary.amb-sec::-webkit-details-marker { display: none; }
+    details.amb-secao > summary.amb-sec::after { content: '▸'; font-size: 14px; transition: transform .15s; }
+    details.amb-secao[open] > summary.amb-sec::after { transform: rotate(90deg); }
+    details.amb-secao > summary.amb-sec:hover { color: var(--texto); }
+    details.amb-secao[open] { padding-bottom: 10px; }
+    details.amb-secao + .acoes, details.amb-secao + #ambVao { border-top: 1px solid var(--borda); padding-top: 10px; }
     .amb-grupo { border: 1px solid var(--borda); border-radius: var(--raio); padding: 8px 12px; margin-bottom: 12px; background: #faf9f6; }
     .amb-grupo summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     .amb-grupo[open] summary { margin-bottom: 10px; }
@@ -171,9 +179,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612161438"></script>
-  <script src="../js/banco.js?v=202612161438"></script>
+  <script src="../js/util.js?v=202612161440"></script>
+  <script src="../js/banco.js?v=202612161440"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612161438"></script>
+  <script type="module" src="ambiente3d.js?v=202612161440"></script>
 </body>
 </html>

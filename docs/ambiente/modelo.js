@@ -215,8 +215,8 @@ export const ladoDobDe = (v, m) => v.ladoDob === 'D' || v.ladoDob === 'E' ? v.la
 // Devolve { pecas, regioes, avisos }. regioes = área de cada vão (para clicar e destacar no 3D).
 // tamponamento: painel de acabamento por fora (lados e/ou em cima). A largura/altura digitada é a TOTAL (com o
 // tamponamento), para caber no espaço medido; a caixa fica mais estreita/baixa por dentro dele.
-// sapata: pé nivelador embaixo das laterais (a altura digitada é a total, com a sapata); roda-teto: faixa na frente,
-// em cima do módulo, até o teto (alinhada com a face das frentes)
+// sapata: pé nivelador embaixo das laterais; roda-teto: faixa na frente, em cima da caixa, até o teto (alinhada com a
+// face das frentes). A altura digitada é a final: a caixa diminui o que eles ocupam (como o tamponamento na largura)
 // cada peça com a cor da chapa e a fita (cor e espessura) do grupo dela; o vão pode trocar a cor das frentes dele
 export const GRUPO_COR = { caixa: 'caixa', rodape: 'caixa', fundo: 'fundo', gaveta: 'gaveta', porta: 'frente', tamp: 'frente' };
 export function corDe(q, grupo) {
@@ -271,7 +271,8 @@ export function metrosFita(p, c, l) {
 function montarPes(m, padrao = {}) {
   const sp = m.sapata > 0 ? m.sapata : 0, rt = m.rodaTeto > 0 ? m.rodaTeto : 0;
   if (!sp && !rt) return montarSemPes(m, padrao);
-  const r = montarSemPes(sp ? { ...m, A: m.A - sp } : m, padrao);
+  // a altura digitada é a final: sapata embaixo e roda-teto em cima saem da caixa
+  const r = montarSemPes({ ...m, A: m.A - sp - rt }, padrao);
   if (sp) {
     for (const o of [...r.pecas, ...r.regioes, ...r.ferr]) { o.y0 += sp; o.y1 += sp; }
     for (const f of r.furos) if (f.eixo === 'y') f.em += sp; else f.a += sp;
@@ -289,7 +290,7 @@ function montarPes(m, padrao = {}) {
   if (rt) {
     const fr = r.pecas.filter(p => p.cls === 'porta' || p.cls === 'tamp'), zF = fr.length ? Math.max(...fr.map(p => p.z1)) : m.P;
     const ef = m.espFrente > 0 ? m.espFrente : m.esp;
-    const rod = (x0, x1, z0, z1) => r.pecas.push({ nome: 'Roda-teto', cls: 'tamp', x0, x1, y0: m.A, y1: m.A + rt, z0, z1, fita: '1 comprimento', esp: ef, vao: m.vao?.id,
+    const rod = (x0, x1, z0, z1) => r.pecas.push({ nome: 'Roda-teto', cls: 'tamp', x0, x1, y0: m.A - rt, y1: m.A, z0, z1, fita: '1 comprimento', esp: ef, vao: m.vao?.id,
       obs: 'preso em cima do módulo com tacos; ajusta no teto na instalação' });
     if (m.forma === 'L') {
       // segue as 2 faces de dentro do L, alinhado com as portas
