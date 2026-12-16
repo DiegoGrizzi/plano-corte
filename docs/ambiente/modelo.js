@@ -149,6 +149,8 @@ export const MODELOS = {
   aereo: { nome: 'Aéreo', dica: 'preso na parede, sem rodapé', L: 800, A: 700, P: 350, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({ prat: 1, frente: '2portas' }) },
   torre: { nome: 'Torre / paneleiro', dica: 'do chão ao teto da cozinha', L: 600, A: 2100, P: 550, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('h', [folha({ prat: 1, frente: '2portas' }), folha({ prat: 3, frente: '2portas' })], [500]) },
+  cantoL: { nome: 'Canto em L', dica: 'balcão, aéreo ou armário de canto', forma: 'L', L: 900, L2: 900, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas',
+    vao: () => folha({ prat: 1, frente: '2portas' }) },
   roupeiro: { nome: 'Guarda-roupa', dica: 'alto e fundo, com maleiro', L: 1200, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('h', [folha({ frente: '2portas' }),
       div('v', [folha({ frente: 'porta', interno: 'cabideiro' }), folha({ prat: 4, frente: 'porta', ladoDob: 'D' })])], [400]) },
@@ -157,7 +159,9 @@ export const MODELOS = {
 };
 export function novoModulo(chave, esp = 15) {
   const t = MODELOS[chave];
-  return { modelo: chave, nome: t.nome, L: t.L, A: t.A, P: t.P, chao: t.chao, esp, rodape: t.rodape, tampo: t.tampo, over: {}, vao: t.vao() };
+  const m = { modelo: chave, nome: t.nome, L: t.L, A: t.A, P: t.P, chao: t.chao, esp, rodape: t.rodape, tampo: t.tampo, over: {}, vao: t.vao() };
+  if (t.forma === 'L') Object.assign(m, { forma: 'L', L2: t.L2, ladoL: 'D' });
+  return m;
 }
 // módulos salvos na versão 1 (prateleiras/portas/gavetas soltos no módulo) viram um vão só
 export function migrarV1(m) {
@@ -172,11 +176,22 @@ export function migrarV1(m) {
     tampo: m.tampo || 'inteiro', over, vao: novoVao({ prat: g ? 0 : Math.floor(m.prateleiras || 0), frente, gav: g || 3, gAlturas: m.gAlturas || [] }) };
 }
 
+// canto cego: { cego, reg } ou null. Largura cega padrão = profundidade do vizinho (igual a deste) + regulador
+export const REG_PADRAO = 50;
+export function canto(m) {
+  if (m.forma === 'L' || (m.canto !== 'E' && m.canto !== 'D')) return null;
+  const reg = m.reg >= 0 && m.reg !== '' && m.reg !== undefined ? m.reg : REG_PADRAO;
+  return { reg, cego: m.cego > 0 ? m.cego : m.P + reg };
+}
+// porta única: dobradiça do lado escolhido; com canto cego, do lado de fora (longe do canto)
+export const ladoDobDe = (v, m) => v.ladoDob === 'D' || v.ladoDob === 'E' ? v.ladoDob : m.canto === 'E' ? 'D' : 'E';
+
 // ---------- Montagem das peças ----------
 // Devolve { pecas, regioes, avisos }. regioes = área de cada vão (para clicar e destacar no 3D).
 // tamponamento: painel de acabamento por fora (lados e/ou em cima). A largura/altura digitada é a TOTAL (com o
 // tamponamento), para caber no espaço medido; a caixa fica mais estreita/baixa por dentro dele.
 export function montar(m, padrao = {}) {
+  if (m.forma === 'L') return montarL(m, padrao);
   const t = m.esp > 0 ? (m.espTamp > 0 ? m.espTamp : m.esp) : 0;
   const te = m.tampE === 'sim' ? t : 0, td = m.tampD === 'sim' ? t : 0, tt = m.tampT === 'sim' ? t : 0;
   if (!te && !td && !tt) return montarCaixa(m, padrao);
@@ -190,6 +205,107 @@ export function montar(m, padrao = {}) {
   if (td) add('Tamponamento lateral', m.L - td, m.L, 0, m.A - tt, zF);
   if (tt) add('Tamponamento de cima', 0, m.L, m.A - tt, m.A, zF);
   return r;
+}
+
+// ---------- Canto em L ----------
+// Balcão, aéreo ou armário de canto em L: braço do fundo (largura L, na parede do fundo) + braço do lado (L2 na outra
+// parede), os dois com a profundidade P. Frente: 2 portas no canto de dentro, uma em cada braço, com a dobradiça do
+// lado de fora (na lateral) e a pega junto do canto. Base, tampo, travessas, rodapé e prateleiras em 2 peças por
+// braço (retângulos: cabem na chapa e saem na seccionadora). Calculado com o braço à direita; espelha se for à esquerda.
+function montarL(m, padrao = {}) {
+  const q = cfg(m, padrao), { L, A, P } = m, L2 = m.L2, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
+  const ef = m.espFrente > 0 ? m.espFrente : e, ei = m.espInt > 0 ? m.espInt : e;
+  const pecas = [], regioes = [], avisos = [], erros = [], ferr = [], furos = [];
+  const raiz = m.vao || novoVao(), id = raiz.id;
+  const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, esp = e) => { const p = { nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao: id }; pecas.push(p); return p; };
+  const avisar = (t) => { if (!avisos.includes(t)) avisos.push(t); if (!erros.includes(id)) erros.push(id); };
+  const xc = L - P;                                     // face de dentro do braço do lado
+  const baseDentro = q.base !== 'baixo', yl0 = baseDentro ? 0 : R + e;
+  add('Lateral', 'caixa', 0, e, yl0, A, 0, P, '1 comprimento');
+  add('Lateral', 'caixa', xc, L, yl0, A, L2 - e, L2, '1 comprimento');
+  // fundo nas duas paredes (o do lado encosta no do fundo)
+  let zf = 0;
+  if (q.fundo !== 'sem') {
+    const d = q.fundo === 'encaixado' ? q.fundoDist : 0, r = q.fundo === 'sobreposto' ? 0 : q.fundoProf - q.folgaFundo;
+    add('Fundo', 'fundo', e - r, L - d - fe, R + e - r, A - e + r, d, d + fe, '', fe);
+    add('Fundo', 'fundo', L - d - fe, L - d, R + e - r, A - e + r, d, L2 - e + r, '', fe);
+    zf = d + fe;
+  }
+  // base e tampo: um retângulo em cada braço
+  const bx0 = baseDentro ? e : 0, bz1 = baseDentro ? L2 - e : L2;
+  add('Base', 'caixa', bx0, L, R, R + e, 0, P, '1 comprimento');
+  add('Base · braço do lado', 'caixa', xc, L, R, R + e, P, bz1, '1 comprimento');
+  const tw = largTrav(q.travessa, P);
+  if (m.tampo === 'travessas') {
+    add('Travessa', 'caixa', e, xc + tw, A - e, A, P - tw, P, '1 comprimento');
+    add('Travessa · braço do lado', 'caixa', xc, xc + tw, A - e, A, P, L2 - e, '1 comprimento');
+    add('Travessa', 'caixa', e, L, A - e, A, 0, tw, '');
+    add('Travessa · braço do lado', 'caixa', L - tw, L, A - e, A, tw, L2 - e, '');
+  } else {
+    add('Tampo', 'caixa', e, L, A - e, A, 0, P, '1 comprimento');
+    add('Tampo · braço do lado', 'caixa', xc, L, A - e, A, P, L2 - e, '1 comprimento');
+  }
+  if (R > 0) {
+    // rodapé em quadro fechado seguindo o L, por dentro das laterais
+    const rr = q.recuoRodape;
+    add('Rodapé · frente', 'rodape', e, xc + rr + e, 0, R, P - rr - e, P - rr, '1 comprimento');
+    add('Rodapé · frente', 'rodape', xc + rr, xc + rr + e, 0, R, P - rr, L2 - e, '1 comprimento');
+    add('Rodapé · traseira', 'rodape', e, L - e, 0, R, 0, e, '');
+    add('Rodapé · traseira', 'rodape', L - e, L, 0, R, 0, L2 - e, '');
+    add('Rodapé · lateral', 'rodape', e, 2 * e, 0, R, e, P - rr - e, '');
+    add('Rodapé · lateral', 'rodape', xc + rr + e, L - e, 0, R, L2 - 2 * e, L2 - e, '');
+  }
+  // prateleiras soltas em L (2 peças: braço do fundo inteiro + o complemento do braço do lado)
+  const yi0 = R + e, yi1 = A - e, n = Math.max(0, Math.floor(raiz.prat || 0)), passo = (yi1 - yi0 - n * ei) / (n + 1);
+  const rp = q.recuoPrat, fp = q.folgaPrat, xi1 = L - zf;
+  const alturas = [];
+  for (let k = 0; k <= n; k++) alturas.push([yi0 + k * (passo + ei), yi0 + k * (passo + ei) + passo]);
+  for (let k = 0; k < n; k++) {
+    const y0 = yi0 + passo * (k + 1) + ei * k;
+    add('Prateleira', 'caixa', e + fp, xi1 - fp, y0, y0 + ei, zf, P - rp, '1 comprimento', ei);
+    add('Prateleira · complemento do canto', 'caixa', xc + rp, xi1 - fp, y0, y0 + ei, P - rp, L2 - e - fp, '1 comprimento', ei);
+  }
+  // vão em 2 caixas (braço do fundo e braço do lado), as duas com o mesmo id
+  regioes.push({ id, x0: e, x1: xi1, y0: yi0, y1: yi1, z0: zf, z1: P, folha: true, cam: [], alturas },
+    { id, x0: xc, x1: xi1, y0: yi0, y1: yi1, z0: P, z1: L2 - e, folha: true, cam: [], alturas: [] });
+  // bandeja giratória 3/4 no canto (gira em volta do canto de dentro; as portas abrem com ela)
+  if (raiz.interno === 'giratoria') {
+    const rg = Math.floor(Math.min(xc - e, P - zf, xi1 - xc, L2 - e - P) - 15);
+    if (rg < 150) avisar('Canto em L pequeno demais para bandeja giratória.');
+    else {
+      const nb = raiz.qtd > 0 ? Math.floor(raiz.qtd) : 2, d = 2 * rg;
+      for (let k = 0; k < nb; k++) {
+        const y = yi0 + 40 + k * (yi1 - yi0 - 80) / Math.max(1, nb - 1) * (nb > 1 ? 1 : 0);
+        // 3/4 de disco: a metade de trás + o quarto do braço do lado (o quarto da frente é onde as portas fecham)
+        const b = add('Bandeja giratória', 'metal', xc - rg, xc + rg, y, y + 25, P - rg, P - 2, '', 1);
+        const b2 = add('Bandeja giratória', 'metal', xc + 2, xc + rg, y, y + 25, P - 2, P + rg, '', 1);
+        b.so3d = b2.so3d = true; b.ferr = k === 0 ? `bandeja giratória 3/4 Ø${Math.floor(d / 10) * 10} mm (${nb} níveis) com eixo` : null;
+      }
+      if (n) avisar('Canto em L: com bandeja giratória, tire as prateleiras (as bandejas ocupam o canto).');
+    }
+  }
+  // frentes: 2 portas sobrepostas no canto de dentro
+  // (portas sempre sobrepostas no L, mesmo com o padrão da fábrica em embutidas)
+  if (raiz.frente === '2portas' && pegaDe(q, m, raiz, { tipo: '2portas' }).aber === 'travessa') avisar('Canto em L: puxador travessa (L em MDF) não dá no canto; escolha outro modelo de puxador.');
+  if (raiz.frente === '2portas') {
+    const f = q.folgaPorta, y0 = R + q.folgaBase, y1 = A - q.folgaTopo, h = y1 - y0;
+    const { aber, borda } = pegaDe(q, m, raiz, { h, tipo: '2portas' });
+    const nDob = h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2100 ? 4 : 5;
+    const pa = add('Porta', 'porta', q.folgaLat, xc - ef - f, y0, y1, P, P + ef, '4 lados', ef);
+    const pb = add('Porta', 'porta', xc - ef, xc, y0, y1, P, L2 - q.folgaLat, '4 lados', ef);
+    for (const [p, lado] of [[pa, 'E'], [pb, 'D']]) {
+      Object.assign(p, { dob: 'reta', nDob, lado, obs: 'dobradiça na lateral, abre para fora do canto' });
+      marcarPega(p, aber, borda === 'lado' ? 'lado' : borda, q);
+    }
+    if (pa.x1 - pa.x0 < 150 || pb.z1 - pb.z0 < 150) avisar('Canto em L: as portas ficaram estreitas demais (menos de 150).');
+  } else if (raiz.frente && raiz.frente !== 'nenhuma') avisar('Canto em L: a frente é de 2 portas no canto (ou sem frente).');
+  for (const c of colisoes(pecas, ferr, furos, regioes, q)) avisar(c.texto);
+  // braço à esquerda: espelha na largura
+  if (m.ladoL === 'E') {
+    for (const o of [...pecas, ...regioes]) { const x0 = L - o.x1; o.x1 = L - o.x0; o.x0 = x0; }
+    for (const p of pecas) if (p.lado) p.lado = p.lado === 'E' ? 'D' : 'E';
+  }
+  return { pecas, regioes, avisos, erros, ferr, furos };
 }
 
 function montarCaixa(m, padrao = {}) {
@@ -270,6 +386,22 @@ function montarCaixa(m, padrao = {}) {
   const capa0 = emb ? capaEmb(rect0) : {
     x0: passaE ? el + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - el - f / 2 : L - q.folgaLat + f / 2,
     y0: R + q.folgaBase - f / 2, y1: A - q.folgaTopo + f / 2 };
+  // canto cego (canto reto): a parte do lado do canto fica atrás do módulo vizinho, coberta por uma frente cega fixa;
+  // o regulador (tira na frente, junto da porta) afasta a porta do vizinho para ela abrir sem bater. Por dentro o vão
+  // continua inteiro (dá para usar o canto); as portas cobrem só o resto.
+  const cg = canto(m);
+  if (cg) {
+    const c0 = capa0, ini = m.canto === 'E' ? c0.x0 : c0.x1, s = m.canto === 'E' ? 1 : -1;
+    const fim = ini + s * cg.cego, meio = fim - s * cg.reg;
+    if (cg.cego > c0.x1 - c0.x0 - 150) avisar(`Canto cego de ${fmt(cg.cego)}: sobra menos de 150 para a porta.`, raiz.id);
+    else {
+      const y0 = c0.y0 + f / 2, y1 = c0.y1 - f / 2;
+      const fc = add('Frente cega', 'porta', Math.min(ini, meio) + (s > 0 ? f / 2 : 0), Math.max(ini, meio) - (s < 0 ? f / 2 : 0), y0, y1, Pf, Pf + ef, '4 lados', raiz.id, ef);
+      fc.obs = 'fixa na caixa (fica atrás do módulo vizinho)';
+      if (cg.reg > 0) { const rg = add('Regulador', 'porta', Math.min(meio, fim - s * f / 2), Math.max(meio, fim - s * f / 2), y0, y1, Pf, Pf + ef, '4 lados', raiz.id, ef); rg.obs = 'fixo na caixa, junto da porta, para ela abrir sem bater no vizinho'; }
+      if (m.canto === 'E') capa0.x0 = fim; else capa0.x1 = fim;
+    }
+  }
   // ferr = volume ocupado por ferragem (dobradiça, corrediça, pistão, suporte); furos = usinagens (para a colisão)
   const ferr = [], furos = [];
   const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0, ferr, furos };
@@ -547,8 +679,12 @@ function vao(v, rect, capa, ctx, cam) {
     for (let k = 0; k < np; k++) {
       const x0 = capa.x0 + f / 2 + k * (pw + f);
       const p = add('Porta', 'porta', x0, x0 + pw, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
-      dob(p, np === 2 ? (k === 0 ? 'E' : 'D') : (v.ladoDob === 'D' ? 'D' : 'E'));
+      const lado = np === 2 ? (k === 0 ? 'E' : 'D') : ladoDobDe(v, ctx.m);
+      dob(p, lado);
       pega(p);
+      // canto cego: do lado do canto não há lateral para prender a dobradiça (fica a frente cega)
+      if (canto(ctx.m) && lado === ctx.m.canto && !dentro(lado === 'E' ? capa.x0 : capa.x1, lado === 'E' ? c0.x0 : c0.x1))
+        avisar(`Canto cego: a porta do ${nomeVao(cam)} não pode ter a dobradiça do lado do canto (ali fica a frente cega). Use 1 porta com a dobradiça do outro lado, ou divida o vão.`, v.id);
     }
   } else if (v.frente === 'basculante') {
     const p = add('Porta basculante', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
@@ -896,6 +1032,10 @@ export function problemas(m, padrao = {}) {
   if (m.P < q.travessa + 50) e.push('Profundidade pequena demais.');
   if (m.tampo === 'travessas' && limTrav(m.P).max < TRAV_MIN) e.push(`Profundidade pequena demais para tampo com travessas (mínimo ${4 * TRAV_MIN} mm).`);
   if (m.tampo === 'travessas' && m.travF === 'empe' && m.A < (m.rodape || 0) + m.esp + largTrav(q.travessa, m.P) + 50) e.push('Altura pequena demais para a travessa em pé.');
+  if (m.forma === 'L') {
+    if (!ok(m.L2)) e.push('Preencha a medida na outra parede.');
+    else if (m.L < m.P + 150 || m.L2 < m.P + 150) e.push('Canto em L: cada lado precisa ter pelo menos 150 a mais que a profundidade.');
+  }
   if (e.length) return e;
   return montar(m, padrao).avisos;
 }

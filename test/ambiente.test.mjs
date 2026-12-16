@@ -556,3 +556,34 @@ test('porta baixa: as dobradiças ficam em ordem, 80 uma da outra', () => {
   const obs = M.montar(m).pecas.find(p => p.nome === 'Porta').obs, [a, b] = obs.match(/centros a ([\d,]+) \/ ([\d,]+)/).slice(1).map(t => Number(t.replace(',', '.')));
   assert.ok(b - a >= 80 && a >= 40, obs);
 });
+
+test('canto em L: monta sem aviso nos dois lados, portas no canto de dentro, base em 2 peças', () => {
+  for (const ladoL of ['D', 'E']) {
+    const m = { ...M.novoModulo('cantoL'), ladoL };
+    assert.deepStrictEqual(M.problemas(m), []);
+    const { pecas } = M.montar(m);
+    const portas = pecas.filter(p => p.nome === 'Porta');
+    assert.strictEqual(portas.length, 2);
+    assert.strictEqual(pecas.filter(p => /^Base/.test(p.nome)).length, 2);
+    // uma porta de frente (fina em z) e a outra de lado (fina em x), as duas na face de dentro do L
+    assert.ok(portas.some(p => p.z1 - p.z0 === 15) && portas.some(p => p.x1 - p.x0 === 15));
+  }
+  const g = { ...M.novoModulo('cantoL'), vao: M.novoVao({ frente: '2portas', interno: 'giratoria' }) };
+  assert.deepStrictEqual(M.problemas(g), []);
+  assert.ok(M.ferragens(g).some(t => /bandeja giratória 3\/4/.test(t)));
+  assert.ok(M.problemas({ ...M.novoModulo('cantoL'), L2: 600 }).some(t => /150 a mais/.test(t)));
+});
+
+test('canto cego: frente cega + regulador, porta só no resto e dobradiça do lado de fora', () => {
+  const m = { ...M.novoModulo('balcao'), L: 1000, canto: 'E', vao: M.novoVao({ frente: 'porta' }) };
+  assert.deepStrictEqual(M.problemas(m), []);
+  const { pecas } = M.montar(m);
+  const fc = pecas.find(p => p.nome === 'Frente cega'), rg = pecas.find(p => p.nome === 'Regulador'), pt = pecas.find(p => p.nome === 'Porta');
+  assert.ok(fc && rg && pt);
+  assert.ok(fc.x1 <= rg.x0 && rg.x1 < pt.x0, 'frente cega, regulador e porta em ordem');
+  assert.strictEqual(pt.lado, 'D');
+  // 2 portas: a do lado do canto não tem onde prender a dobradiça
+  assert.ok(M.problemas({ ...m, vao: M.novoVao({ frente: '2portas' }) }).some(t => /lado do canto/.test(t)));
+  // sem regulador
+  assert.ok(!M.montar({ ...m, reg: 0 }).pecas.some(p => p.nome === 'Regulador'));
+});

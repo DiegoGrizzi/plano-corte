@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161231';
-import { DESENHOS } from './desenhos.js?v=202612161231';
+import * as M from './modelo.js?v=202612161338';
+import { DESENHOS } from './desenhos.js?v=202612161338';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -128,10 +128,7 @@ function desenhar3d() {
         grupo.add(alvo);
       }
       // vãos com problema: caixa vermelha transparente + aviso em cima do módulo
-      for (const id of erros) {
-        const r = regioes.find(g => g.id === id);
-        if (r) realcar(x, m, r, VERMELHO, 0.22);
-      }
+      for (const id of erros) for (const r of regioes.filter(g => g.id === id)) realcar(x, m, r, VERMELHO, 0.22);
       if (comErro) {
         const sp = rotulo('⚠ ver aviso', '#d1242f');
         sp.position.set(x + m.L / 2, m.chao + m.A + (mostrarMedidas ? 200 : 80), m.P);
@@ -139,8 +136,7 @@ function desenhar3d() {
         grupo.add(sp);
       }
       // vão selecionado: caixa azul transparente
-      const rs = i === sel && regioes.find(r => r.id === selVao);
-      if (rs && rs.id !== m.vao.id && !erros.includes(rs.id)) realcar(x, m, rs, AZUL, 0.16);
+      if (i === sel && selVao !== m.vao.id && !erros.includes(selVao)) for (const r of regioes.filter(g => g.id === selVao)) realcar(x, m, r, AZUL, 0.16);
       if (mostrarInternas) internas(x, m, regioes);
     }
     x += m.L || 0;
@@ -216,23 +212,27 @@ function cotas(xs, total) {
   let topo = 0;
   ambiente.forEach((m, i) => {
     if (!desenhavel(m)) return;
-    const x = xs[i], z = m.P + m.esp + 30, yT = m.chao + m.A;
+    const x = xs[i], z = fundura(m) + m.esp + 30, yT = m.chao + m.A;
     topo = Math.max(topo, yT);
     cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);
     const xa = x + m.L - Math.min(70, m.L / 4);
     cota([xa, m.chao, z], [xa, yT, z], [25, 0, 0]);
     if (m.chao > 0) cota([xa, 0, z], [xa, m.chao, z], [25, 0, 0]);
-    cota([xa, yT + 30, 0], [xa, yT + 30, m.P], [25, 0, 0]);
+    cota([xa, yT + 30, 0], [xa, yT + 30, fundura(m)], [25, 0, 0]);
+    if (m.forma === 'L') { const xl = m.ladoL === 'E' ? x + m.P : x + m.L - m.P; cota([xl, yT + 30, 0], [xl, yT + 30, m.P], [25, 0, 0]); }
   });
   if (ambiente.length > 1 && total > 0) cota([0, topo + 260, 30], [total, topo + 260, 30], [0, 25, 0]);
 }
 
+// até onde o módulo vem para a frente (o canto em L vem até a medida da outra parede)
+const fundura = (m) => (m.forma === 'L' ? Math.max(m.L2 || 0, m.P || 0) : m.P || 0);
 function enquadrar() {
   const larg = Math.max(ambiente.reduce((s, m) => s + (m.L || 0), 0), 800);
   const alt = Math.max(...ambiente.map(m => (m.chao || 0) + (m.A || 0)), 800);
-  controles.target.set(larg / 2, alt / 2, 300);
+  const prof = Math.max(600, ...ambiente.map(fundura));
+  controles.target.set(larg / 2, alt / 2, prof / 2);
   const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
-  const dist = Math.max(larg / 2 / th, alt / 2 / tv) * 1.25 + 600;
+  const dist = Math.max(larg / 2 / th, alt / 2 / tv) * 1.25 + prof;
   camera.position.set(larg / 2 + dist * 0.3, alt / 2 + dist * 0.18, dist);
   controles.update();
 }
@@ -434,14 +434,16 @@ function desenharEditor() {
   const m = modAtual();
   if (!m) { $('ambEditor').innerHTML = ''; return; }
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
-  const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', lt = M.limTrav(m.P);
+  const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', lt = M.limTrav(m.P), eL = m.forma === 'L', cg = M.canto(m);
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
     <p class="amb-sec">Medidas (mm)</p>
     <div class="amb-campos">
-      ${campoD('Largura', inp(D, 'L', m.L))}${campoD('Altura', inp(D, 'A', m.A))}
-      ${campoD('Profundidade', inp(D, 'P', m.P))}${campoD('Altura do chão', inp(D, 'chao', m.chao))}
+      ${campoD(eL ? 'Largura na parede do fundo' : 'Largura', inp(D, 'L', m.L))}${eL ? campoD('Medida na outra parede', inp(D, 'L2', m.L2)) : ''}
+      ${campoD('Altura', inp(D, 'A', m.A))}
+      ${campoD(eL ? 'Profundidade (dos dois lados)' : 'Profundidade', inp(D, 'P', m.P))}${campoD('Altura do chão', inp(D, 'chao', m.chao))}
       ${campoD('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
+      ${eL ? cartoes('Lado do canto', D, 'ladoL', { D: 'Braço à direita', E: 'Braço à esquerda' }, m.ladoL || 'D') : ''}
     </div>
     <p class="amb-sec">Espessuras</p>
     <div class="amb-campos">
@@ -453,32 +455,35 @@ function desenharEditor() {
     <div class="amb-campos">
       ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: 'Travessas' }, m.tampo)}
       ${m.tampo === 'travessas' ? campoD(`Largura das travessas (${lt.min} a ${lt.max} mm)`, inp(D, 'o_travessa', m.over?.travessa ?? '', `${mm(M.largTrav(pq.travessa, m.P))} (padrão)`))
-        + cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
-        + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada') : ''}
-      ${escolha('Posição do tampo', 'topo', m.over?.topo, pq.topo)}
+        + (eL ? '' : cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
+        + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada')) : ''}
+      ${eL ? '' : escolha('Posição do tampo', 'topo', m.over?.topo, pq.topo)}
       ${escolha('Base', 'base', m.over?.base, pq.base)}
       ${escolha('Fundo', 'fundo', m.over?.fundo, pq.fundo)}
-      ${escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)}
-      ${cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')}
-      ${cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')}
+      ${eL ? '' : escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)
+        + cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')
+        + cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')
+        + cartoes('Canto cego (canto reto)', D, 'canto', { nao: 'Não', E: 'Do lado esquerdo', D: 'Do lado direito' }, m.canto || 'nao')
+        + (cg ? campoD('Largura cega (atrás do vizinho)', inp(D, 'cego', m.cego ?? '', `${mm(cg.cego)} (prof. + regulador)`))
+          + campoD('Regulador (0 = sem)', inp(D, 'reg', m.reg ?? '', `${mm(M.REG_PADRAO)} (padrão)`)) : '')}
     </div>
     <p class="amb-sec">Frentes e puxadores</p>
     <div class="amb-campos">
-      ${escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
+      ${eL ? '' : escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
       ${camposPux(q, (rot, k, nomes) => escolha(rot, k, m.over?.[k], pq[k], nomes),
         (rot, k) => campoD(rot, inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`)))}
     </div>
-    <p class="amb-sec">Tamponamento (acabamento por fora)</p>
+    ${eL ? '' : `<p class="amb-sec">Tamponamento (acabamento por fora)</p>
     <p class="dica" style="margin-top:-4px">A largura e a altura do módulo são as de fora, já com o tamponamento.</p>
     <div class="amb-campos">
       ${cartoes('Lado esquerdo', D, 'tampE', { nao: 'Sem', sim: 'Com' }, m.tampE || 'nao')}
       ${cartoes('Lado direito', D, 'tampD', { nao: 'Sem', sim: 'Com' }, m.tampD || 'nao')}
       ${cartoes('Em cima', D, 'tampT', { nao: 'Sem', sim: 'Com' }, m.tampT || 'nao')}
       ${[m.tampE, m.tampD, m.tampT].includes('sim') ? campoD('Espessura do tamponamento', sel_(D, 'espTamp', { 0: 'Igual à caixa', ...espOpc() }, m.espTamp || 0)) : ''}
-    </div>
+    </div>`}
     <p class="amb-sec">Reforço, fita e fixação</p>
     <div class="amb-campos">
-      ${escolha('Travessas de reforço (atrás do fundo)', 'reguas', m.over?.reguas, pq.reguas)}
+      ${eL ? '' : escolha('Travessas de reforço (atrás do fundo)', 'reguas', m.over?.reguas, pq.reguas)}
       ${['cima', 'baixo', 'paralelas'].includes(q.reguas) && q.fundo === 'sobreposto' && JSON.stringify(m.vao).includes('"div":"v"')
         ? escolha('Fundo pregado com divisória', 'reguaDiv', m.over?.reguaDiv, pq.reguaDiv) : ''}
       ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
@@ -503,7 +508,8 @@ function desenharEditor() {
       m.over = { ...(m.over || {}) }; const c = k.slice(2), n = num(el.value);
       if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT'].includes(k) ? el.value : num(el.value);
+    else if (['cego', 'reg'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
@@ -542,7 +548,15 @@ function desenharVao() {
   const titulo = raiz ? 'Vão inteiro' : `Vão ${reg?.cam.join('.') || ''}`;
   const V = 'data-vcampo';
   let corpo;
-  if (v.div) {
+  if (m.forma === 'L') {
+    corpo = `<p class="dica" style="margin-top:0">Canto em L: 2 portas no canto de dentro (uma em cada lado), prateleiras em L ou bandeja giratória.</p>
+      <div class="amb-campos">
+        ${cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', '2portas': '2 portas no canto' }, v.frente === '2portas' ? '2portas' : 'nenhuma', 'frenteL')}
+        ${cartoes('Dentro do vão', V, 'interno', { nenhum: 'Prateleiras', giratoria: 'Bandeja giratória 3/4' }, v.interno === 'giratoria' ? 'giratoria' : 'nenhum')}
+        ${v.interno === 'giratoria' ? campo('Quantas bandejas', inp(V, 'qtd', v.qtd || 2)) : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
+        ${v.frente === '2portas' ? puxVao(m, v) : ''}
+      </div>`;
+  } else if (v.div) {
     const alt = v.div === 'h', n = v.filhos.length;
     const total = reg ? (alt ? reg.y1 - reg.y0 : reg.x1 - reg.x0) : 0;
     const { lens } = M.dividir(total, n, v.tam, m.esp);
@@ -586,7 +600,7 @@ function desenharVao() {
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
-        ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
+        ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, M.ladoDobDe(v, m)) : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
         ${v.frente !== 'nenhuma' && !dentroInteira ? puxVao(m, v) : ''}
         ${v.frente === 'basculante' ? cartoes('Pistão', V, 'semPistao', { nao: 'Com pistão', sim: 'Sem pistão (resolvo por fora)' }, v.semPistao === 'sim' ? 'sim' : 'nao') : ''}
@@ -613,6 +627,7 @@ function desenharVao() {
     const k = el.dataset.vcampo;
     v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
+    if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
     redesenha();
   }));
   const fazerDiv = (d) => {

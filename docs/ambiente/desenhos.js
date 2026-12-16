@@ -284,3 +284,26 @@ for (const f of [64, 96, 128, 160, 192, 256]) {
   const h = 6 + f / 10, y = 22 - h / 2;
   DESENHOS['puxFuro:' + f] = med(frente1() + alca(44, y - 2, 3, h + 4) + `<circle cx="45.5" cy="${y}" r=".8" fill="${AZL}"/><circle cx="45.5" cy="${y + h}" r=".8" fill="${AZL}"/>` + seta(40, y, 40, y + h), 'de frente');
 }
+
+// canto (de cima: parede em cima, frente embaixo). Canto cego: a parte cega em azul, atrás do vizinho (tracejado)
+const vizE = `<rect x="2" y="4" width="14" height="40" fill="none" stroke="${LINHA}" stroke-dasharray="2 2"/>`;
+const vizD = `<rect x="44" y="4" width="14" height="40" fill="none" stroke="${LINHA}" stroke-dasharray="2 2"/>`;
+const caixaC = () => r(6, 4, 48, 3) + r(6, 7, 3, 25) + r(51, 7, 3, 25);
+// L de cima: braço do fundo e braço do lado (portas em azul no canto de dentro)
+const emL = (dir) => {
+  const g = r(6, 4, 48, 18) + r(36, 22, 18, 20) + r(6, 22, 30, 2.5, true) + r(33.5, 24.5, 2.5, 17.5, true);
+  return dir ? g : `<g transform="translate(60 0) scale(-1 1)">${g}</g>`;
+};
+Object.assign(DESENHOS, {
+  'canto:nao': svg(caixaC() + r(6, 32, 48, 3, true), 'de cima'),
+  'canto:E': svg(vizE + caixaC() + r(6, 32, 18, 3, true) + r(24, 32, 4, 3, false, '#c7a06a') + r(29, 32, 25, 3, false, '#c7a06a'), 'de cima'),
+  'canto:D': svg(vizD + caixaC() + r(36, 32, 18, 3, true) + r(32, 32, 4, 3, false, '#c7a06a') + r(6, 32, 25, 3, false, '#c7a06a'), 'de cima'),
+  'ladoL:D': svg(emL(true), 'de cima'),
+  'ladoL:E': svg(emL(false), 'de cima'),
+  'frenteL:nenhuma': svg(r(6, 4, 48, 18) + r(36, 22, 18, 20), 'de cima'),
+  'frenteL:2portas': svg(emL(true), 'de cima'),
+  'interno:giratoria': svg(r(6, 4, 48, 18) + r(36, 22, 18, 20) + `<path d="M36 22 m-14 0 a14 14 0 1 1 14 14 L36 22 Z" fill="${AZ}" stroke="${AZL}"/>`, 'de cima'),
+  'med:cego': med(vizE + caixaC() + r(6, 32, 22, 3, true) + r(29, 32, 25, 3, false, '#c7a06a') + seta(6, 40, 28, 40), 'de cima'),
+  'med:reg': med(vizE + caixaC() + r(6, 32, 18, 3, false, '#c7a06a') + r(24, 32, 5, 3, true) + r(30, 32, 24, 3, false, '#c7a06a') + seta(24, 40, 29, 40), 'de cima'),
+  'med:L2': med(r(6, 4, 48, 14) + r(40, 18, 14, 24) + seta(57, 4, 57, 42), 'de cima'),
+});
