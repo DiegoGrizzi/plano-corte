@@ -1,6 +1,6 @@
 // Vista 2D do ambiente para imprimir ou salvar em PDF: planta (de cima), cada parede de frente com cotas,
 // e cada módulo de frente com as medidas. Desenho em SVG, com 1 unidade = 1 mm.
-import * as S from './sala.js?v=202612161634';
+import * as S from './sala.js?v=202612161636';
 
 const COR = { porta: ['#e8d2b4', '#6b4a2b'], gaveta: ['#efe3cf', '#6b4a2b'], tamp: ['#efe6d6', '#6b4a2b'], colchao: ['#fafaf7', '#888'] };
 const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');

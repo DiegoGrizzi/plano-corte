@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161634';
-import { DESENHOS } from './desenhos.js?v=202612161634';
-import * as S from './sala.js?v=202612161634';
-import { folha2d } from './vista2d.js?v=202612161634';
+import * as M from './modelo.js?v=202612161636';
+import { DESENHOS } from './desenhos.js?v=202612161636';
+import * as S from './sala.js?v=202612161636';
+import { folha2d } from './vista2d.js?v=202612161636';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -103,7 +103,7 @@ function iniciar3d() {
     ini = [ev.clientX, ev.clientY];
     if (ev.button !== 0) return;
     const hit = raio(ev).intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod === sel))[0];
-    if (!hit) return;
+    if (!hit || ambiente[sel]?.travado) return;   // travado: não arrasta (a câmera gira normalmente)
     const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y), ps = S.posicoes(ambiente, sala), s0 = salaAgora();
     // fixa a posição de todos (senão os automáticos andariam junto) e o tamanho do cômodo enquanto arrasta
     ambiente.forEach((m, i) => { if (!Number.isFinite(m.pos)) m.pos = ps[i].o; m.parede = ps[i].parede; });
@@ -147,6 +147,7 @@ function iniciar3d() {
     }
     const hit = ray.intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod !== undefined && !o.userData.fantasma))[0];
     if (hit) { sel = hit.object.userData.mod; selVao = hit.object.userData.vao; tudo(); focarVao(); }
+    else if (sel >= 0) { sel = -1; selVao = null; tudo(); }   // clicou fora dos móveis: nenhum selecionado
   });
   (function loop() { requestAnimationFrame(loop); controles.update(); paredesVisiveis(); renderer.render(cena, camera); })();
   iniciado = true;
@@ -627,7 +628,7 @@ function desenharSala() {
 
 function desenharLista() {
   $('ambLista').innerHTML = ambiente.map((m, i) =>
-    `<button class="${i === sel ? 'ativo' : ''}" data-i="${i}">${i + 1} · ${m.nome} ${mm(m.L)}</button>`).join('')
+    `<button class="${i === sel ? 'ativo' : ''}" data-i="${i}">${i + 1} · ${m.nome} ${mm(m.L)}${m.travado ? ' 🔒' : ''}</button>`).join('')
     || '<p class="dica">Nenhum módulo. Adicione um acima.</p>';
   $('ambLista').querySelectorAll('button').forEach(b => b.onclick = () => { sel = Number(b.dataset.i); selVao = ambiente[sel].vao.id; tudo(); });
 }
@@ -659,7 +660,7 @@ function secoes(raiz) {
 }
 function desenharEditor() {
   const m = modAtual();
-  if (!m) { $('ambEditor').innerHTML = ''; return; }
+  if (!m) { $('ambEditor').innerHTML = ambiente.length ? '<p class="dica">Nenhum móvel selecionado. Clique num móvel no 3D (ou na lista acima) para editar.</p>' : ''; return; }
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
   const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', lt = M.limTrav(m.P), eL = m.forma === 'L', cg = M.canto(m);
   const simples = M.SIMPLES.includes(m.forma);
@@ -742,6 +743,7 @@ function desenharEditor() {
       ${(() => { const f = S.folgas(ambiente, sel, sala); return `<p class="dica largo" style="grid-column:1/-1;margin:0">Livre: ${mm(Math.max(0, f.antes))} mm de um lado e ${mm(Math.max(0, f.depois))} mm do outro (até o vizinho ou o canto).</p>`; })()}
     </div>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
+      <button id="ambTrava" class="pequeno${m.travado ? ' ativo' : ''}" title="${m.travado ? 'Deixa o móvel mudar de lugar de novo' : 'Prende o móvel onde está: não arrasta nem muda de parede ou posição'}">${m.travado ? '🔒 Travado (destravar)' : '🔓 Travar no lugar'}</button>
       <button id="ambEsq" class="pequeno" title="Passar para antes na lista (e na parede, se estiver encostado)">←</button><button id="ambDir" class="pequeno" title="Passar para depois na lista (e na parede, se estiver encostado)">→</button>
       <button id="ambDup" class="pequeno">Duplicar</button><button id="ambMeu" class="pequeno" title="Guarda este módulo para usar de novo em outros ambientes">Salvar em meus modelos</button><button id="ambDel" class="pequeno perigo">Remover</button>
     </div>
@@ -778,6 +780,12 @@ function desenharEditor() {
     if (v !== m.over.travessa) { m.over.travessa = v; ct.value = v; tudo(); }
   });
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
+  $('ambTrava').onclick = () => {
+    if (m.travado) delete m.travado;
+    else { const p = S.posicoes(ambiente, sala)[sel]; m.pos = p.o; m.parede = p.parede; m.travado = true; }   // fixa onde está agora
+    tudo();
+  };
+  if (m.travado) for (const el of [$('ambEsq'), $('ambDir'), ...$('ambEditor').querySelectorAll('[data-campo="parede"], [data-campo="pos"]')]) { el.disabled = true; el.title = 'Móvel travado: destrave para mudar de lugar'; }
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);
   $('ambDup').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.vao = M.clonarVao(c.vao); if (Number.isFinite(c.pos)) c.pos += c.L; ambiente.splice(sel + 1, 0, c); sel++; selVao = c.vao.id; tudo(); };
@@ -1212,9 +1220,10 @@ async function preparar() {
   const abertos = lerJson('ambiente3d.grupos', {});
   document.querySelectorAll('.amb-grupo').forEach(d => {
     if (d.dataset.grupo in abertos) d.open = abertos[d.dataset.grupo];
-    d.addEventListener('toggle', () => { abertos[d.dataset.grupo] = d.open; localStorage.setItem('ambiente3d.grupos', JSON.stringify(abertos)); });
+    if (!ambiente.length && d.dataset.grupo === 'add') d.open = true;   // cômodo vazio: começa adicionando (sem gravar)
+    // grava só o que o usuário abriu/fechou no título (abrir sozinho, como no cômodo vazio, não conta)
+    d.querySelector('summary').addEventListener('click', () => setTimeout(() => { abertos[d.dataset.grupo] = d.open; localStorage.setItem('ambiente3d.grupos', JSON.stringify(abertos)); }, 0));
   });
-  if (!ambiente.length) document.querySelector('.amb-grupo[data-grupo="add"]').open = true;   // cômodo vazio: começa adicionando
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('.amb-cards [data-pick]');
     if (!b) return;
