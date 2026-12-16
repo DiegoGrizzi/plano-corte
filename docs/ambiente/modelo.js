@@ -55,6 +55,7 @@ export const PADRAO = {
   calcoFrente: 37,           // furos do calço a 37 da frente da lateral
   calcoPasso: 32,            // distância entre os 2 furos do calço (um de cada lado do centro)
   transpasse: 20, correrGap: 8,    // porta de correr: transpasse entre folhas e espaço entre os trilhos
+  correrProf: 90,            // móvel de correr: profundidade que o sistema (2 folhas + trilhos) ocupa na frente; dentro recua isso
   // basculante: pistão a gás (manual Renna 270 mm). O ajuste é o ângulo de abertura; com o tipo de dobradiça ele
   // define a furação (H, L, A). A força sai da tabela do fabricante (altura × peso da porta).
   densidade: 0.73,           // kg por m² por mm de espessura (MDF ≈ 730 kg/m³)
@@ -155,9 +156,14 @@ export const MODELOS = {
   cantoL: { nome: 'Canto em L', dica: 'balcão, aéreo ou armário de canto', forma: 'L', L: 900, L2: 900, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas',
     vao: () => folha({ prat: 1, frente: '2portas' }) },
   diagonal: { nome: 'Canto em diagonal', dica: 'canto com porta a 45°', forma: 'diagonal', L: 900, L2: 900, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'inteiro', prat: 1, vao: () => folha({}) },
-  roupeiro: { nome: 'Guarda-roupa', dica: 'alto e fundo, com maleiro', L: 1200, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
+  roupeiro: { nome: 'Guarda-roupa de giro', dica: 'portas de abrir, com maleiro', L: 1200, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('h', [folha({ frente: '2portas' }),
       div('v', [folha({ frente: 'porta', interno: 'cabideiro' }), folha({ prat: 4, frente: 'porta', ladoDob: 'D' })])], [400]) },
+  // móveis de correr: as folhas cobrem a frente toda, correndo entre as laterais, dentro da profundidade do móvel
+  roupeiroCorrer: { grupo: 'correr', nome: 'Guarda-roupa de correr', dica: 'folhas de correr na frente toda, com maleiro', L: 1800, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
+    correr: true, folhas: 0, vao: () => div('h', [folha({}), div('v', [folha({ interno: 'cabideiro' }), folha({ prat: 4 })])], [400]) },
+  armarioCorrer: { grupo: 'correr', nome: 'Armário de correr', dica: 'baixo ou alto, folhas de correr na frente toda', L: 1600, A: 750, P: 450, chao: 0, rodape: 100, tampo: 'inteiro',
+    correr: true, folhas: 0, vao: () => folha({ prat: 1 }) },
   comoda: { nome: 'Cômoda / gaveteiro', dica: 'baixo, tampo inteiro aparente', L: 900, A: 900, P: 450, chao: 0, rodape: 100, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 4 }) },
   pia: { nome: 'Gabinete de pia', dica: 'cozinha: fundo com recorte para a hidráulica, pedra em cima', L: 1200, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
   gabBanheiro: { nome: 'Gabinete de banheiro', dica: 'suspenso, tampo de MDF com recorte da cuba', L: 800, A: 500, P: 450, chao: 350, rodape: 0, tampo: 'inteiro', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
@@ -195,6 +201,7 @@ export function novoModulo(chave, esp = 15) {
   const { nome, dica, grupo, vao, ...resto } = t;
   const m = { modelo: chave, nome, ...resto, esp, over: {}, vao: vao() };
   if (t.forma === 'L' || t.forma === 'diagonal') m.ladoL = 'D';
+  autoDividir(m);
   return normalizar(m);
 }
 // módulos salvos na versão 1 (prateleiras/portas/gavetas soltos no módulo) viram um vão só
@@ -288,6 +295,14 @@ export function montar(m, padrao = {}) {
     if (!g) continue;
     p.cor = (g === 'frente' && acharCor(p.vao)) || corDe(q, g) || '—';
     if (p.fita) p.fitaEsp = g === 'frente' ? q.fitaFrente : q.fitaCaixa;
+  }
+  // peça que não sai de uma chapa (as 2 maiores medidas passam da área útil)
+  if (!r.avisos.some(t => t.includes('não cabe numa chapa'))) for (const p of r.pecas) {
+    if (p.so3d || !GRUPO_COR[p.cls]) continue;
+    const d = [p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0].sort((a, b) => b - a);
+    if (cabeNaChapa(d[0], d[1])) continue;
+    const t = `${p.nome} de ${fmt(d[0])} × ${fmt(d[1])} não cabe numa chapa ${NOME_CHAPA}: diminua a medida ou divida o móvel em módulos.`;
+    if (!r.avisos.includes(t)) r.avisos.push(t);
   }
   return r;
 }
@@ -501,8 +516,10 @@ function montarL(m, padrao = {}) {
 }
 
 // ---------- Partes avulsas e outros móveis ----------
-const CHAPA = [2750, 1840];
-const cabeNaChapa = (a, b) => (a <= CHAPA[0] && b <= CHAPA[1]) || (a <= CHAPA[1] && b <= CHAPA[0]);
+// chapa de MDF 2750 × 1850; com o refilo (limpeza das bordas) sobra 2735 × 1835 para as peças
+export const CHAPA = [2750, 1850], CHAPA_UTIL = [2735, 1835];
+const cabeNaChapa = (a, b) => (a <= CHAPA_UTIL[0] && b <= CHAPA_UTIL[1]) || (a <= CHAPA_UTIL[1] && b <= CHAPA_UTIL[0]);
+const NOME_CHAPA = `${CHAPA.join(' × ')} (útil ${CHAPA_UTIL.join(' × ')})`;
 // gaveteiro da mesa: caixa com gavetas embaixo do tampo, de um lado ou dos dois (a frente recua 20 do tampo)
 function gaveteirosMesa(m, padrao = {}) {
   const lados = { E: ['E'], D: ['D'], ambos: ['E', 'D'] }[m.gaveteiro] || [];
@@ -564,7 +581,7 @@ function montarSimples(m, padrao = {}) {
   const regiao = { id, x0: 0, x1: L, y0: 0, y1: A, z0: 0, z1: P, folha: true, cam: [], alturas: [] };
   if (m.forma === 'diagonal') return montarDiagonal(m, q, { pecas, avisos, erros, add, avisar, regiao });
   if (m.forma === 'painel') {
-    if (!cabeNaChapa(L, A)) avisar(`Painel de ${fmt(L)} × ${fmt(A)} não cabe numa chapa (${CHAPA.join(' × ')}): divida em partes.`);
+    if (!cabeNaChapa(L, A)) avisar(`Painel de ${fmt(L)} × ${fmt(A)} não cabe numa chapa ${NOME_CHAPA}: divida em partes.`);
     add('Painel', 'tamp', 0, L, 0, A, 0, e, '4 lados');
     if (m.ripado === 'v' || m.ripado === 'h') {
       // ripas por cima do painel: largura, vão entre elas e espessura; centralizadas (sobra igual nas pontas)
@@ -626,7 +643,7 @@ function montarSimples(m, padrao = {}) {
       add('Pé lateral', 'caixa', L - xi - e, L - xi, 0, A - h, z0, z1, '1 comprimento');
       add('Saia', 'caixa', xi + e, L - xi - e, A - h - 100, A - h, z0, z0 + e, '');
     }
-    if (!cabeNaChapa(L, P)) avisar(`Tampo de ${fmt(L)} × ${fmt(P)} não cabe numa chapa: divida em partes.`);
+    if (!cabeNaChapa(L, P)) avisar(`Tampo de ${fmt(L)} × ${fmt(P)} não cabe numa chapa ${NOME_CHAPA}: divida em partes.`);
   } else if (m.forma === 'cama') {
     // cama pela medida do colchão: cabeceira, peseira, 2 laterais, estrado em chapa apoiado em sarrafos, travessa no meio
     const fg = FOLGA_CAMA, cab = m.cab > A ? m.cab : A;
@@ -671,7 +688,8 @@ function montarCaixa(m, padrao = {}) {
   const temTopo = !trav || tF === 'deitada' || tT === 'deitada';          // tem peça deitada em cima
   const yl0 = baseDentro ? 0 : R + e, yl1 = topoDentro || !temTopo ? A : A - e;   // base por dentro: a lateral desce até o chão, com o rodapé por dentro
   // lateral que passa das frentes: avança a espessura da porta e as frentes daquele lado ficam por dentro dela
-  const passaE = m.latE === 'frente', passaD = m.latD === 'frente';
+  const cor = !!m.correr;   // móvel de correr: as folhas correm entre as laterais, dentro da profundidade
+  const passaE = m.latE === 'frente' && !cor, passaD = m.latD === 'frente' && !cor;
   const zLE = passaE && !emb ? P + ef : P, zLD = passaD && !emb ? P + ef : P;
   add('Lateral', 'caixa', 0, e, yl0, yl1, zb, zLE, '1 comprimento', raiz.id);
   add('Lateral', 'caixa', L - e, L, yl0, yl1, zb, zLD, '1 comprimento', raiz.id);
@@ -754,8 +772,13 @@ function montarCaixa(m, padrao = {}) {
   }
   // ferr = volume ocupado por ferragem (dobradiça, corrediça, pistão, suporte); furos = usinagens (para a colisão)
   const ferr = [], furos = [];
-  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, pecas, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [] };
+  // móvel de correr: o sistema (2 folhas + trilhos) ocupa a frente; tudo o que fica dentro recua essa profundidade
+  const Zc = cor ? Math.max(q.correrProf, 2 * ef + q.correrGap) : 0;
+  const ctx = { m, q, e, ei, ef, emb, P, Pf: cor ? P - Zc : Pf, zf, zc, add, pecas, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [],
+    ...(cor ? { semFrente: true, zFrente: P - Zc } : {}) };
   vao(raiz, rect0, capa0, ctx, []);
+  if (cor) correrModulo(m, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, ctx, raiz.id);
+  fundoEmPartes(pecas);
   // travessas de reforço atrás (por fora do fundo; com fundo pregado, por dentro)
   const ra = q.reguaAlt, hor = [], ver = [];
   if (q.reguas === 'cima' || q.reguas === 'paralelas') { if (tT !== 'empe') hor.push([yi1 - ra, yi1]); }   // travessa de trás em pé já faz esse papel
@@ -1124,6 +1147,116 @@ function vao(v, rect, capa, ctx, cam) {
     if (v.trilho === 'embutido' && !emb) avisar(`Porta de correr do ${nomeVao(cam)}: trilho embutido (canal na chapa) é para frentes embutidas; sobreposta usa trilho sobreposto.`, v.id);
     else if (v.trilho === 'embutido') ctx.canais.push({ vao: v.id, x0: x0c, x1: x1c, y0: y0c, y1: y1c, z0: emb ? Pf - 2 * ef - q.correrGap : Pf, z1: emb ? Pf : Pf + 2 * ef + q.correrGap, suspensa: v.sistema === 'suspensa' });
   }
+}
+
+// fundo maior que a chapa: sai em partes, emendadas atrás das divisórias (pregadas nelas) mais perto da divisão por igual
+function fundoEmPartes(pecas) {
+  const fd = pecas.find(p => p.nome === 'Fundo');
+  if (!fd) return;
+  const w = fd.x1 - fd.x0, h = fd.y1 - fd.y0;
+  if (cabeNaChapa(w, h)) return;
+  const lim = h <= CHAPA_UTIL[1] ? CHAPA_UTIL[0] : CHAPA_UTIL[1];
+  if (h > CHAPA_UTIL[0]) return;   // alto demais: nem em partes (o aviso da chapa fica)
+  const divs = pecas.filter(p => p.nome === 'Divisória' && p.y1 - p.y0 > h / 2).map(p => (p.x0 + p.x1) / 2).sort((a, b) => a - b);
+  const cortes = []; let ini = fd.x0;
+  while (fd.x1 - ini > lim) {
+    // a divisória mais à direita que ainda deixa a parte caber; sem divisória, corta no limite (emenda numa régua)
+    const c = [...divs].reverse().find(x => x > ini + 50 && x - ini <= lim);
+    const x = c ?? ini + Math.min(lim, (fd.x1 - ini) / 2);
+    cortes.push({ x, div: c !== undefined }); ini = x;
+  }
+  const xs = [fd.x0, ...cortes.map(c => c.x), fd.x1], n = xs.length - 1;
+  const semDiv = cortes.some(c => !c.div);
+  for (let k = 0; k < n; k++) {
+    const p = k ? { ...fd } : fd;
+    p.x0 = xs[k]; p.x1 = xs[k + 1];
+    p.obs = `fundo em ${n} partes (não cabe numa chapa): emenda ${semDiv ? 'atrás de divisória ou numa régua' : 'atrás da divisória, pregada nela'}`;
+    if (k) pecas.push(p);
+  }
+}
+
+// folhas de correr: escolhidas (2, 3 ou 4) ou automáticas, para cada folha ficar com até FOLHA_MAX de largura
+export const FOLHA_MAX = 900;
+export function folhasCorrer(m, W, t = 20) {
+  const n = Number(m.folhas);
+  if ([2, 3, 4].includes(n)) return n;
+  return Math.min(4, Math.max(2, Math.ceil((W - t) / (FOLHA_MAX - t))));
+}
+// móvel de correr: folhas entre as laterais, de cima da base até embaixo do tampo (menos os descontos do kit);
+// a da frente rente à frente das laterais, a de trás atrás dela, com o espaço entre os trilhos
+function correrModulo(m, r, ctx, id) {
+  const { q, ef, P, add, avisar } = ctx, f = q.folgaPorta, t = q.transpasse;
+  const W = r.x1 - r.x0 - f, nf = folhasCorrer(m, W, t), fw = (W + (nf - 1) * t) / nf;
+  const dC = m.dCima > 0 ? m.dCima : 0, dB = m.dBaixo > 0 ? m.dBaixo : 0, y0 = r.y0 + dB, y1 = r.y1 - dC;
+  if (y1 - y0 < 200) { avisar('Portas de correr: os descontos do kit não deixam altura para as folhas.', id); return; }
+  if (fw > FOLHA_MAX + 150) avisar(`Portas de correr: folhas de ${fmt(fw)} de largura ficam pesadas e empenam; use mais folhas.`, id);
+  for (let k = 0; k < nf; k++) {
+    const x0 = r.x0 + f / 2 + k * (fw - t), tras = k % 2 === 0, z0 = tras ? P - 2 * ef - q.correrGap : P - ef;
+    const p = add('Porta de correr', 'porta', x0, x0 + fw, y0, y1, z0, z0 + ef, '4 lados', id, ef);
+    p.folhas = nf; p.abre = k === 0 ? 'E' : 'D'; p.sistema = m.sistema || 'inferior'; p.trilho = m.trilho || 'sobreposto';
+    marcarPega(p, 'puxador', 'lado', { ...q, puxUn: 'concha' });
+  }
+  if (m.trilho === 'embutido') ctx.canais.push({ vao: id, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: P - 2 * ef - q.correrGap, z1: P, suspensa: m.sistema === 'suspensa' });
+}
+
+// ---------- Móvel largo: divisórias e portas automáticas ----------
+// vão com mais de VAO_MAX de largura ganha divisórias (o tampo e as prateleiras não aguentam vão livre maior: embarrigam);
+// as partes criadas ficam marcadas (auto) e acompanham a largura; o usuário pode tirar ou pôr partes, e aí elas são dele
+export const VAO_MAX = 1000, PORTA_LARG_MAX = 700, PORTAS2_MIN = 400;
+const larguras = (m, padrao) => Object.fromEntries(montar(m, padrao).regioes.map(r => [r.id, r.x1 - r.x0]));
+const copiaFolha = (v) => { const { id, div, filhos, tam, auto, inteira, ...resto } = JSON.parse(JSON.stringify(v)); return novoVao(resto); };
+export function autoDividir(m, padrao = {}) {
+  if (!m.vao || m.forma) return;
+  const e = m.espInt > 0 ? m.espInt : m.esp, w = larguras(m, padrao);
+  const partes = (W) => Math.max(1, Math.ceil((W + e) / (VAO_MAX + e)));
+  // portas das partes criadas: 1 porta se couber (dobradiça para o lado de fora), senão 2
+  const portasPartes = (fs, W, n) => {
+    const lp = (W - (n - 1) * e) / n;
+    fs.forEach((c, k) => {
+      if (!['porta', '2portas'].includes(c.frente)) return;
+      c.frente = lp <= PORTA_LARG_MAX ? 'porta' : '2portas';
+      if (c.frente === 'porta') { c.ladoDob = k < n / 2 ? 'E' : 'D'; delete c.autoPortas; } else c.autoPortas = true;
+    });
+  };
+  const passo = (v) => {
+    const W = w[v.id];
+    if (W === undefined) return;
+    if (v.div === 'v' && v.auto) {
+      const n = partes(W);
+      if (n === 1) { const t = v.filhos[0], id = v.id; for (const k of Object.keys(v)) delete v[k]; Object.assign(v, t, { id }); return; }
+      if (v.filhos.length !== n) {
+        while (v.filhos.length < n) v.filhos.push(clonarVao(v.filhos[v.filhos.length - 1]));
+        v.filhos.length = n; v.tam = [];
+        portasPartes(v.filhos, W, n);
+      }
+      return;
+    }
+    if (!v.div) {
+      const n = partes(W);
+      if (n < 2) return;
+      const filhos = Array.from({ length: n }, () => copiaFolha(v)), id = v.id;
+      portasPartes(filhos, W, n);
+      for (const k of Object.keys(v)) delete v[k];
+      Object.assign(v, novoVao({ id, div: 'v', filhos, tam: [], auto: true }));
+      return;
+    }
+    v.filhos.forEach(passo);
+  };
+  passo(m.vao);
+  ajustarPortas(m, padrao);
+}
+// porta larga demais vira 2 portas; 2 portas estreitas demais viram 1 (frente do vão ou frente inteira das partes)
+export function ajustarPortas(m, padrao = {}) {
+  if (!m.vao || m.forma || m.correr) return;
+  const w = larguras(m, padrao);
+  const passo = (v) => {
+    const W = w[v.id], k = v.div ? 'inteira' : 'frente';
+    // a que o sistema passou para 2 portas volta a 1 quando cabe de novo; a que o usuário escolheu só se ficar estreita demais
+    if (W !== undefined && v[k] === 'porta' && W > PORTA_LARG_MAX) { v[k] = '2portas'; v.autoPortas = true; }
+    else if (W !== undefined && v[k] === '2portas' && (W < PORTAS2_MIN || (v.autoPortas && W <= PORTA_LARG_MAX))) { v[k] = 'porta'; delete v.autoPortas; }
+    (v.filhos || []).forEach(passo);
+  };
+  passo(m.vao);
 }
 
 // Pistão a gás Renna 270 mm (40 a 150 N), do guia de instalação do fabricante.

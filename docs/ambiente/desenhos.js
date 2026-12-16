@@ -390,6 +390,12 @@ Object.assign(DESENHOS, {
   'sistema:suspensa': svg(`<path d="M6 4 h48 M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(22, 5, 10, 3, false, '#888') + `<circle cx="27" cy="9" r="2.5" fill="${AZL}"/>` + r(24, 11, 6, 30, true), 'de lado'),
   'trilho:sobreposto': svg(r(6, 4, 48, 5, false, CLARO) + r(20, 9, 16, 3, false, '#888') + r(22, 12, 5, 30, true) + r(30, 12, 5, 30, true), 'de lado'),
   'trilho:embutido': svg(r(6, 4, 48, 8, false, CLARO) + `<path d="M20 12 v-4 h16 v4" fill="#fff" stroke="#888"/>` + r(22, 10, 5, 32, true) + r(30, 10, 5, 32, true), 'de lado'),
+  // folhas de correr vistas de frente, entre as laterais (as de trás um pouco mais escuras); automático = seta da largura
+  'folhas:0': svg(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 6, 13, 34, false, CLARO) + r(23, 6, 14, 34, true) + r(35, 6, 13, 34, false, CLARO)
+    + `<path d="M14 23 h32 m-3 -3 l3 3 -3 3 m-26 -6 l-3 3 3 3" stroke="${AZL}" fill="none"/>`, 'automático'),
+  'folhas:2': svg(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 6, 19, 34, false, CLARO) + r(29, 6, 19, 34, true), 'de frente'),
+  'folhas:3': svg(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 6, 13, 34, false, CLARO) + r(23, 6, 14, 34, true) + r(35, 6, 13, 34, false, CLARO), 'de frente'),
+  'folhas:4': svg(r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(12, 6, 10, 34, false, CLARO) + r(21, 6, 10, 34, true) + r(29, 6, 10, 34, false, CLARO) + r(38, 6, 10, 34, true), 'de frente'),
   'med:dCima': med(`<path d="M6 6 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 6, 8, 4, false, '#888') + r(24, 14, 8, 30, true) + seta(40, 6, 40, 14), 'de lado'),
   'med:dBaixo': med(`<path d="M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 6, 8, 30, true) + `<circle cx="28" cy="40" r="3" fill="${AZL}"/>` + seta(40, 36, 40, 44), 'de lado'),
 });

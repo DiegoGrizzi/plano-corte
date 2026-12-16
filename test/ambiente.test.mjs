@@ -912,3 +912,49 @@ test('frente inteira não bate em nada: embutida, correr e travessa puxador', ()
   assert.deepStrictEqual(M.problemas(r, { abertura: 'travessa' }), []);
   assert.strictEqual(M.montar(r, { abertura: 'travessa' }).pecas.filter(p => p.nome === 'Travessa puxador').length, 3);
 });
+
+test('guarda-roupa de correr: folhas dentro da profundidade, entre as laterais; dentro recua o sistema', () => {
+  const m = M.novoModulo('roupeiroCorrer'), q = M.cfg(m), r = M.montar(m);
+  const fs = r.pecas.filter(p => p.nome === 'Porta de correr');
+  assert.strictEqual(fs.length, 2);                                    // 1800: 2 folhas
+  assert.ok(fs.every(p => p.z1 <= m.P && p.x0 >= m.esp && p.x1 <= m.L - m.esp));
+  const dentro = r.pecas.filter(p => ['Divisória', 'Prateleira', 'Prateleira fixa'].includes(p.nome));
+  assert.ok(dentro.length && dentro.every(p => p.z1 <= m.P - q.correrProf + 0.01));
+  assert.deepStrictEqual(M.problemas(m), []);
+  assert.ok(M.ferragens(m).some(t => /kit porta de correr 2 folhas/.test(t)));
+  assert.ok(M.ferragens(m).some(t => /2 puxadores concha/.test(t)));
+  // automático: cada folha até 900; escolhida: fica a escolhida
+  m.L = 2400; M.autoDividir(m);
+  assert.strictEqual(M.montar(m).pecas.filter(p => p.nome === 'Porta de correr').length, 3);
+  m.folhas = 4;
+  assert.strictEqual(M.montar(m).pecas.filter(p => p.nome === 'Porta de correr').length, 4);
+  assert.deepStrictEqual(M.problemas(m), []);
+});
+
+test('móvel largo: passou de 1000 ganha divisória e as portas se ajustam; volta quando estreita', () => {
+  const m = M.novoModulo('roupeiro');
+  const portas = () => M.montar(m).pecas.filter(p => p.cls === 'porta');
+  m.L = 2000; M.autoDividir(m);
+  assert.ok(portas().every(p => p.x1 - p.x0 <= M.PORTA_LARG_MAX));
+  assert.strictEqual(portas().length, 8);                              // maleiro 4 + corpo 4
+  assert.deepStrictEqual(M.problemas(m), []);
+  m.L = 1200; M.autoDividir(m);
+  assert.strictEqual(portas().length, 4);
+  // balcão de 2000: 2 partes, cada uma com 2 portas
+  const b = M.novoModulo('balcao'); b.L = 2000; M.autoDividir(b);
+  assert.strictEqual(b.vao.div, 'v'); assert.strictEqual(b.vao.filhos.length, 2);
+  assert.strictEqual(M.montar(b).pecas.filter(p => p.cls === 'porta').length, 4);
+  // o usuário tirou a parte a mais: a divisão é dele, o sistema não refaz
+  b.vao.filhos.pop(); delete b.vao.auto; b.L = 2100; M.autoDividir(b);
+  assert.strictEqual(b.vao.filhos.length, 1);
+});
+
+test('chapa 2750 × 1850 (útil 2735 × 1835): peça maior avisa; fundo grande sai em partes', () => {
+  const b = M.novoModulo('balcao'); b.L = 3000;
+  assert.ok(M.montar(b).avisos.some(t => /Base de .* não cabe numa chapa 2750 × 1850/.test(t)));
+  const g = M.novoModulo('roupeiro'); g.L = 2400; M.autoDividir(g);
+  const r = M.montar(g), fd = r.pecas.filter(p => p.nome === 'Fundo');
+  assert.ok(fd.length >= 2);
+  assert.ok(!r.avisos.some(t => /não cabe/.test(t)));
+  assert.ok(Math.abs(fd.reduce((s, p) => s + p.x1 - p.x0, 0) - (Math.max(...fd.map(p => p.x1)) - Math.min(...fd.map(p => p.x0)))) < 0.01);
+});

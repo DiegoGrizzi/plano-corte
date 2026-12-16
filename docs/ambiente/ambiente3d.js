@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161708';
-import { DESENHOS } from './desenhos.js?v=202612161708';
-import * as S from './sala.js?v=202612161708';
-import { folha2d } from './vista2d.js?v=202612161708';
+import * as M from './modelo.js?v=202612161739';
+import { DESENHOS } from './desenhos.js?v=202612161739';
+import * as S from './sala.js?v=202612161739';
+import { folha2d } from './vista2d.js?v=202612161739';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -549,6 +549,7 @@ function desenharPadrao() {
     <div class="amb-campos">
       ${campoD('Transpasse entre folhas', inp(P, 'transpasse', q.transpasse))}
       ${campoD('Espaço entre os trilhos', inp(P, 'correrGap', q.correrGap))}
+      ${campoD('Móvel de correr: profundidade do sistema', inp(P, 'correrProf', q.correrProf))}
     </div>
     <p class="amb-sec">Basculante: pistão a gás</p>
     <p class="dica" style="margin-top:-4px">Pistão de 270 mm (guia Renna). O ajuste é o ângulo de abertura: junto com a dobradiça
@@ -731,23 +732,23 @@ function desenharEditor() {
       ${escolha('Base', 'base', m.over?.base, pq.base)}
       ${escolha('Fundo', 'fundo', m.over?.fundo, pq.fundo)}
       ${eL ? '' : escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)
-        + cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')
-        + cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')
+        + (m.correr ? '' : cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')
+        + cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal'))
         + cartoes('Pia (hidráulica)', D, 'pia', { nao: 'Não é pia', recorte: 'Fundo com recorte', sem: 'Sem fundo' }, m.pia || 'nao')
         + (m.pia === 'recorte' ? campoD('Recorte do fundo: largura', inp(D, 'piaL', m.piaL ?? '', 'vão − 100')) + campoD('Recorte do fundo: altura', inp(D, 'piaA', m.piaA ?? '', `${M.PIA_RECORTE_ALT} (padrão)`)) : '')
         + (m.tampo === 'inteiro' && m.pia && m.pia !== 'nao' ? `<p class="dica largo" style="grid-column:1/-1;margin:0">Recorte da cuba no tampo: medidas do gabarito da cuba (vazio = sem recorte).</p>`
           + campoD('Cuba: largura', inp(D, 'cubaL', m.cubaL ?? '')) + campoD('Cuba: profundidade', inp(D, 'cubaP', m.cubaP ?? ''))
           + campoD('Cuba: distância da frente', inp(D, 'cubaF', m.cubaF ?? '', '100')) + campoD('Cuba: distância da esquerda', inp(D, 'cubaX', m.cubaX ?? '', 'centralizada')) : '')
-        + cartoes('Canto cego (canto reto)', D, 'canto', { nao: 'Não', E: 'Do lado esquerdo', D: 'Do lado direito' }, m.canto || 'nao')
+        + (m.correr ? '' : cartoes('Canto cego (canto reto)', D, 'canto', { nao: 'Não', E: 'Do lado esquerdo', D: 'Do lado direito' }, m.canto || 'nao')
         + (cg ? campoD('Largura cega (atrás do vizinho)', inp(D, 'cego', m.cego ?? '', `${mm(cg.cego)} (prof. + regulador)`))
-          + campoD('Regulador (0 = sem)', inp(D, 'reg', m.reg ?? '', `${mm(M.REG_PADRAO)} (padrão)`)) : '')}
+          + campoD('Regulador (0 = sem)', inp(D, 'reg', m.reg ?? '', `${mm(M.REG_PADRAO)} (padrão)`)) : ''))}
     </div>
-    <p class="amb-sec">Frentes e puxadores</p>
+    ${m.correr ? correrModulo(m, q, pq) : `<p class="amb-sec">Frentes e puxadores</p>
     <div class="amb-campos">
       ${eL ? '' : escolha('Frentes', 'frentes', m.over?.frentes, pq.frentes)}
       ${camposPux(q, (rot, k, nomes) => escolha(rot, k, m.over?.[k], pq[k], nomes),
         (rot, k) => campoD(rot, inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`)))}
-    </div>
+    </div>`}
     ${eL ? '' : `<p class="amb-sec">Tamponamento (acabamento por fora)</p>
     <p class="dica" style="margin-top:-4px">A largura e a altura do módulo são as de fora, já com o tamponamento.</p>
     <div class="amb-campos">
@@ -797,7 +798,7 @@ function desenharEditor() {
     else if (['cego', 'reg', 'pos'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
     else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
     else if (['piaL', 'piaA', 'cubaL', 'cubaP', 'cubaF', 'cubaX'].includes(k) && String(el.value).trim() === '') delete m[k];
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'rtLados', 'pia', 'gaveteiro', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'rtLados', 'sistema', 'trilho', 'pia', 'gaveteiro', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     if (simples) {
       // medidas que saem de outras (cama pelo colchão, painel pela ripa): recalcula e mostra
@@ -808,6 +809,8 @@ function desenharEditor() {
     }
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
+  // ao terminar de digitar a medida: confere com a chapa e divide/ajusta portas do móvel largo
+  if (!simples) for (const c of ['L', 'A', 'P']) $('ambEditor').querySelector(`[data-campo="${c}"]`)?.addEventListener('change', () => medidaFeita(m, c));
   // largura das travessas: ao sair do campo, o número fica dentro do limite (50 a metade da profundidade − 50)
   const ct = $('ambEditor').querySelector('[data-campo="o_travessa"]');
   if (ct) ct.addEventListener('change', () => {
@@ -879,6 +882,49 @@ function editorSimples(m, q, pq) {
 // cor das frentes só deste vão (vazio = a do módulo)
 const corFrenteVao = (v, m) => campo('Cor desta frente', txt('data-vcampo', 'corFrente', v.corFrente, `${M.corDe(M.cfg(m, padrao), 'frente')} (do módulo)`));
 
+// móvel de correr: folhas, kit e a profundidade que o sistema ocupa
+function correrModulo(m, q, pq) {
+  const D = 'data-campo', e = m.esp, W = m.L - 2 * e - q.folgaPorta, auto = M.folhasCorrer({}, W, q.transpasse);
+  const nf = M.folhasCorrer(m, W, q.transpasse), fw = (W + (nf - 1) * q.transpasse) / nf;
+  const ef = m.espFrente > 0 ? m.espFrente : e, zc = Math.max(q.correrProf, 2 * ef + q.correrGap);
+  return `<p class="amb-sec">Portas de correr</p>
+    <div class="amb-campos">
+      ${cartoes('Folhas', D, 'folhas', { 0: `Automático (${auto})`, 2: '2 folhas', 3: '3 folhas', 4: '4 folhas' }, String([2, 3, 4].includes(Number(m.folhas)) ? m.folhas : 0))}
+      <p class="dica largo" style="grid-column:1/-1;margin:0">${nf} folhas de ${mm(fw)} mm (transpasse de ${mm(q.transpasse)} entre elas). No automático, cada folha fica com até ${mm(M.FOLHA_MAX)} mm.</p>
+      ${cartoes('Sistema', D, 'sistema', { inferior: 'Roldana embaixo', suspensa: 'Suspensa (corre em cima)' }, m.sistema || 'inferior')}
+      ${cartoes('Trilho', D, 'trilho', { sobreposto: 'Sobreposto (aparente)', embutido: 'Embutido (canal na chapa)' }, m.trilho || 'sobreposto')}
+      <p class="dica largo" style="grid-column:1/-1;margin:0">Descontos da folha (em cima e embaixo): os do manual do kit de correr.</p>
+      ${campoD('Desconto em cima', inp(D, 'dCima', m.dCima || 0))}${campoD('Desconto embaixo', inp(D, 'dBaixo', m.dBaixo || 0))}
+      ${campoD('Profundidade do sistema (folhas + trilhos)', inp(D, 'o_correrProf', m.over?.correrProf ?? '', `${mm(pq.correrProf)} (padrão)`))}
+      <p class="dica largo" style="grid-column:1/-1;margin:0">Profundidade total ${mm(m.P)} mm; útil dentro ${mm(m.P - zc)} mm (divisórias e prateleiras recuam ${mm(zc)}).</p>
+    </div>`;
+}
+// medida digitada (ao sair do campo): o móvel tem de sair da chapa de MDF; largo demais vira 2 ou mais módulos
+async function medidaFeita(m, c) {
+  const [U0, U1] = M.CHAPA_UTIL, chapa = `${M.CHAPA.join(' × ')} mm (${U0} × ${U1} depois do refilo)`;
+  if (c === 'L' && m.L > U0) {
+    if (!m.forma) {
+      const n = Math.ceil(m.L / U0), total = m.L, Lk = Math.round(total / n);
+      const ok = await confirmar(`O MDF tem ${chapa}. Com ${mm(total)} de largura, o tampo, a base e o rodapé não saem de uma chapa. Dá para fazer ${n} módulos de ${mm(Lk)} lado a lado (mesma largura total).`,
+        { titulo: 'Largura maior que a chapa', ok: `Fazer ${n} módulos` });
+      if (ok) {
+        const i = ambiente.indexOf(m);
+        m.L = Lk;
+        for (let k = 1; k < n; k++) {
+          const c2 = JSON.parse(JSON.stringify(m)); c2.vao = M.clonarVao(c2.vao);
+          if (k === n - 1) c2.L = total - Lk * (n - 1);
+          if (Number.isFinite(m.pos)) c2.pos = m.pos + Lk * k;
+          M.autoDividir(c2, padrao);
+          ambiente.splice(i + k, 0, c2);
+        }
+      } else { m.L = U0; avisar(`A largura ficou em ${U0} mm (o máximo que sai da chapa).`, 'Largura ajustada'); }
+    } else { m.L = U0; avisar(`O MDF tem ${chapa}: a largura ficou em ${U0} mm.`, 'Largura ajustada'); }
+  }
+  if (c === 'A' && m.A > U0) { m.A = U0; avisar(`O MDF tem ${chapa}: a altura ficou em ${U0} mm (as laterais não saem maiores).`, 'Altura ajustada'); }
+  if (c === 'P' && m.P > U1) { m.P = U1; avisar(`O MDF tem ${chapa}: a profundidade ficou em ${U1} mm.`, 'Profundidade ajustada'); }
+  M.autoDividir(m, padrao);
+  tudo();
+}
 // porta de correr: sistema do kit, trilho e descontos (do manual do kit)
 function correrCampos(v, m) {
   const V = 'data-vcampo', emb = M.cfg(m, padrao).frentes === 'embutida';
@@ -893,7 +939,9 @@ function correrCampos(v, m) {
 const CHAVE_SECV = 'ambiente3d.secoesVao';
 const secvFechadas = new Set(lerJson(CHAVE_SECV, ['Puxador', 'Cor da frente', 'Dentro do vão', 'LED']));
 // 1 porta só até 700 de largura (mais larga empena e força a dobradiça): acima disso a opção some (a menos que já esteja escolhida)
-const PORTA_LARG_MAX = 700;
+const PORTA_LARG_MAX = M.PORTA_LARG_MAX;
+// porta de correr é de móvel de correr (Adicionar → Portas de correr); nos de giro só fica se já estava escolhida
+function semCorrer(ops, atual) { if (atual === 'correr') return ops; const { correr, ...r } = ops; return r; }
 function semPortaLarga(ops, reg, atual) {
   if (!reg || reg.x1 - reg.x0 <= PORTA_LARG_MAX || atual === 'porta') return ops;
   const { porta, ...resto } = ops; return resto;
@@ -920,7 +968,8 @@ function desenharVao() {
   const v = ach.no, raiz = v === m.vao;
   // vãos de fora deste (do mais perto ao módulo todo) e o que já tem frente inteira cobrindo este vão
   const fora = []; { let a = ach.pai; while (a) { fora.push(a); a = M.acharVao(m.vao, a.id)?.pai; } }
-  const deFora = fora.find(a => ['porta', '2portas', 'correr'].includes(a.inteira)) || null;
+  // móvel de correr: as folhas do módulo cobrem tudo (os vãos só têm o que vai dentro)
+  const deFora = m.correr ? { inteira: 'correr', div: null } : fora.find(a => ['porta', '2portas', 'correr'].includes(a.inteira)) || null;
   const regs = M.montar(m, padrao).regioes, reg = regs.find(r => r.id === v.id);
   const tam = reg ? `${mm(reg.x1 - reg.x0)} × ${mm(reg.y1 - reg.y0)} mm (livre)` : '';
   const titulo = raiz ? 'Vão inteiro' : `Vão ${reg?.cam.join('.') || ''}`;
@@ -944,7 +993,7 @@ function desenharVao() {
       <div class="amb-partes">${v.filhos.map((f, k) => `<div class="campo"><label>${nomeParte(k)} ${alt ? 'altura' : 'largura'}</label>
         <div class="amb-linha amb-med">${DESENHOS[`parte:${alt ? 'h' : 'v'}:${Math.min(k, 2)}:${Math.min(n, 3)}`] || ''}${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
       ${true ? `<div class="amb-campos">
-        ${deFora ? '<p class="dica largo" style="grid-column:1/-1;margin:0">Um vão de fora já tem frente inteira cobrindo este.</p>' : cartoes(`Frentes das partes (${alt ? 'de cima a baixo' : 'de um lado ao outro'})`, V, 'inteira', semPortaLarga({ sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, reg, v.inteira), v.inteira || 'sep')}
+        ${deFora ? `<p class="dica largo" style="grid-column:1/-1;margin:0">${m.correr ? 'As folhas de correr do módulo cobrem a frente toda (veja em Portas de correr, no módulo).' : 'Um vão de fora já tem frente inteira cobrindo este.'}</p>` : cartoes(`Frentes das partes (${alt ? 'de cima a baixo' : 'de um lado ao outro'})`, V, 'inteira', semCorrer(semPortaLarga({ sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, reg, v.inteira), v.inteira), v.inteira || 'sep')}
         ${['porta', '2portas'].includes(v.inteira) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
@@ -973,14 +1022,14 @@ function desenharVao() {
         <button class="pequeno" id="vAlt" title="Prateleiras fixas entre as partes">na altura</button>
         <button class="pequeno" id="vLarg" title="Divisórias entre as partes">na largura</button>
       </div>
-      ${!!deFora ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
+      ${!!deFora ? `<p class="dica">${m.correr ? 'A frente é a das folhas de correr do módulo' : 'A frente deste vão é a inteira do vão de fora'}; aqui vale só o que vai dentro.</p>` : ''}
       ${secV('Prateleiras', '', blocoPrat(v, reg, gav))}
       ${secV('Frente', `
-        ${fora.length ? cartoes('Esta frente cobre', V, 'cobre', Object.fromEntries([['so', 'Só esta parte'], ...fora.map((a, k) => {
+        ${fora.length && !m.correr ? cartoes('Esta frente cobre', V, 'cobre', Object.fromEntries([['so', 'Só esta parte'], ...fora.map((a, k) => {
           const ra = regs.find(g => g.id === a.id), tam = ra ? ` (${mm(ra.x1 - ra.x0)} × ${mm(ra.y1 - ra.y0)})` : '';
           return [`${a.div}${k}`, `Junto com ${a.div === 'h' ? 'as partes de cima e de baixo' : 'as partes do lado'}${tam}`];
         })]), deFora ? `${deFora.div}${fora.indexOf(deFora)}` : 'so') : ''}
-        ${!!deFora ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', semPortaLarga({ nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, reg, v.frente), v.frente)}
+        ${!!deFora ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', semCorrer(semPortaLarga({ nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, reg, v.frente), v.frente), v.frente)}
         ${gav && !(!!deFora) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ''}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
@@ -1021,7 +1070,7 @@ function desenharVao() {
   box.querySelector('#vSubir')?.addEventListener('click', () => { selVao = ach.pai.id; tudo(); });
   box.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { selVao = b.dataset.ir; tudo(); });
   box.querySelectorAll('[data-tam]').forEach(el => el.addEventListener('change', () => {
-    const t = [...(v.tam || [])], n = num(el.value); t[Number(el.dataset.tam)] = n > 0 ? n : null; v.tam = t; redesenha();
+    const t = [...(v.tam || [])], n = num(el.value); t[Number(el.dataset.tam)] = n > 0 ? n : null; v.tam = t; delete v.auto; redesenha();
   }));
   box.querySelectorAll('[data-pal]').forEach(el => el.addEventListener('change', () => {
     const t = [...(v.pAlturas || [])], n = num(el.value); t[Number(el.dataset.pal)] = n > 0 ? n : null; v.pAlturas = t; redesenha();
@@ -1048,6 +1097,7 @@ function desenharVao() {
     if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
     v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led', 'pModo', 'ladoPano'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
+    if (k === 'frente' || k === 'inteira') delete v.autoPortas;   // escolha do usuário: o sistema não troca mais
     if (k === 'prat') v.pAlturas = (v.pAlturas || []).slice(0, v.prat + 1);
     if (k === 'pModo') { delete v.pModo; if (el.value === 'auto') v.pAlturas = []; else v.pModo = 'medida'; }
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
@@ -1063,8 +1113,8 @@ function desenharVao() {
   };
   box.querySelector('#vAlt')?.addEventListener('click', () => fazerDiv('h'));
   box.querySelector('#vLarg')?.addEventListener('click', () => fazerDiv('v'));
-  box.querySelector('#vMais')?.addEventListener('click', () => { v.filhos.push(M.novoVao()); redesenha(); });
-  box.querySelector('#vMenos')?.addEventListener('click', () => { v.filhos.pop(); v.tam = v.tam.slice(0, v.filhos.length); redesenha(); });
+  box.querySelector('#vMais')?.addEventListener('click', () => { v.filhos.push(M.novoVao()); delete v.auto; redesenha(); });
+  box.querySelector('#vMenos')?.addEventListener('click', () => { v.filhos.pop(); v.tam = v.tam.slice(0, v.filhos.length); delete v.auto; redesenha(); });
   box.querySelector('#vJuntar')?.addEventListener('click', async () => {
     if (!(await confirmar('O vão volta a ser um só. O que estiver dentro das partes (prateleiras, frentes, gavetas) some.', { titulo: 'Desfazer a divisão?', ok: 'Desfazer', perigo: true }))) return;
     Object.assign(v, { div: null, filhos: [], tam: [] }); redesenha();
@@ -1186,12 +1236,15 @@ async function carregarMeus() {
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const cartaoMod = (attr, m, sub, extra = '') => `<div class="amb-mod">${extra}<button type="button" ${attr} title="Adicionar ${m.nome}">${miniatura(m)}<span>${m.nome}</span><small>${sub}</small></button></div>`;
 function desenharAdd() {
-  const cart = (av) => Object.entries(M.MODELOS).filter(([, t]) => (t.grupo === 'avulso') === av).map(([k, t]) => cartaoMod(`data-tipo="${k}"`, M.novoModulo(k, 15), t.dica)).join('');
-  $('ambAdd').innerHTML = `<p class="amb-sec" style="margin-top:8px">Modelos base</p>
-    <p class="dica" style="margin:-4px 0 6px">Escolha a caixa; portas, gavetas e divisões você monta no módulo, do jeito que quiser.</p>
-    <div class="amb-mods">${cart(false)}</div>
+  const cart = (g) => Object.entries(M.MODELOS).filter(([, t]) => (t.grupo || 'giro') === g).map(([k, t]) => cartaoMod(`data-tipo="${k}"`, M.novoModulo(k, 15), t.dica)).join('');
+  $('ambAdd').innerHTML = `<p class="amb-sec" style="margin-top:8px">Portas de giro (ou sem porta)</p>
+    <p class="dica" style="margin:-4px 0 6px">Escolha a caixa; portas, gavetas e divisões você monta no módulo, do jeito que quiser. Passou de 1000 de largura, o sistema já divide e ajusta as portas.</p>
+    <div class="amb-mods">${cart('giro')}</div>
+    <p class="amb-sec" style="margin-top:12px">Portas de correr</p>
+    <p class="dica" style="margin:-4px 0 6px">As folhas cobrem a frente toda e correm dentro da profundidade do móvel; dentro você monta divisões, prateleiras e gavetas internas.</p>
+    <div class="amb-mods">${cart('correr')}</div>
     <p class="amb-sec" style="margin-top:12px">Partes avulsas e outros móveis</p>
-    <div class="amb-mods">${cart(true)}</div>
+    <div class="amb-mods">${cart('avulso')}</div>
     <p class="amb-sec" style="margin-top:12px">Meus modelos${meus.length ? ` (${meus.length})` : ''}</p>
     ${meus.length > 6 ? `<input type="search" id="ambBusca" placeholder="Procurar nos meus modelos" value="${buscaAdd}">` : ''}
     <div class="amb-mods" id="ambMeus"></div>`;
