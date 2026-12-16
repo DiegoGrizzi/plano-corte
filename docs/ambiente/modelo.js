@@ -158,6 +158,8 @@ export const MODELOS = {
     vao: () => div('h', [folha({ frente: '2portas' }),
       div('v', [folha({ frente: 'porta', interno: 'cabideiro' }), folha({ prat: 4, frente: 'porta', ladoDob: 'D' })])], [400]) },
   comoda: { nome: 'Cômoda / gaveteiro', dica: 'baixo, tampo inteiro aparente', L: 900, A: 900, P: 450, chao: 0, rodape: 100, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 4 }) },
+  pia: { nome: 'Gabinete de pia', dica: 'cozinha: fundo com recorte para a hidráulica, pedra em cima', L: 1200, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
+  gabBanheiro: { nome: 'Gabinete de banheiro', dica: 'suspenso, tampo de MDF com recorte da cuba', L: 800, A: 500, P: 450, chao: 350, rodape: 0, tampo: 'inteiro', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
   nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
   // partes avulsas e outros móveis (não são caixa com vão)
   painel: { grupo: 'avulso', nome: 'Painel', dica: 'liso ou ripado (TV, cabeceira, parede)', forma: 'painel', L: 1800, A: 1200, P: 15, chao: 500, rodape: 0, tampo: 'inteiro', ripado: 'v', vao: () => folha({}) },
@@ -221,8 +223,34 @@ export function corDe(q, grupo) {
   const c = (k) => String(q[k] ?? '').trim();
   return grupo === 'frente' ? c('corFrente') || c('corCaixa') : grupo === 'fundo' ? c('corFundo') || c('corCaixa') : grupo === 'gaveta' ? c('corGaveta') || c('corCaixa') : c('corCaixa');
 }
+// gabinete de pia: fundo com recorte para a hidráulica (ou sem fundo) e recorte da cuba no tampo de MDF
+export const PIA_RECORTE_ALT = 300;
+function pia(m, r) {
+  const avisar = (t) => { if (!r.avisos.includes(t)) r.avisos.push(t); if (m.vao?.id && !r.erros.includes(m.vao.id)) r.erros.push(m.vao.id); };
+  if (m.pia === 'sem') r.pecas = r.pecas.filter(p => !(p.cls === 'fundo' && /^Fundo/.test(p.nome)));
+  if (m.pia === 'recorte') for (const f of r.pecas.filter(p => p.cls === 'fundo' && /^Fundo/.test(p.nome))) {
+    const w = f.x1 - f.x0, h = f.y1 - f.y0, rl = Math.min(m.piaL > 0 ? m.piaL : w - 100, w - 40), ra = Math.min(m.piaA > 0 ? m.piaA : PIA_RECORTE_ALT, h - 20);
+    const x0 = f.x0 + (w - rl) / 2;
+    f.vazado = { x0, x1: x0 + rl, y0: f.y0, y1: f.y0 + ra };
+    f.nome = 'Fundo com recorte';
+    f.obs = `recorte ${fmt(rl)} × ${fmt(ra)} embaixo, centralizado (passagem da hidráulica)`;
+  }
+  if (m.cubaL > 0 && m.cubaP > 0) {
+    const t = r.pecas.find(p => p.nome === 'Tampo' && p.cls === 'caixa');
+    if (!t) { avisar('Recorte da cuba: só com tampo inteiro de MDF (com travessas a cuba fica na pedra).'); return; }
+    const dF = m.cubaF >= 0 && m.cubaF !== '' && m.cubaF != null ? m.cubaF : 100, w = t.x1 - t.x0;
+    const x0 = t.x0 + (m.cubaX > 0 ? m.cubaX : (w - m.cubaL) / 2), z1 = t.z1 - dF, z0 = z1 - m.cubaP;
+    if (x0 < t.x0 + 50 || x0 + m.cubaL > t.x1 - 50 || z0 < t.z0 + 50 || dF < 50) avisar(`Recorte da cuba ${fmt(m.cubaL)} × ${fmt(m.cubaP)} não cabe no tampo (deixe pelo menos 50 de cada lado).`);
+    t.vazado = { x0, x1: x0 + m.cubaL, z0, z1 };
+    t.nome = 'Tampo com recorte';
+    t.obs = `recorte da cuba ${fmt(m.cubaL)} × ${fmt(m.cubaP)}, a ${fmt(dF)} da frente, ${m.cubaX > 0 ? `a ${fmt(m.cubaX)} da esquerda` : 'centralizado'} (pelo gabarito da cuba)`;
+    // a cuba só para ver no 3D
+    r.pecas.push({ nome: 'Cuba', cls: 'metal', x0: x0 + 5, x1: x0 + m.cubaL - 5, y0: t.y0 - 170, y1: t.y0, z0: z0 + 5, z1: z1 - 5, esp: 1, vao: m.vao?.id, so3d: true });
+  }
+}
 export function montar(m, padrao = {}) {
   const r = montarPes(m, padrao), q = cfg(m, padrao), corVao = {};
+  if (!m.forma || m.forma === 'L') pia(m, r);
   const acharCor = (id) => {
     if (!(id in corVao)) { const a = id && m.vao ? acharVao(m.vao, id) : null; corVao[id] = String(a?.no?.corFrente ?? '').trim(); }
     return corVao[id];

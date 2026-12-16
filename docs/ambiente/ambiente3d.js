@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161436';
-import { DESENHOS } from './desenhos.js?v=202612161436';
-import * as S from './sala.js?v=202612161436';
-import { folha2d } from './vista2d.js?v=202612161436';
+import * as M from './modelo.js?v=202612161438';
+import { DESENHOS } from './desenhos.js?v=202612161438';
+import * as S from './sala.js?v=202612161438';
+import { folha2d } from './vista2d.js?v=202612161438';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -254,6 +254,12 @@ function limites() {
 
 // peça com recortes (cantos tirados em y × z): fatia na altura e tira da profundidade o que o recorte ocupa
 function pedacos(p) {
+  if (p.vazado) {
+    // furo no meio da chapa (recorte da cuba no tampo, recorte da hidráulica no fundo): 4 pedaços em volta
+    const v = p.vazado, a = 'y0' in v ? ['y0', 'y1'] : ['z0', 'z1'];
+    return [{ ...p, x1: v.x0 }, { ...p, x0: v.x1 }, { ...p, x0: v.x0, x1: v.x1, [a[1]]: v[a[0]] }, { ...p, x0: v.x0, x1: v.x1, [a[0]]: v[a[1]] }]
+      .filter(b => b.x1 - b.x0 > 0.1 && b[a[1]] - b[a[0]] > 0.1).map(b => ({ ...b, vazado: null }));
+  }
   if (!p.recortes?.length) return [p];
   const ys = [...new Set([p.y0, p.y1, ...p.recortes.flatMap(c => [c.y0, c.y1])])].filter(y => y >= p.y0 && y <= p.y1).sort((a, b) => a - b);
   const out = [];
@@ -607,6 +613,11 @@ function desenharEditor() {
       ${eL ? '' : escolha('Laterais', 'lateral', m.over?.lateral, pq.lateral)
         + cartoes('Lateral esquerda', D, 'latE', { normal: 'Normal', frente: 'Passa das frentes' }, m.latE || 'normal')
         + cartoes('Lateral direita', D, 'latD', { normal: 'Normal', frente: 'Passa das frentes' }, m.latD || 'normal')
+        + cartoes('Pia (hidráulica)', D, 'pia', { nao: 'Não é pia', recorte: 'Fundo com recorte', sem: 'Sem fundo' }, m.pia || 'nao')
+        + (m.pia === 'recorte' ? campoD('Recorte do fundo: largura', inp(D, 'piaL', m.piaL ?? '', 'vão − 100')) + campoD('Recorte do fundo: altura', inp(D, 'piaA', m.piaA ?? '', `${M.PIA_RECORTE_ALT} (padrão)`)) : '')
+        + (m.tampo === 'inteiro' && m.pia && m.pia !== 'nao' ? `<p class="dica largo" style="grid-column:1/-1;margin:0">Recorte da cuba no tampo: medidas do gabarito da cuba (vazio = sem recorte).</p>`
+          + campoD('Cuba: largura', inp(D, 'cubaL', m.cubaL ?? '')) + campoD('Cuba: profundidade', inp(D, 'cubaP', m.cubaP ?? ''))
+          + campoD('Cuba: distância da frente', inp(D, 'cubaF', m.cubaF ?? '', '100')) + campoD('Cuba: distância da esquerda', inp(D, 'cubaX', m.cubaX ?? '', 'centralizada')) : '')
         + cartoes('Canto cego (canto reto)', D, 'canto', { nao: 'Não', E: 'Do lado esquerdo', D: 'Do lado direito' }, m.canto || 'nao')
         + (cg ? campoD('Largura cega (atrás do vizinho)', inp(D, 'cego', m.cego ?? '', `${mm(cg.cego)} (prof. + regulador)`))
           + campoD('Regulador (0 = sem)', inp(D, 'reg', m.reg ?? '', `${mm(M.REG_PADRAO)} (padrão)`)) : '')}
@@ -663,7 +674,8 @@ function desenharEditor() {
     }
     else if (['cego', 'reg', 'pos'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
     else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
+    else if (['piaL', 'piaA', 'cubaL', 'cubaP', 'cubaF', 'cubaX'].includes(k) && String(el.value).trim() === '') delete m[k];
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'pia', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     if (simples) {
       // medidas que saem de outras (cama pelo colchão, painel pela ripa): recalcula e mostra

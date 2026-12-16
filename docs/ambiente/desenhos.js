@@ -392,3 +392,15 @@ Object.assign(DESENHOS, {
   'med:salaW': med(comodo + seta(8, 14, 52, 14), 'de cima'),
   'med:salaD': med(comodo + seta(16, 6, 16, 44), 'de cima'),
 });
+// pia: fundo com recorte / sem fundo; recorte da cuba (de frente e de cima)
+Object.assign(DESENHOS, {
+  'pia:nao': svg(r(8, 4, 44, 40, false, CLARO), 'de frente, sem portas'),
+  'pia:recorte': svg(r(8, 4, 44, 40, false, CLARO) + r(16, 30, 28, 14, false, '#fff') + `<path d="M30 44 V36 h6" fill="none" stroke="${AZL}" stroke-width="2"/>`, 'de frente, sem portas'),
+  'pia:sem': svg(`<rect x="8" y="4" width="44" height="40" fill="#fff" stroke="${LINHA}" stroke-dasharray="3 2"/>` + `<path d="M30 44 V30 h8" fill="none" stroke="${AZL}" stroke-width="2"/>`, 'de frente, sem portas'),
+  'med:piaL': med(r(8, 4, 44, 40, false, CLARO) + r(16, 30, 28, 14, false, '#fff') + seta(16, 26, 44, 26), 'de frente'),
+  'med:piaA': med(r(8, 4, 44, 40, false, CLARO) + r(16, 30, 28, 14, false, '#fff') + seta(48, 30, 48, 44), 'de frente'),
+  'med:cubaL': med(r(6, 6, 48, 36, false, CLARO) + `<rect x="18" y="12" width="24" height="18" rx="4" fill="#fff" stroke="${AZL}"/>` + seta(18, 8, 42, 8), 'de cima'),
+  'med:cubaP': med(r(6, 6, 48, 36, false, CLARO) + `<rect x="18" y="12" width="24" height="18" rx="4" fill="#fff" stroke="${AZL}"/>` + seta(46, 12, 46, 30), 'de cima'),
+  'med:cubaF': med(r(6, 6, 48, 36, false, CLARO) + `<rect x="18" y="12" width="24" height="18" rx="4" fill="#fff" stroke="${AZL}"/>` + seta(30, 30, 30, 42), 'de cima (frente embaixo)'),
+  'med:cubaX': med(r(6, 6, 48, 36, false, CLARO) + `<rect x="18" y="12" width="24" height="18" rx="4" fill="#fff" stroke="${AZL}"/>` + seta(6, 21, 18, 21), 'de cima'),
+});

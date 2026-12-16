@@ -730,3 +730,18 @@ test('cor da chapa e fita: por grupo, troca no módulo e no vão, metros de fita
   assert.strictEqual(M.metrosFita({ fita: '4 lados' }, 700, 400), 2.2);
   assert.strictEqual(M.metrosFita({ fita: '1 comprimento' }, 700, 400), 0.7);
 });
+
+test('gabinete de pia: fundo com recorte, sem fundo, recorte da cuba no tampo', () => {
+  const g = M.novoModulo('pia');
+  assert.deepStrictEqual(M.problemas(g), []);
+  const f = M.montar(g).pecas.find(p => p.nome === 'Fundo com recorte');
+  assert.ok(f && f.vazado && /recorte .* × 300 embaixo/.test(f.obs));
+  assert.ok(!M.montar({ ...g, pia: 'sem' }).pecas.some(p => p.cls === 'fundo' && /^Fundo/.test(p.nome)));
+  const b = { ...M.novoModulo('gabBanheiro'), cubaL: 460, cubaP: 300 };
+  assert.deepStrictEqual(M.problemas(b), []);
+  const t = M.montar(b).pecas.find(p => p.nome === 'Tampo com recorte');
+  assert.strictEqual(t.vazado.x1 - t.vazado.x0, 460);
+  assert.strictEqual(t.z1 - t.vazado.z1, 100);
+  assert.ok(M.problemas({ ...b, cubaL: 780 }).some(x => /não cabe no tampo/.test(x)));
+  assert.ok(M.problemas({ ...g, cubaL: 400, cubaP: 300 }).some(x => /só com tampo inteiro/.test(x)));
+});
