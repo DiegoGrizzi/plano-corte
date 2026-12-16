@@ -261,3 +261,11 @@ Nicho, Nicho de 3 lados, Nicho para micro-ondas; Torre, Torre para geladeira...)
 repete, só que menos que o Cortecloud. Partes avulsas: Estrutura (prateleira, divisória em pé/deitada, base,
 tamburato, armação simples/caixa, fundo), Gaveteiro/Gavetas (gaveteiro, sapateira, porta-tempero, frentes de gaveta
 em vários estilos) e Portas (giro, báscula e deslizante, em MDF, alumínio, ripa, palha, provençal, veneziana).
+
+## Medidas reais das ferragens da Araujo (fotos do Diego, 16/12/2026)
+- Dobradiça com calço de 4 furos (2 redondos + 2 oblongos): parafusos nos OBLONGOS, a ~37 da frente da lateral e
+  ~32 um do outro (confere com calcoFrente 37 / calcoPasso 32). Calço ~42 de altura; braço até ~63 da frente.
+- Dobradiça código Uniplus 25579: calço de 2 oblongos em linha, ~47 de altura, ~22 de largura, oblongos ~32 entre si.
+- Outra dobradiça (clip, um parafuso no meio do calço): parafuso a ~37–40 da frente.
+- Pistão: suporte redondo (Ø ~22) com o centro a ~25 da borda (fotos 4 e 5) — falta confirmar se é o suporte da
+  lateral ou o da porta e de qual borda foi medido.

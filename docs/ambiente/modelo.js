@@ -340,9 +340,10 @@ function montarCaixa(m, padrao = {}) {
     }
     const cc = q.dobBorda + 17.5;
     const borda = C ? 'de cima' : pt.lado === 'E' ? 'esquerda' : 'direita';
-    // volume da dobradiça (calço + braço), medido na dobradiça da fábrica (16/12/2026): braço até 64 da frente,
-    // calço com 44 de altura; DOB_ESP para dentro da face onde ela é presa
-    const zD = pt.z0, hD = 22, eD = DOB_ESP;
+    // volume da dobradiça (calço + braço), medido na dobradiça da fábrica (fotos de 16/12/2026): braço até 64 da frente,
+    // calço de até 48 de altura (o maior das 2 medidas: 42 e 47); furos nos oblongos a 37 da frente, 32 um do outro;
+    // DOB_ESP para dentro da face onde ela é presa
+    const zD = pt.z0, hD = 24, eD = DOB_ESP;
     const vol = (c) => C ? { x0: c - hD, x1: c + hD, y0: r.y1 - eD, y1: r.y1, z0: zD - 64, z1: zD }
       : pt.lado === 'E' ? { x0: r.x0, x1: r.x0 + eD, y0: c - hD, y1: c + hD, z0: zD - 64, z1: zD } : { x0: r.x1 - eD, x1: r.x1, y0: c - hD, y1: c + hD, z0: zD - 64, z1: zD };
     // o que já está naquele lado do vão: peças (menos a própria porta e a chapa onde ela é presa) e outras ferragens
