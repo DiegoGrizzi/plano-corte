@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161440';
-import { DESENHOS } from './desenhos.js?v=202612161440';
-import * as S from './sala.js?v=202612161440';
-import { folha2d } from './vista2d.js?v=202612161440';
+import * as M from './modelo.js?v=202612161443';
+import { DESENHOS } from './desenhos.js?v=202612161443';
+import * as S from './sala.js?v=202612161443';
+import { folha2d } from './vista2d.js?v=202612161443';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -71,7 +71,7 @@ const problemas = (m) => { const i = ambiente.indexOf(m); return [...M.problemas
 
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
-const CORES = { colchao: 0xf2f2ee, tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
+const CORES = { vidro: 0xbcd8de, colchao: 0xf2f2ee, tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
 const AZUL = 0x1f6feb, VERMELHO = 0xd1242f;
 // dá para desenhar mesmo com aviso (o 3D não some; o problema fica em vermelho)
 const desenhavel = (m) => [m.L, m.A, m.P, m.esp].every(v => Number.isFinite(v) && v > 0) && m.L > 2 * m.esp && m.A > (m.rodape || 0) + 2 * m.esp;
@@ -183,7 +183,20 @@ function desenhar3d() {
         const opac = !raioX || p.cls === 'gaveta' ? 1 : p.cls === 'porta' ? 0.12 : 0.3;
         const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
           transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
-        for (const b of pedacos(p)) {
+        // vidro: transparente; a porta de perfil ganha a moldura de alumínio em volta
+        let partes = pedacos(p);
+        if (p.vidro) {
+          mat.color.set(CORES.vidro); mat.transparent = true; mat.opacity = Math.min(opac, 0.35); mat.depthWrite = false; mat.roughness = 0.1;
+          if (p.vidro === 'perfil') {
+            const f = M.PERFIL_LARG, mold = new THREE.MeshStandardMaterial({ color: CORES.metal, roughness: 0.4, transparent: opac < 1, opacity: opac });
+            for (const b of pedacos({ ...p, vazado: { x0: p.x0 + f, x1: p.x1 - f, y0: p.y0 + f, y1: p.y1 - f } })) {
+              const w = pos.caixa(b), mesh = caixa3d(w.x0, w.x1, m.chao + b.y0, m.chao + b.y1, w.z0, w.z1, mold);
+              mesh.userData = { mod: i, vao: p.vao }; grupo.add(mesh);
+            }
+            partes = [{ ...p, x0: p.x0 + f, x1: p.x1 - f, y0: p.y0 + f, y1: p.y1 - f }];
+          }
+        }
+        for (const b of partes) {
           const w = pos.caixa(b);
           const mesh = caixa3d(w.x0, w.x1, m.chao + b.y0, m.chao + b.y1, w.z0, w.z1, mat);
           mesh.userData = { mod: i, vao: p.vao };
@@ -808,6 +821,7 @@ function desenharVao() {
         <div class="amb-linha amb-med">${DESENHOS[`parte:${alt ? 'h' : 'v'}:${Math.min(k, 2)}:${Math.min(n, 3)}`] || ''}${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
       ${alt ? `<div class="amb-campos">
         ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
+        ${['porta', '2portas'].includes(v.inteira) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${['porta', '2portas', 'correr'].includes(v.inteira) ? corFrenteVao(v, m) : ''}
@@ -840,10 +854,12 @@ function desenharVao() {
         ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
         ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? '' : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
+        ${!gav && v.prat > 0 && !['colmeia', 'adega', 'eletro'].includes(v.interno) && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Prateleiras de', V, 'pratVidro', { nao: 'MDF', sim: 'Vidro 8 mm' }, v.pratVidro === 'sim' ? 'sim' : 'nao') : ''}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${v.frente && v.frente !== 'nenhuma' && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? corFrenteVao(v, m) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD('Gavetas internas', inp(V, 'gInt', v.gInt || 0)) : ''}
         ${(['porta', '2portas', 'correr', 'basculante'].includes(v.frente) && v.gInt > 0) || (gav && (v.gEmb === 'sim' || dentroInteira)) ? campoD('Altura de cada gaveta interna (bandeja: 100)', inp(V, 'gIntAlt', v.gIntAlt || '', `${mm(M.cfg(m, padrao).gIntAlt)} (padrão)`)) : ''}
+        ${['porta', '2portas'].includes(v.frente) && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, M.ladoDobDe(v, m)) : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
         ${v.frente !== 'nenhuma' && !dentroInteira ? puxVao(m, v) : ''}
@@ -876,7 +892,7 @@ function desenharVao() {
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
     if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
-    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
     redesenha();

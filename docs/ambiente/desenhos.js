@@ -404,3 +404,11 @@ Object.assign(DESENHOS, {
   'med:cubaF': med(r(6, 6, 48, 36, false, CLARO) + `<rect x="18" y="12" width="24" height="18" rx="4" fill="#fff" stroke="${AZL}"/>` + seta(30, 30, 30, 42), 'de cima (frente embaixo)'),
   'med:cubaX': med(r(6, 6, 48, 36, false, CLARO) + `<rect x="18" y="12" width="24" height="18" rx="4" fill="#fff" stroke="${AZL}"/>` + seta(6, 21, 18, 21), 'de cima'),
 });
+// vidro: porta de perfil de alumínio com vidro e prateleira de vidro
+const vidroPorta = `<rect x="16" y="4" width="28" height="40" fill="#cfd4d8" stroke="${LINHA}"/><rect x="19" y="7" width="22" height="34" fill="#dcecf0" stroke="#9aa0a6"/><path d="M23 12 l8 -4 M23 20 l14 -8" stroke="#fff" stroke-width="2"/>`;
+Object.assign(DESENHOS, {
+  'vidro:nao': svg(portaF(16, 4, 28, 40), 'de frente'),
+  'vidro:perfil': svg(vidroPorta, 'de frente'),
+  'pratVidro:nao': svg(r(8, 4, 44, 40, false, CLARO) + r(10, 22, 40, 3, false, MAD), 'de frente, sem portas'),
+  'pratVidro:sim': svg(r(8, 4, 44, 40, false, CLARO) + `<rect x="10" y="22" width="40" height="2" fill="#bcd8de" stroke="#7fa7b0"/>`, 'de frente, sem portas'),
+});

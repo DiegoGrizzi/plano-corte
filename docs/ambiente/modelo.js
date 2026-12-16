@@ -223,6 +223,8 @@ export function corDe(q, grupo) {
   const c = (k) => String(q[k] ?? '').trim();
   return grupo === 'frente' ? c('corFrente') || c('corCaixa') : grupo === 'fundo' ? c('corFundo') || c('corCaixa') : grupo === 'gaveta' ? c('corGaveta') || c('corCaixa') : c('corCaixa');
 }
+// vidro: prateleira de vidro (espessura) e moldura da porta de perfil de alumínio (só para o 3D)
+export const VIDRO_PRAT = 8, VIDRO_PORTA = 4, PERFIL_LARG = 20;
 // gabinete de pia: fundo com recorte para a hidráulica (ou sem fundo) e recorte da cuba no tampo de MDF
 export const PIA_RECORTE_ALT = 300;
 function pia(m, r) {
@@ -860,7 +862,11 @@ function vao(v, rect, capa, ctx, cam) {
   for (let k = 0; k <= n; k++) reg.alturas.push([yb + k * (passo + e), yb + k * (passo + e) + passo]);
   for (let k = 0; k < n; k++) {
     const y0 = yb + passo * (k + 1) + e * k;
-    add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zc, PfV - q.recuoPrat, '1 comprimento', v.id, e);
+    if (v.pratVidro === 'sim') {
+      // prateleira de vidro (não sai da chapa): vai na lista de vidros, apoiada em suporte de vidro nos mesmos furos
+      const pv = add('Prateleira de vidro', 'vidro', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + VIDRO_PRAT, zc, PfV - q.recuoPrat, '', v.id, VIDRO_PRAT);
+      pv.so3d = true; pv.vidro = 'prat';
+    } else add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zc, PfV - q.recuoPrat, '1 comprimento', v.id, e);
     for (const [em, sx] of [[rect.x0, -1], [rect.x1, 1]]) for (const z of [PfV - q.recuoPrat - 37, zc + 37])
       ctx.furos.push({ nome: 'furo do suporte da prateleira', eixo: 'x', em, s: sx, a: y0 - 5, b: z, d: 5, prof: 10, vao: v.id });
   }
@@ -899,7 +905,10 @@ function vao(v, rect, capa, ctx, cam) {
       const p = add('Porta', 'porta', x0, x0 + pw, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
       const lado = np === 2 ? (k === 0 ? 'E' : 'D') : ladoDobDe(v, ctx.m);
       dob(p, lado);
-      pega(p);
+      if (v.vidro === 'perfil') {
+        // porta de perfil de alumínio com vidro: vem pronta do fornecedor do perfil (não sai da chapa); o perfil é a pega
+        Object.assign(p, { nome: 'Porta de perfil com vidro', vidro: 'perfil', so3d: true, fita: '' });
+      } else pega(p);
       // canto cego: do lado do canto não há lateral para prender a dobradiça (fica a frente cega)
       if (canto(ctx.m) && lado === ctx.m.canto && !dentro(lado === 'E' ? capa.x0 : capa.x1, lado === 'E' ? c0.x0 : c0.x1))
         avisar(`Canto cego: a porta do ${nomeVao(cam)} não pode ter a dobradiça do lado do canto (ali fica a frente cega). Use 1 porta com a dobradiça do outro lado, ou divida o vão.`, v.id);
@@ -1371,6 +1380,15 @@ export function ferragens(m, padrao = {}) {
       ? `1 kit porta de correr suspensa ${fs.length} folhas: trilho superior${emb} ${Math.round(w)} mm, ${fs.length * 2} carrinhos e guia inferior`
       : `1 kit porta de correr ${fs.length} folhas: trilho superior e inferior${emb} ${Math.round(w)} mm, ${fs.length * 2} roldanas`);
   }
+  // vidro: portas de perfil (com as dobradiças próprias) e prateleiras
+  const perfis = pecas.filter(p => p.vidro === 'perfil'), med = (p) => `${fmt(p.x1 - p.x0)} × ${fmt(p.y1 - p.y0)}`;
+  const agrupa = (lista, f) => { const g = {}; for (const p of lista) g[f(p)] = (g[f(p)] || 0) + 1; return Object.entries(g); };
+  for (const [t, n] of agrupa(perfis, med)) out.push(`${n} porta${n > 1 ? 's' : ''} de perfil de alumínio com vidro ${VIDRO_PORTA} mm, ${t} (perfil e vidro pelo fornecedor)`);
+  const dobP = perfis.reduce((s, p) => s + (p.nDob || 0), 0);
+  if (dobP) out.push(`${dobP} dobradiça${dobP > 1 ? 's' : ''} para porta de perfil de alumínio (do fornecedor do perfil)`);
+  const pvs = pecas.filter(p => p.vidro === 'prat');
+  for (const [t, n] of agrupa(pvs, p => `${fmt(p.x1 - p.x0)} × ${fmt(p.z1 - p.z0)}`)) out.push(`${n} prateleira${n > 1 ? 's' : ''} de vidro ${VIDRO_PRAT} mm, ${t}, bordas lapidadas`);
+  if (pvs.length) out.push(`${pvs.length * 4} suportes para prateleira de vidro`);
   // pega das frentes
   const abrir = so.filter(p => /^Porta( basculante)?$|^Frente de gaveta/.test(p.nome));
   const pul = abrir.filter(p => p.aber === 'pulsador' && !/gaveta/.test(p.nome)).reduce((s, p) => s + (p.y1 - p.y0 > 1400 ? 2 : 1), 0);

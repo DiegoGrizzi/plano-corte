@@ -760,3 +760,21 @@ test('medida final: rodapé, sapata, roda-teto e tamponamento entram dentro da m
   const emb = M.montar(g, { frentes: 'embutida' }).pecas;
   assert.ok(Math.max(...emb.filter(p => p.cls === 'porta').map(p => p.z1)) <= g.P);
 });
+
+test('porta de perfil de alumínio com vidro e prateleira de vidro: fora da chapa, na lista de ferragens/vidros', () => {
+  const a = M.novoModulo('aereo');
+  const folhas = [];
+  (function f(v) { if (v.filhos?.length) v.filhos.forEach(f); else folhas.push(v); })(a.vao);
+  const v = folhas.find(x => x.frente === '2portas' || x.frente === 'porta');
+  Object.assign(v, { vidro: 'perfil', prat: 2, pratVidro: 'sim' });
+  assert.deepStrictEqual(M.problemas(a), []);
+  const ps = M.montar(a).pecas;
+  assert.ok(ps.filter(p => p.vidro === 'perfil').every(p => p.so3d && p.nome === 'Porta de perfil com vidro'));
+  assert.ok(!ps.some(p => !p.so3d && /^Porta$|^Prateleira$/.test(p.nome) && p.vao === v.id));
+  const fr = M.ferragens(a);
+  assert.ok(fr.some(t => /porta.* de perfil de alumínio com vidro 4 mm/.test(t)));
+  assert.ok(fr.some(t => /dobradiças? para porta de perfil/.test(t)));
+  assert.ok(fr.some(t => /^2 prateleiras de vidro 8 mm/.test(t)));
+  assert.ok(fr.some(t => /^8 suportes para prateleira de vidro/.test(t)));
+  assert.ok(!fr.some(t => /suportes de prateleira:/.test(t)));
+});
