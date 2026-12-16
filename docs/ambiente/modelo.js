@@ -165,6 +165,7 @@ export const MODELOS = {
     vao: () => div('v', [folha({ frente: 'porta', ladoDob: 'E', prat: 1 }), folha({ prat: 1 }), folha({ frente: 'porta', ladoDob: 'D', prat: 1 })], [600, 0, 600]) },
   volante: { nome: 'Gaveteiro volante', dica: 'com rodízios, vai embaixo da mesa', L: 400, A: 600, P: 500, chao: 0, rodape: 0, rodizio: 50, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 3 }) },
   nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
+  nichoLed: { nome: 'Nicho com LED', dica: 'caixa aberta com perfil de LED embaixo do tampo', L: 800, A: 350, P: 300, chao: 1400, rodape: 0, tampo: 'inteiro', vao: () => folha({ led: 'perfil' }) },
   // partes avulsas e outros móveis (não são caixa com vão)
   painel: { grupo: 'avulso', nome: 'Painel', dica: 'liso ou ripado (TV, cabeceira, parede)', forma: 'painel', L: 1800, A: 1200, P: 15, chao: 500, rodape: 0, tampo: 'inteiro', ripado: 'v', vao: () => folha({}) },
   prateleira: { grupo: 'avulso', nome: 'Prateleira avulsa', dica: 'na parede, com suporte oculto ou mão francesa', forma: 'prateleira', L: 800, A: 15, P: 250, chao: 1500, rodape: 0, tampo: 'inteiro', suporte: 'oculto', engrossa: 30, vao: () => folha({}) },
@@ -258,9 +259,26 @@ function pia(m, r) {
     r.pecas.push({ nome: 'Cuba', cls: 'metal', x0: x0 + 5, x1: x0 + m.cubaL - 5, y0: t.y0 - 170, y1: t.y0, z0: z0 + 5, z1: z1 - 5, esp: 1, vao: m.vao?.id, so3d: true });
   }
 }
+// LED no vão (como no Cortecloud: só a usinagem, ou usinagem + perfil): canal embaixo da peça de cima do vão, na frente
+export const LED_RECUO = 30;
+function led(m, r) {
+  const folhas = [];
+  (function f(v) { if (!v) return; if (v.div && v.filhos?.length) v.filhos.forEach(f); else folhas.push(v); })(m.vao);
+  for (const v of folhas.filter(v => v.led === 'usinagem' || v.led === 'perfil')) {
+    const g = r.regioes.find(x => x.id === v.id);
+    if (!g) continue;
+    const cima = r.pecas.find(p => p.cls === 'caixa' && !p.so3d && Math.abs(p.y0 - g.y1) < 1 && p.x0 <= g.x0 + 1 && p.x1 >= g.x1 - 1);
+    if (!cima) { if (!r.avisos.includes('LED: o vão não tem peça em cima para o canal.')) r.avisos.push('LED: o vão não tem peça em cima para o canal.'); continue; }
+    const w = g.x1 - g.x0, z = cima.z1 - LED_RECUO;
+    cima.obs = [cima.obs, `canal para perfil LED embaixo, ${fmt(w)} de comprimento, a ${fmt(LED_RECUO)} da frente (largura e fundura pelo manual do perfil)`].filter(Boolean).join('; ');
+    const fita = { nome: 'LED', cls: 'led', x0: g.x0 + 5, x1: g.x1 - 5, y0: g.y1 - 4, y1: g.y1, z0: z - 6, z1: z + 6, esp: 1, vao: v.id, so3d: true };
+    if (v.led === 'perfil') fita.ferr = `perfil LED de embutir ${fmt(w)} mm com fita LED e difusor (fonte à parte)`;
+    r.pecas.push(fita);
+  }
+}
 export function montar(m, padrao = {}) {
   const r = montarPes(m, padrao), q = cfg(m, padrao), corVao = {};
-  if (!m.forma || m.forma === 'L') pia(m, r);
+  if (!m.forma || m.forma === 'L') { pia(m, r); led(m, r); }
   const acharCor = (id) => {
     if (!(id in corVao)) { const a = id && m.vao ? acharVao(m.vao, id) : null; corVao[id] = String(a?.no?.corFrente ?? '').trim(); }
     return corVao[id];

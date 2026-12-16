@@ -820,3 +820,16 @@ test('móveis: escrivaninha e penteadeira com gaveteiro, gaveteiro volante com r
   assert.strictEqual(ps.find(p => p.nome === 'Cabeceira').y1, be.alt2 + 300);
   assert.ok(M.problemas({ ...be, alt2: 1000 }).some(t => /mínimo 750/.test(t)));
 });
+
+test('nicho com LED: canal na peça de cima do vão e perfil na lista de ferragens', () => {
+  const n = M.novoModulo('nichoLed');
+  assert.deepStrictEqual(M.problemas(n), []);
+  const ps = M.montar(n).pecas;
+  const t = ps.find(p => /canal para perfil LED/.test(p.obs || ''));
+  assert.ok(t && t.nome === 'Tampo' && new RegExp(`${n.L - 2 * n.esp} de comprimento`).test(t.obs));
+  assert.ok(M.ferragens(n).some(x => /^1 perfil LED de embutir 770 mm/.test(x)));
+  // só usinagem: canal sim, perfil não
+  const u = { ...n, vao: { ...n.vao, led: 'usinagem' } };
+  assert.ok(M.montar(u).pecas.some(p => /canal para perfil LED/.test(p.obs || '')));
+  assert.ok(!M.ferragens(u).some(x => /perfil LED/.test(x)));
+});

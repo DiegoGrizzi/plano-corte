@@ -436,3 +436,10 @@ Object.assign(DESENHOS, {
   'med:rodizio': med(r(10, 4, 40, 30, false, CLARO) + `<circle cx="16" cy="38" r="4" fill="${AZ}" stroke="${AZL}"/><circle cx="44" cy="38" r="4" fill="${AZ}" stroke="${AZL}"/><line x1="4" y1="42" x2="56" y2="42" stroke="${LINHA}"/>` + seta(54, 34, 54, 42), 'de frente'),
   'med:alt2': med(r(6, 4, 4, 40, false, CLARO) + r(50, 4, 4, 40, false, CLARO) + r(10, 34, 40, 4, false, MAD) + r(10, 14, 40, 4, true) + seta(30, 18, 30, 44), 'de lado'),
 });
+// LED embaixo da peça de cima do vão (de lado: canal na frente)
+const vaoLado = r(8, 6, 44, 34, false, CLARO) + r(8, 6, 44, 4, false, MAD);
+Object.assign(DESENHOS, {
+  'led:nao': svg(vaoLado, 'de lado'),
+  'led:usinagem': svg(vaoLado + `<rect x="44" y="10" width="4" height="2" fill="#fff" stroke="${AZL}"/>`, 'de lado'),
+  'led:perfil': svg(vaoLado + `<rect x="44" y="10" width="4" height="2" fill="#ffe680" stroke="${AZL}"/><path d="M46 12 L38 30 M46 12 L54 30" stroke="#ffe680" stroke-width="1.5"/>`, 'de lado'),
+});

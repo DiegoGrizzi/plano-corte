@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161448';
-import { DESENHOS } from './desenhos.js?v=202612161448';
-import * as S from './sala.js?v=202612161448';
-import { folha2d } from './vista2d.js?v=202612161448';
+import * as M from './modelo.js?v=202612161450';
+import { DESENHOS } from './desenhos.js?v=202612161450';
+import * as S from './sala.js?v=202612161450';
+import { folha2d } from './vista2d.js?v=202612161450';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -71,7 +71,7 @@ const problemas = (m) => { const i = ambiente.indexOf(m); return [...M.problemas
 
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
-const CORES = { vidro: 0xbcd8de, colchao: 0xf2f2ee, tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
+const CORES = { led: 0xfff3b0, vidro: 0xbcd8de, colchao: 0xf2f2ee, tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
 const AZUL = 0x1f6feb, VERMELHO = 0xd1242f;
 // dá para desenhar mesmo com aviso (o 3D não some; o problema fica em vermelho)
 const desenhavel = (m) => [m.L, m.A, m.P, m.esp].every(v => Number.isFinite(v) && v > 0) && m.L > 2 * m.esp && m.A > (m.rodape || 0) + 2 * m.esp;
@@ -200,6 +200,7 @@ function desenhar3d() {
         const opac = !raioX || p.cls === 'gaveta' ? 1 : p.cls === 'porta' ? 0.12 : 0.3;
         const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
           transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
+        if (p.cls === 'led') { mat.emissive = new THREE.Color(0xffe680); mat.emissiveIntensity = 0.9; }
         if (p.poli || p.diag) {
           const mesh = malhaTorta(pos, m, p, mat);
           mesh.userData = { mod: i, vao: p.vao };
@@ -282,10 +283,14 @@ const deFrente = (pos) => pos.parede === 'fundo' || pos.parede === 'F';
 const eixoL = (pos, n) => (deFrente(pos) ? [n, 0, 0] : [0, 0, n]);
 // caixa que cabe tudo (módulos e sala), no mundo
 function limites() {
-  const s = salaAgora(), ps = S.posicoes(ambiente, sala), b = { x0: 0, x1: s.W, y1: 800, z1: s.D };
+  // com módulos: a caixa deles (com folga); sem módulos: o cômodo
+  const s = salaAgora(), ps = S.posicoes(ambiente, sala);
+  if (!ambiente.length) return { x0: 0, x1: s.W, y0: 0, y1: 800, z0: 0, z1: s.D };
+  const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: 800, z0: Infinity, z1: -Infinity };
   ambiente.forEach((m, i) => S.volumes(m).forEach(v => {
     const w = ps[i].caixa(v);
-    b.x0 = Math.min(b.x0, w.x0); b.x1 = Math.max(b.x1, w.x1); b.z1 = Math.max(b.z1, w.z1); b.y1 = Math.max(b.y1, (m.chao || 0) + v.y1);
+    b.x0 = Math.min(b.x0, w.x0); b.x1 = Math.max(b.x1, w.x1); b.z0 = Math.min(b.z0, w.z0); b.z1 = Math.max(b.z1, w.z1);
+    b.y0 = Math.min(b.y0, m.chao || 0); b.y1 = Math.max(b.y1, (m.chao || 0) + v.y1);
   }));
   return b;
 }
@@ -376,11 +381,12 @@ function cotas(ps) {
 
 const fundura = S.fundura;
 function enquadrar() {
-  const b = limites(), larg = b.x1 - b.x0, alt = b.y1, prof = b.z1;
-  controles.target.set((b.x0 + b.x1) / 2, alt / 2, prof / 2);
+  const b = limites(), larg = b.x1 - b.x0, alt = b.y1 - b.y0, prof = b.z1 - b.z0;
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2;
+  controles.target.set(cx, cy, cz);
   const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
-  const dist = Math.max(larg / 2 / th, alt / 2 / tv) * 1.25 + prof;
-  camera.position.set((b.x0 + b.x1) / 2 + dist * 0.3, alt / 2 + dist * 0.18, dist);
+  const dist = Math.max(larg / 2 / th, alt / 2 / tv, 1200) * 1.25 + prof / 2;
+  camera.position.set(cx + dist * 0.3, cy + dist * 0.25, cz + dist);
   controles.update();
 }
 
@@ -888,6 +894,7 @@ function desenharVao() {
         ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? '' : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
         ${!gav && v.prat > 0 && !['colmeia', 'adega', 'eletro'].includes(v.interno) && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Prateleiras de', V, 'pratVidro', { nao: 'MDF', sim: 'Vidro 8 mm' }, v.pratVidro === 'sim' ? 'sim' : 'nao') : ''}
+        ${gav ? '' : cartoes('LED embaixo da peça de cima', V, 'led', { nao: 'Sem', usinagem: 'Só a usinagem (canal)', perfil: 'Usinagem + perfil' }, v.led || 'nao')}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${v.frente && v.frente !== 'nenhuma' && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? corFrenteVao(v, m) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD('Gavetas internas', inp(V, 'gInt', v.gInt || 0)) : ''}
@@ -925,7 +932,7 @@ function desenharVao() {
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
     if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
-    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
     redesenha();
