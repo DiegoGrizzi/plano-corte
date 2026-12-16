@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161656';
-import { DESENHOS } from './desenhos.js?v=202612161656';
-import * as S from './sala.js?v=202612161656';
-import { folha2d } from './vista2d.js?v=202612161656';
+import * as M from './modelo.js?v=202612161708';
+import { DESENHOS } from './desenhos.js?v=202612161708';
+import * as S from './sala.js?v=202612161708';
+import { folha2d } from './vista2d.js?v=202612161708';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -892,6 +892,12 @@ function correrCampos(v, m) {
 // seções do editor do vão (abrem e fecham; guarda as fechadas). Começam abertas só Prateleiras e Frente
 const CHAVE_SECV = 'ambiente3d.secoesVao';
 const secvFechadas = new Set(lerJson(CHAVE_SECV, ['Puxador', 'Cor da frente', 'Dentro do vão', 'LED']));
+// 1 porta só até 700 de largura (mais larga empena e força a dobradiça): acima disso a opção some (a menos que já esteja escolhida)
+const PORTA_LARG_MAX = 700;
+function semPortaLarga(ops, reg, atual) {
+  if (!reg || reg.x1 - reg.x0 <= PORTA_LARG_MAX || atual === 'porta') return ops;
+  const { porta, ...resto } = ops; return resto;
+}
 function secV(nome, campos, extra = '') {
   const c = String(campos).trim(), x = String(extra || '').trim();
   if (!c && !x) return '';
@@ -938,7 +944,7 @@ function desenharVao() {
       <div class="amb-partes">${v.filhos.map((f, k) => `<div class="campo"><label>${nomeParte(k)} ${alt ? 'altura' : 'largura'}</label>
         <div class="amb-linha amb-med">${DESENHOS[`parte:${alt ? 'h' : 'v'}:${Math.min(k, 2)}:${Math.min(n, 3)}`] || ''}${inp('data-tam', k, v.tam[k] > 0 ? v.tam[k] : '', mm(lens[k]))}<button class="pequeno" data-ir="${f.id}">Editar</button></div></div>`).join('')}</div>
       ${true ? `<div class="amb-campos">
-        ${deFora ? '<p class="dica largo" style="grid-column:1/-1;margin:0">Um vão de fora já tem frente inteira cobrindo este.</p>' : cartoes(`Frentes das partes (${alt ? 'de cima a baixo' : 'de um lado ao outro'})`, V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
+        ${deFora ? '<p class="dica largo" style="grid-column:1/-1;margin:0">Um vão de fora já tem frente inteira cobrindo este.</p>' : cartoes(`Frentes das partes (${alt ? 'de cima a baixo' : 'de um lado ao outro'})`, V, 'inteira', semPortaLarga({ sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, reg, v.inteira), v.inteira || 'sep')}
         ${['porta', '2portas'].includes(v.inteira) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
@@ -974,7 +980,7 @@ function desenharVao() {
           const ra = regs.find(g => g.id === a.id), tam = ra ? ` (${mm(ra.x1 - ra.x0)} × ${mm(ra.y1 - ra.y0)})` : '';
           return [`${a.div}${k}`, `Junto com ${a.div === 'h' ? 'as partes de cima e de baixo' : 'as partes do lado'}${tam}`];
         })]), deFora ? `${deFora.div}${fora.indexOf(deFora)}` : 'so') : ''}
-        ${!!deFora ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
+        ${!!deFora ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', semPortaLarga({ nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, reg, v.frente), v.frente)}
         ${gav && !(!!deFora) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ''}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}

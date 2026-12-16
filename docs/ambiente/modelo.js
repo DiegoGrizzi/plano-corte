@@ -754,7 +754,7 @@ function montarCaixa(m, padrao = {}) {
   }
   // ferr = volume ocupado por ferragem (dobradiça, corrediça, pistão, suporte); furos = usinagens (para a colisão)
   const ferr = [], furos = [];
-  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [] };
+  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, pecas, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [] };
   vao(raiz, rect0, capa0, ctx, []);
   // travessas de reforço atrás (por fora do fundo; com fundo pregado, por dentro)
   const ra = q.reguaAlt, hor = [], ver = [];
@@ -962,7 +962,10 @@ function vao(v, rect, capa, ctx, cam) {
     const inteira = !ctx.semFrente && ['porta', '2portas', 'correr'].includes(v.inteira);
     // porta de correr embutida cobrindo o vão inteiro: tudo o que fica dentro (divisórias, prateleiras) recua os 2 trilhos
     const recC = inteira && v.inteira === 'correr' && emb ? ctx.ef + q.correrGap : 0;
-    const ctxF = inteira ? { ...ctx, semFrente: true, Pf: ctx.Pf - recC, zFrente: (ctx.zFrente ?? P) - recC - (recC ? ctx.ef : 0) } : ctx;
+    // porta de abrir embutida cobrindo as partes: prateleira fixa e divisória recuam a espessura da porta (senão batem nela)
+    const recP = inteira && emb && v.inteira !== 'correr' ? ctx.ef : 0;
+    const ctxF = inteira ? { ...ctx, semFrente: true, Pf: ctx.Pf - recC, zFrente: (ctx.zFrente ?? P) - recC - (recC ? ctx.ef : 0) - recP } : ctx;
+    const iIni = ctx.pecas?.length ?? 0;
     v.filhos.forEach((f, k) => {
       const l = lens[k];
       const r = alt ? { ...rect, y1: pos, y0: pos - l } : { ...rect, x0: pos, x1: pos + l };
@@ -983,7 +986,20 @@ function vao(v, rect, capa, ctx, cam) {
       }
       capaIni = capaFim;
     });
-    if (inteira) vao({ ...v, div: null, filhos: [], frente: v.inteira, prat: 0, gInt: 0, interno: 'nenhum' }, rect, capa, { ...ctx, soFrente: true }, cam);
+    if (inteira) {
+      const iFr = ctx.pecas?.length ?? 0;
+      vao({ ...v, div: null, filhos: [], frente: v.inteira, prat: 0, gInt: 0, interno: 'nenhum' }, rect, capa, { ...ctx, soFrente: true }, cam);
+      // travessa puxador da frente inteira passa por cima das divisórias de dentro: vira uma travessa entre cada divisória
+      if (ctx.pecas) {
+        const divs = ctx.pecas.slice(iIni, iFr).filter(p => p.nome === 'Divisória');
+        for (const t of ctx.pecas.slice(iFr).filter(p => p.nome.startsWith('Travessa puxador'))) {
+          const corta = divs.filter(d => d.x0 > t.x0 && d.x1 < t.x1 && d.y1 > t.y0 && d.y0 < t.y1).sort((a, b) => a.x0 - b.x0);
+          if (!corta.length) continue;
+          const fim = t.x1; t.x1 = corta[0].x0;
+          corta.forEach((d, k) => ctx.pecas.push({ ...t, x0: d.x1, x1: k + 1 < corta.length ? corta[k + 1].x0 : fim }));
+        }
+      }
+    }
     return;
   }
 
@@ -1030,7 +1046,8 @@ function vao(v, rect, capa, ctx, cam) {
   const c0 = ctx.capa0, dentro = (a, b) => Math.abs(a - b) > 0.01;   // borda que não é a de fora do móvel = meia divisória
   const { aber, borda } = pegaDe(q, ctx.m, v, { h: capa.y1 - capa.y0, tipo: v.frente });
   // porta passante: a frente que encosta na borda de fora do móvel passa dela (aéreo embaixo, balcão em cima)
-  if (aber === 'passante' && ['porta', '2portas', 'basculante', 'correr'].includes(v.frente)) {
+  // porta embutida fica dentro da caixa: não tem como passar da borda (vale o puxador sem passar)
+  if (aber === 'passante' && !emb && ['porta', '2portas', 'basculante', 'correr'].includes(v.frente)) {
     if (borda === 'baixo' && !dentro(capa.y0, c0.y0)) y0c -= q.passante;
     else if (borda === 'cima' && !dentro(capa.y1, c0.y1)) y1c += q.passante;
     else avisar(`Porta passante do ${nomeVao(cam)}: a frente não encosta na borda ${borda === 'cima' ? 'de cima' : borda === 'baixo' ? 'de baixo' : 'do lado'} do móvel.`, v.id);

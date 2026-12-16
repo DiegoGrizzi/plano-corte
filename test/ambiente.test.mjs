@@ -901,3 +901,14 @@ test('frente inteira: de cima a baixo ou de um lado ao outro (divisória por tr�
   assert.strictEqual(b.filter(p => p.vao === m.vao.filhos[1].id).length, 2);
   assert.ok(M.montar(m).pecas.some(p => p.nome === 'Divisória'));
 });
+
+test('frente inteira não bate em nada: embutida, correr e travessa puxador', () => {
+  for (const fr of ['sobreposta', 'embutida']) for (const t of ['porta', '2portas', 'correr']) {
+    const m = M.novoModulo('roupeiro'); m.vao.inteira = t;
+    assert.deepStrictEqual(M.problemas(m, { frentes: fr }), [], `${fr} ${t}`);
+  }
+  // rack com 3 nichos e 2 portas inteiras com travessa puxador: uma travessa entre cada divisória
+  const r = M.novoModulo('rack'); r.vao.inteira = '2portas';
+  assert.deepStrictEqual(M.problemas(r, { abertura: 'travessa' }), []);
+  assert.strictEqual(M.montar(r, { abertura: 'travessa' }).pecas.filter(p => p.nome === 'Travessa puxador').length, 3);
+});
