@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161443';
-import { DESENHOS } from './desenhos.js?v=202612161443';
-import * as S from './sala.js?v=202612161443';
-import { folha2d } from './vista2d.js?v=202612161443';
+import * as M from './modelo.js?v=202612161446';
+import { DESENHOS } from './desenhos.js?v=202612161446';
+import * as S from './sala.js?v=202612161446';
+import { folha2d } from './vista2d.js?v=202612161446';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -158,6 +158,23 @@ function ajustarTamanho() {
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 
+// peça fora do esquadro (canto em diagonal): chapa chanfrada (poli = contorno de cima) ou chapa inclinada (diag = linha da frente)
+function malhaTorta(pos, m, p, mat) {
+  if (p.poli) {
+    const pts = p.poli.map(([x, z]) => ptM(pos, x, 0, z)), forma = new THREE.Shape(pts.map(([x, , z]) => new THREE.Vector2(x, z)));
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: p.y1 - p.y0, bevelEnabled: false });
+    geo.rotateX(Math.PI / 2); geo.translate(0, m.chao + p.y1, 0);
+    return new THREE.Mesh(geo, mat);
+  }
+  // diag: a peça é uma caixa local (largura × altura × espessura) em pé na linha a→b, virada para fora do canto
+  const { a, b } = p.diag, d = [b[0] - a[0], b[1] - a[1]], len = Math.hypot(...d), n = [d[1] / len, -d[0] / len];
+  const t = p.z1 - p.z0, c = [(a[0] + b[0]) / 2 + n[0] * t / 2, (a[1] + b[1]) / 2 + n[1] * t / 2];
+  const wa = ptM(pos, ...[a[0], 0, a[1]]), wb = ptM(pos, ...[b[0], 0, b[1]]), wc = ptM(pos, c[0], 0, c[1]);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.x1 - p.x0, p.y1 - p.y0, t), mat);
+  mesh.position.set(wc[0], m.chao + (p.y0 + p.y1) / 2, wc[2]);
+  mesh.rotation.y = -Math.atan2(wb[2] - wa[2], wb[0] - wa[0]);
+  return mesh;
+}
 function caixa3d(x0, x1, y0, y1, z0, z1, mat) {
   const sx = Math.max(x1 - x0, 0.1), sy = Math.max(y1 - y0, 0.1), sz = Math.max(z1 - z0, 0.1), geo = new THREE.BoxGeometry(sx, sy, sz);
   const mesh = new THREE.Mesh(geo, mat);
@@ -183,6 +200,14 @@ function desenhar3d() {
         const opac = !raioX || p.cls === 'gaveta' ? 1 : p.cls === 'porta' ? 0.12 : 0.3;
         const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
           transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
+        if (p.poli || p.diag) {
+          const mesh = malhaTorta(pos, m, p, mat);
+          mesh.userData = { mod: i, vao: p.vao };
+          const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
+          linhas.position.copy(mesh.position); linhas.rotation.copy(mesh.rotation);
+          grupo.add(mesh, linhas);
+          continue;
+        }
         // vidro: transparente; a porta de perfil ganha a moldura de alumínio em volta
         let partes = pedacos(p);
         if (p.vidro) {
@@ -755,6 +780,11 @@ function editorSimples(m, q, pq) {
   } else if (f === 'mesa') {
     med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Altura', inp(D, 'A', m.A)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Tampo engrossado para (0 = sem)', inp(D, 'engrossa', m.engrossa || 0));
     mais = cartoes('Pés', D, 'pes', { painel: 'Painel de MDF', metal: 'Pés de metal' }, m.pes || 'painel');
+  } else if (f === 'diagonal') {
+    med = campoD('Largura na parede do fundo', inp(D, 'L', m.L)) + campoD('Medida na outra parede', inp(D, 'L2', m.L2))
+      + campoD('Altura', inp(D, 'A', m.A)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Altura do chão', inp(D, 'chao', m.chao))
+      + campoD('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape || 0)) + campoD('Prateleiras', inp(D, 'prat', m.prat || 0));
+    mais = cartoes('Canto do lado', D, 'ladoL', { E: 'Esquerdo', D: 'Direito' }, m.ladoL === 'E' ? 'E' : 'D', 'diagLado');
   } else if (f === 'cama') {
     med = cartoes('Colchão', D, 'colchao', { solteiro: 'Solteiro 88 × 188', solteirao: 'Solteirão 96 × 203', casal: 'Casal 138 × 188', queen: 'Queen 158 × 198', king: 'King 193 × 203', outro: 'Outra medida' }, m.colchao || 'queen')
       + (m.colchao === 'outro' ? campoD('Largura do colchão', inp(D, 'cL', m.cL)) + campoD('Comprimento do colchão', inp(D, 'cC', m.cC)) : '')

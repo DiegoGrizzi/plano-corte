@@ -778,3 +778,19 @@ test('porta de perfil de alumínio com vidro e prateleira de vidro: fora da chap
   assert.ok(fr.some(t => /^8 suportes para prateleira de vidro/.test(t)));
   assert.ok(!fr.some(t => /suportes de prateleira:/.test(t)));
 });
+
+test('canto em diagonal: base/tampo chanfrados, porta a 45°, espelha para a direita', () => {
+  const d = M.novoModulo('diagonal');
+  assert.deepStrictEqual(M.problemas(d), []);
+  const ps = M.montar(d).pecas;
+  const base = ps.find(p => p.nome === 'Base');
+  assert.ok(base.poli.length === 5 && /chanfrada: tira 335 × 335/.test(base.obs));
+  const porta = ps.find(p => p.nome === 'Porta');
+  assert.ok(porta.diag && Math.abs(porta.x1 - porta.x0 - Math.hypot(350 - M.cfg(d).folgaLat, 350 - M.cfg(d).folgaLat)) < 0.01);
+  // canto na direita (padrão): a lateral do lado da parede E fica em x = L - P .. L
+  assert.ok(ps.some(p => p.nome === 'Lateral' && p.x0 === d.L - d.P && p.x1 === d.L));
+  const e = M.montar({ ...d, ladoL: 'E' }).pecas;
+  assert.ok(e.some(p => p.nome === 'Lateral' && p.x0 === 0 && p.x1 === d.P));
+  assert.ok(M.ferragens(d).some(t => /2 dobradiças para porta em ângulo de 45°/.test(t)));
+  assert.ok(M.problemas({ ...d, L: 600 }).some(t => /150 a mais/.test(t)));
+});

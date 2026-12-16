@@ -11,7 +11,7 @@ export const PAREDES = { fundo: 'Fundo', E: 'Esquerda', D: 'Direita', F: 'Frente
 const MIN = 3000;
 
 // até onde o módulo vem para a frente (o canto em L vem até a medida da outra parede)
-export const fundura = (m) => (m.forma === 'L' ? Math.max(m.L2 || 0, m.P || 0) : m.P || 0);
+export const fundura = (m) => (m.forma === 'L' || m.forma === 'diagonal' ? Math.max(m.L2 || 0, m.P || 0) : m.P || 0);
 const paredeDe = (m) => (m.parede in PAREDES ? m.parede : 'fundo');
 const subir = (n) => Math.ceil(n / 100) * 100;
 
@@ -64,7 +64,7 @@ export function noMundo(parede, o, L, b, s = SALA_PADRAO) {
 // volume de fora do módulo (no próprio módulo): o canto em L são 2 caixas
 export function volumes(m) {
   const y0 = 0, y1 = m.A || 0;   // a altura digitada já é a final (com sapata e roda-teto)
-  if (m.forma === 'L') {
+  if (m.forma === 'L' || m.forma === 'diagonal') {
     const { L, P, L2 } = m, braco = m.ladoL === 'E' ? { x0: 0, x1: P } : { x0: L - P, x1: L };
     return [{ x0: 0, x1: L, y0, y1, z0: 0, z1: P }, { ...braco, y0, y1, z0: P, z1: L2 }];
   }

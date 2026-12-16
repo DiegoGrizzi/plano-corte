@@ -154,6 +154,7 @@ export const MODELOS = {
     vao: () => div('h', [folha({ prat: 1, frente: '2portas' }), folha({ prat: 3, frente: '2portas' })], [500]) },
   cantoL: { nome: 'Canto em L', dica: 'balcão, aéreo ou armário de canto', forma: 'L', L: 900, L2: 900, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas',
     vao: () => folha({ prat: 1, frente: '2portas' }) },
+  diagonal: { nome: 'Canto em diagonal', dica: 'canto com porta a 45°', forma: 'diagonal', L: 900, L2: 900, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'inteiro', prat: 1, vao: () => folha({}) },
   roupeiro: { nome: 'Guarda-roupa', dica: 'alto e fundo, com maleiro', L: 1200, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('h', [folha({ frente: '2portas' }),
       div('v', [folha({ frente: 'porta', interno: 'cabideiro' }), folha({ prat: 4, frente: 'porta', ladoDob: 'D' })])], [400]) },
@@ -169,7 +170,7 @@ export const MODELOS = {
 };
 // colchão (NBR 13579): largura × comprimento
 export const COLCHOES = { solteiro: [880, 1880], solteirao: [960, 2030], casal: [1380, 1880], queen: [1580, 1980], king: [1930, 2030] };
-export const SIMPLES = ['painel', 'prateleira', 'mesa', 'cama'];
+export const SIMPLES = ['painel', 'prateleira', 'mesa', 'cama', 'diagonal'];
 const FOLGA_CAMA = 20;
 // medidas que saem de outras: cama (pelo colchão), painel (fundura = painel + ripa), prateleira (altura = espessura vista)
 export function normalizar(m) {
@@ -185,7 +186,7 @@ export function novoModulo(chave, esp = 15) {
   const t = MODELOS[chave];
   const { nome, dica, grupo, vao, ...resto } = t;
   const m = { modelo: chave, nome, ...resto, esp, over: {}, vao: vao() };
-  if (t.forma === 'L') m.ladoL = 'D';
+  if (t.forma === 'L' || t.forma === 'diagonal') m.ladoL = 'D';
   return normalizar(m);
 }
 // módulos salvos na versão 1 (prateleiras/portas/gavetas soltos no módulo) viram um vão só
@@ -321,6 +322,52 @@ function montarSemPes(m, padrao = {}) {
   return r;
 }
 
+// ---------- Canto em diagonal ----------
+// caixa de canto com a frente a 45°: lateral em cada parede (profundidade P), base/tampo/prateleiras chanfrados
+// (poli = contorno visto de cima) e a porta na linha que liga a frente das 2 laterais (diag = a linha da porta).
+// Monta com o canto na esquerda (x = 0) e espelha para a direita.
+function montarDiagonal(m, q, ctx) {
+  const { pecas, avisos, erros, add, avisar, regiao } = ctx, { L, L2, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0;
+  const ef = m.espFrente > 0 ? m.espFrente : e, fe = q.fundoEsp > 0 ? q.fundoEsp : 6, id = m.vao?.id;
+  regiao.z1 = L2;
+  if (L < P + 150 || L2 < P + 150) { avisar('Canto em diagonal: cada lado precisa ter pelo menos 150 a mais que a profundidade.'); return { pecas, regioes: [regiao], avisos, erros, ferr: [], furos: [] }; }
+  const cx = L - P - e, cz = L2 - P - e;   // tamanho do chanfro (o que sai do retângulo no canto da frente)
+  const chapa = (nome, y0, y1, recuo = 0) => {
+    const p = add(nome, 'caixa', fe, L - e, y0, y1, fe, L2 - e, '1 lado (chanfro)');
+    p.poli = [[fe, fe], [L - e, fe], [L - e, P - recuo], [P - recuo, L2 - e], [fe, L2 - e]];
+    p.obs = `chanfrada: tira ${fmt(cx + recuo)} × ${fmt(cz + recuo)} no canto da frente (45°)`;
+    return p;
+  };
+  add('Lateral', 'caixa', L - e, L, 0, A, 0, P, '1 comprimento');
+  add('Lateral', 'caixa', 0, P, 0, A, L2 - e, L2, '1 comprimento');
+  chapa('Base', R, R + e);
+  chapa('Tampo', A - e, A);
+  add('Fundo', 'fundo', fe, L - e, R, A, 0, fe, '', fe);
+  add('Fundo', 'fundo', 0, fe, R, A, 0, L2 - e, '', fe);
+  const n = Math.max(0, Math.floor(m.prat || 0)), passo = (A - R - 2 * e - n * e) / (n + 1);
+  for (let k = 0; k < n; k++) { const y0 = R + e + passo * (k + 1) + e * k; chapa('Prateleira', y0, y0 + e, 20); }
+  // porta: da frente de uma lateral à da outra (por fora das laterais)
+  const a = [L - q.folgaLat, P], b = [P, L2 - q.folgaLat], larg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const y0p = R + q.folgaLat, y1p = A - q.folgaLat;
+  const porta = add('Porta', 'porta', 0, larg, y0p, y1p, 0, ef, '4 lados', ef);
+  porta.diag = { a, b };
+  porta.obs = 'porta em diagonal (45°)';
+  if (R > 0) {
+    // rodapé recuado 50 na diagonal, entre as laterais
+    const r = 50 / Math.SQRT2, ra = [L - e, P - r * 2], rb = [P - r * 2, L2 - e], rl = Math.hypot(rb[0] - ra[0], rb[1] - ra[1]);
+    const rp = add('Rodapé · frente', 'rodape', 0, rl, 0, R, 0, e, '1 comprimento');
+    rp.diag = { a: ra, b: rb };
+  }
+  if (larg > 600) avisar(`Canto em diagonal: a porta ficou com ${fmt(larg)} de largura; acima de 600 pesa na dobradiça (diminua os lados).`);
+  // espelha para o canto da direita
+  if (m.ladoL !== 'E') for (const p of pecas) {
+    if (p.diag) { const f = ([x, z]) => [L - x, z]; p.diag = { a: f(p.diag.b), b: f(p.diag.a) }; continue; }
+    [p.x0, p.x1] = [L - p.x1, L - p.x0];
+    if (p.poli) p.poli = p.poli.map(([x, z]) => [L - x, z]).reverse();
+  }
+  return { pecas, regioes: [regiao], avisos, erros, ferr: [], furos: [] };
+}
+
 // ---------- Canto em L ----------
 // Balcão, aéreo ou armário de canto em L: braço do fundo (largura L, na parede do fundo) + braço do lado (L2 na outra
 // parede), os dois com a profundidade P. Frente: 2 portas no canto de dentro, uma em cada braço, com a dobradiça do
@@ -432,6 +479,7 @@ function montarSimples(m, padrao = {}) {
   const met = (nome, x0, x1, y0, y1, z0, z1, ferr) => { const p = add(nome, 'metal', x0, x1, y0, y1, z0, z1, '', 1); p.so3d = true; p.ferr = ferr; return p; };
   const avisar = (t) => { if (!avisos.includes(t)) avisos.push(t); if (id && !erros.includes(id)) erros.push(id); };
   const regiao = { id, x0: 0, x1: L, y0: 0, y1: A, z0: 0, z1: P, folha: true, cam: [], alturas: [] };
+  if (m.forma === 'diagonal') return montarDiagonal(m, q, { pecas, avisos, erros, add, avisar, regiao });
   if (m.forma === 'painel') {
     if (!cabeNaChapa(L, A)) avisar(`Painel de ${fmt(L)} × ${fmt(A)} não cabe numa chapa (${CHAPA.join(' × ')}): divida em partes.`);
     add('Painel', 'tamp', 0, L, 0, A, 0, e, '4 lados');
@@ -1318,6 +1366,7 @@ export function problemas(m, padrao = {}) {
   if (SIMPLES.includes(m.forma)) {
     if (m.forma === 'mesa' && m.A < 300) e.push('Mesa baixa demais.');
     if (m.forma === 'cama' && !(m.cL > 0 && m.cC > 0)) e.push('Escolha o colchão ou digite a medida dele.');
+    if (m.forma === 'diagonal' && !ok(m.L2)) e.push('Preencha a medida na outra parede.');
     return e.length ? e : montar(m, padrao).avisos;
   }
   if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
@@ -1352,6 +1401,14 @@ export function ferragens(m, padrao = {}) {
     const pontos = m.forma === 'mesa' && m.pes !== 'metal' ? 8 : m.forma === 'cama' ? 8 + (pecas.some(p => p.nome === 'Travessa central') ? 4 : 0) : 0;
     if (pontos && q.fixCaixa !== 'sem') out.push(`${pontos} ${q.fixCaixa === 'minifix' ? 'minifix' : 'parafusos 4,0 × 40'}`);
     if (m.forma === 'painel') out.push('fixação do painel na parede (parafuso e bucha 8 ou cantoneira oculta)');
+    if (m.forma === 'diagonal' && pecas.some(p => p.nome === 'Porta')) {
+      const h = pecas.find(p => p.nome === 'Porta'), nd = h.y1 - h.y0 <= 900 ? 2 : 3;
+      out.push(`${nd} dobradiças para porta em ângulo de 45° (modelo e calço pelo manual do fabricante)`);
+      const soltas = pecas.filter(p => p.nome === 'Prateleira').length;
+      if (soltas) out.push(`${soltas * 4} suportes de prateleira`);
+      // base e tampo presos nas 2 laterais
+      if (q.fixCaixa !== 'sem') out.push(`${2 * 2 * (m.P > 400 ? 3 : 2)} ${q.fixCaixa === 'minifix' ? 'minifix' : 'parafusos 4,0 × 40'}`);
+    }
     return out;
   }
   const so = pecas.filter(p => !p.so3d), conta = (re) => so.filter(p => re.test(p.nome)).length;

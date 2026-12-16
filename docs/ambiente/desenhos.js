@@ -412,3 +412,14 @@ Object.assign(DESENHOS, {
   'pratVidro:nao': svg(r(8, 4, 44, 40, false, CLARO) + r(10, 22, 40, 3, false, MAD), 'de frente, sem portas'),
   'pratVidro:sim': svg(r(8, 4, 44, 40, false, CLARO) + `<rect x="10" y="22" width="40" height="2" fill="#bcd8de" stroke="#7fa7b0"/>`, 'de frente, sem portas'),
 });
+// canto em diagonal (de cima): canto na esquerda ou na direita, porta a 45°
+const emDiag = (dir) => {
+  const pts = dir ? '54,4 6,4 6,18 40,18 54,32' : '6,4 54,4 54,18 20,18 6,32';
+  const porta = dir ? `<path d="M41 19 L53 31" stroke="#c7a06a" stroke-width="4"/>` : `<path d="M19 19 L7 31" stroke="#c7a06a" stroke-width="4"/>`;
+  return `<path d="M4 2 H56" stroke="${LINHA}" stroke-width="3"/><path d="M${dir ? 56 : 4} 2 V44" stroke="${LINHA}" stroke-width="3"/>`
+    + `<polygon points="${dir ? '54,4 30,4 30,16 40,16 54,30' : '6,4 30,4 30,16 20,16 6,30'}" fill="${MAD}" stroke="${LINHA}"/>` + porta;
+};
+Object.assign(DESENHOS, {
+  'diagLado:E': svg(emDiag(false), 'de cima'),
+  'diagLado:D': svg(emDiag(true), 'de cima'),
+});
