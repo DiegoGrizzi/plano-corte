@@ -603,3 +603,32 @@ test('rodapé corrido, sapata e roda-teto', () => {
   assert.ok(ps.find(p => p.nome === 'Roda-teto' && p.y0 === s.A && p.y1 === s.A + 150));
   assert.ok(M.ferragens(s).some(t => /4 sapatas niveladoras de 20 mm/.test(t)));
 });
+
+test('dentro do vão: colmeia, adega, forno, porta-tempero, lixeira, porta-pano, bandeja interna', () => {
+  const mod = (vao, extra = {}) => ({ ...M.novoModulo('balcao'), ...extra, vao: M.novoVao(vao) });
+  // colmeia 3 × 2 com prateleiras inteiras: 1 prateleira inteira + 2 × 2 divisórias cortadas
+  let ps = M.montar(mod({ interno: 'colmeia', colX: 3, colY: 2 })).pecas;
+  assert.strictEqual(ps.filter(p => p.nome === 'Colmeia · prateleira').length, 1);
+  assert.strictEqual(ps.filter(p => p.nome === 'Colmeia · divisória').length, 4);
+  ps = M.montar(mod({ interno: 'colmeia', colX: 3, colY: 2, colTipo: 'prat' })).pecas;
+  assert.strictEqual(ps.filter(p => p.nome === 'Colmeia · divisória').length, 2);
+  assert.strictEqual(ps.filter(p => p.nome === 'Colmeia · prateleira').length, 3);
+  const ad = mod({ interno: 'adega' }, { L: 600 });
+  assert.deepStrictEqual(M.problemas(ad), []);
+  assert.ok(M.montar(ad).regioes[0].garrafas > 10);
+  // forno de 560 cabe num balcão de 600 (o fundo leva recorte atrás dele); num de 500 não
+  const fo = mod({ interno: 'eletro' }, { L: 600 });
+  assert.deepStrictEqual(M.problemas(fo), []);
+  assert.match(M.montar(fo).pecas.find(p => p.nome === 'Fundo').obs, /recorte .* atrás do forno/);
+  assert.ok(M.problemas(mod({ interno: 'eletro' }, { L: 500 })).some(t => /nicho pede 560/.test(t)));
+  for (const [frente, re] of [['tempero', /porta-tempero/], ['lixeira', /lixeira deslizante/]]) {
+    const m = mod({ frente }, { L: frente === 'tempero' ? 200 : 500 });
+    assert.deepStrictEqual(M.problemas(m), []);
+    assert.ok(M.ferragens(m).some(t => re.test(t)));
+  }
+  assert.ok(M.ferragens(mod({ frente: 'porta', interno: 'pano' })).some(t => /porta-pano/.test(t)));
+  // bandeja interna = gaveta interna baixa (altura só deste vão)
+  ps = M.montar(mod({ frente: '2portas', gInt: 2, gIntAlt: 100 })).pecas.filter(p => p.nome === 'Gaveta · lateral');
+  assert.strictEqual(ps.length, 4);
+  assert.ok(ps.every(p => p.y1 - p.y0 <= 70));
+});

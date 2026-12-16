@@ -314,3 +314,27 @@ Object.assign(DESENHOS, {
   'med:sapata': med(r(8, 4, 44, 30, false, CLARO) + r(12, 34, 4, 6, true) + r(44, 34, 4, 6, true) + `<line x1="4" y1="40" x2="56" y2="40" stroke="${LINHA}"/>` + seta(54, 34, 54, 40), 'de frente'),
   'med:rodaTeto': med(`<line x1="4" y1="4" x2="56" y2="4" stroke="${LINHA}"/>` + r(8, 4, 44, 8, true) + r(8, 12, 44, 32, false, '#c7a06a') + seta(54, 4, 54, 12), 'de frente'),
 });
+// dentro do vão: colmeia, adega, porta-pano, eletro; frentes que correm (porta-tempero, lixeira)
+const grade = (nx, ny, dest) => { let g = ''; const w = 36 / nx, h = 30 / ny;
+  for (let c = 1; c < nx; c++) g += r(12 + c * w - 1, 8, 2, 30, dest === 'v');
+  for (let l = 1; l < ny; l++) g += r(12, 8 + l * h - 1, 36, 2, dest === 'h');
+  return g; };
+Object.assign(DESENHOS, {
+  'interno:colmeia': svg(caixaF() + grade(3, 3, 'h'), 'de frente'),
+  'interno:adega': svg(caixaF() + grade(5, 4, 'h') + [14.5, 21.7, 28.9, 36.1, 43.3].map(x => [12, 19.5, 27, 34.5].map(y => `<circle cx="${x}" cy="${y}" r="2" fill="${AZL}"/>`).join('')).join(''), 'de frente'),
+  'interno:pano': svg(caixaF() + `<path d="M40 12 v6 M43 12 v6 M46 12 v6" stroke="${AZL}" stroke-width="1.5"/>` + r(39, 11, 8, 2, true), 'de frente'),
+  'interno:eletro': svg(caixaF() + `<rect x="15" y="12" width="30" height="24" rx="1" fill="#3a3a3a" stroke="${AZL}"/><rect x="18" y="16" width="20" height="14" fill="#666"/><circle cx="41" cy="18" r="1.5" fill="#ccc"/>`, 'de frente'),
+  'colTipo:div': svg(caixaF() + grade(3, 3, 'h'), 'prateleiras inteiras'),
+  'colTipo:prat': svg(caixaF() + grade(3, 3, 'v'), 'divisórias inteiras'),
+  'eletro:forno': svg(caixaF() + `<rect x="15" y="12" width="30" height="24" rx="1" fill="#3a3a3a"/><rect x="18" y="18" width="24" height="14" fill="#666"/><rect x="18" y="13.5" width="24" height="2" fill="${AZL}"/>`, 'de frente'),
+  'eletro:micro': svg(caixaF() + `<rect x="15" y="16" width="30" height="16" rx="1" fill="#3a3a3a"/><rect x="17" y="18" width="18" height="12" fill="#666"/><rect x="37" y="18" width="6" height="12" fill="${AZL}"/>`, 'de frente'),
+  'frente:tempero': svg(r(8, 4, 44, 38, false, CLARO) + r(22, 5, 16, 36, true) + `<path d="M24 14 h12 M24 24 h12 M24 34 h12" stroke="${AZL}"/>`, 'de frente'),
+  'frente:lixeira': svg(r(8, 4, 44, 38, false, CLARO) + r(9, 5, 42, 34, true) + `<path d="M22 14 h16 l-2 18 h-12 z" fill="#fff" stroke="${AZL}"/>`, 'de frente'),
+  'med:colX': med(caixaF() + grade(3, 1) + seta(12, 44, 48, 44), 'de frente'),
+  'med:colY': med(caixaF() + grade(1, 3) + seta(54, 8, 54, 38), 'de frente'),
+  'med:cel': med(caixaF() + grade(3, 3) + r(12, 8, 11, 9, true) + seta(12, 4, 23, 4), 'de frente'),
+  'med:eL': med(caixaF() + `<rect x="15" y="12" width="30" height="24" fill="#3a3a3a"/>` + seta(15, 44, 45, 44), 'de frente'),
+  'med:eA': med(caixaF() + `<rect x="15" y="12" width="30" height="24" fill="#3a3a3a"/>` + seta(54, 12, 54, 36), 'de frente'),
+  'med:eP': med(r(8, 8, 36, 30, false, CLARO) + `<rect x="12" y="14" width="30" height="20" fill="#3a3a3a"/>` + seta(12, 44, 42, 44), 'de lado'),
+  'med:gIntAlt': med(caixaF() + r(16, 28, 28, 8, true) + seta(52, 28, 52, 36), 'de frente'),
+});

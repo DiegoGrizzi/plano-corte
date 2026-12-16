@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161340';
-import { DESENHOS } from './desenhos.js?v=202612161340';
+import * as M from './modelo.js?v=202612161343';
+import { DESENHOS } from './desenhos.js?v=202612161343';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -598,11 +598,12 @@ function desenharVao() {
       </div>
       ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? '<p class="dica">A frente deste vão é a inteira do vão de fora; aqui vale só o que vai dentro.</p>' : ''}
       <div class="amb-campos">
-        ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante' }, v.frente)}
+        ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
         ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
-        ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
+        ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? '' : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
         ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
-        ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD(`Gavetas internas (${mm(M.cfg(m, padrao).gIntAlt)} cada)`, inp(V, 'gInt', v.gInt || 0)) : ''}
+        ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD('Gavetas internas', inp(V, 'gInt', v.gInt || 0)) : ''}
+        ${(['porta', '2portas', 'correr', 'basculante'].includes(v.frente) && v.gInt > 0) || (gav && (v.gEmb === 'sim' || dentroInteira)) ? campoD('Altura de cada gaveta interna (bandeja: 100)', inp(V, 'gIntAlt', v.gIntAlt || '', `${mm(M.cfg(m, padrao).gIntAlt)} (padrão)`)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, M.ladoDobDe(v, m)) : ''}
         ${['porta', '2portas', 'basculante'].includes(v.frente) ? cartoes('Dobradiça', V, 'dob', { auto: 'Automática', reta: 'Reta', curva: 'Curva', supercurva: 'Super curva', 165: 'Abre 165°' }, v.dob || 'auto') : ''}
         ${v.frente !== 'nenhuma' && !dentroInteira ? puxVao(m, v) : ''}
@@ -610,8 +611,14 @@ function desenharVao() {
         ${v.frente === 'basculante' && v.semPistao !== 'sim' ? escolha('Ângulo de abertura', 'pistaoAng', v.pistaoAng, M.cfg(m, padrao).pistaoAng, { 75: '75°', 90: '90°', 110: '110°' }, `data-vcampo="pistaoAng"`) : ''}
         ${v.frente === 'basculante' && M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.n === 1 ? cartoes('Pistão do lado', V, 'ladoPistao', { E: 'Esquerdo', D: 'Direito' }, v.ladoPistao === 'D' ? 'D' : 'E') : ''}
         ${v.frente === 'basculante' ? `<p class="dica largo" style="grid-column:1/-1;margin:0 0 6px">${M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.texto || ''}</p>` : ''}
-        ${!gav ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado' }, v.interno || 'nenhum') : ''}
+        ${!gav && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado', colmeia: 'Colmeia', adega: 'Adega', pano: 'Porta-pano', eletro: 'Forno / micro-ondas' }, v.interno || 'nenhum') : ''}
         ${v.interno === 'sapateira' || v.interno === 'aramado' ? campo(v.interno === 'sapateira' ? 'Quantas sapateiras (0 = enche)' : 'Quantos cestos', inp(V, 'qtd', v.qtd || 0)) : ''}
+        ${v.interno === 'colmeia' ? campoD('Colunas', inp(V, 'colX', v.colX || 3)) + campoD('Linhas', inp(V, 'colY', v.colY || 3))
+          + cartoes('Peça inteira', V, 'colTipo', { div: 'Prateleiras inteiras (divisória repartida)', prat: 'Divisórias inteiras (prateleira repartida)' }, v.colTipo || 'div') : ''}
+        ${v.interno === 'adega' ? campoD('Nicho de cada garrafa', inp(V, 'cel', v.cel || '', '100 (padrão)')) + (reg?.garrafas ? `<p class="dica largo" style="grid-column:1/-1;margin:0">${reg.garrafas} garrafas</p>` : '') : ''}
+        ${v.interno === 'eletro' ? cartoes('Aparelho', V, 'eletro', { forno: 'Forno de embutir', micro: 'Micro-ondas de embutir' }, v.eletro || 'forno')
+          + `<p class="dica largo" style="grid-column:1/-1;margin:0">Medida do nicho pedida no manual do aparelho (vazio = medida comum).</p>`
+          + campoD('Nicho: largura', inp(V, 'eL', v.eL || '', mm(M.ELETRO[v.eletro || 'forno'].L))) + campoD('Nicho: altura', inp(V, 'eA', v.eA || '', mm(M.ELETRO[v.eletro || 'forno'].A))) + campoD('Nicho: profundidade', inp(V, 'eP', v.eP || '', mm(M.ELETRO[v.eletro || 'forno'].P))) : ''}
       </div>${alturas}`;
   }
   box.innerHTML = `<div class="amb-vao-cab"><b>${titulo}</b><span class="dica">${tam}</span></div>
@@ -628,7 +635,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
     redesenha();

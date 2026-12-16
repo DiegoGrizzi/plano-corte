@@ -489,6 +489,11 @@ function montarCaixa(m, padrao = {}) {
     }
   }
   const nota = (p, t) => { p.obs = p.obs ? `${p.obs}; ${t}` : t; };
+  // forno/micro de embutir: o fundo leva recorte atrás do aparelho, para ventilar
+  for (const ap of pecas.filter(p => p.aparelho)) {
+    const fd = pecas.find(p => p.nome === 'Fundo');
+    if (fd) nota(fd, `recorte ${fmt(ap.aparelho.x1 - ap.aparelho.x0)} × ${fmt(ap.aparelho.y1 - ap.aparelho.y0)} atrás do ${ap.nome.toLowerCase()} (ventilação), a ${fmt(ap.aparelho.y0 - fd.y0)} de baixo`);
+  }
   // furação das dobradiças: caneco na porta e calço único (2 furos) na lateral/divisória (ou embaixo do tampo/travessa
   // na basculante). Posições a partir da ponta da porta: 100 das pontas e as do meio divididas por igual.
   const usados = new Map();   // peça → centros já furados (divisória com porta dos dois lados)
@@ -666,6 +671,8 @@ function vao(v, rect, capa, ctx, cam) {
   }
 
   // vão final: prateleiras soltas + frente
+  // altura das gavetas internas só deste vão (bandeja interna = gaveta interna baixa)
+  if (v.gIntAlt > 0) { ctx = { ...ctx, q: { ...q, gIntAlt: v.gIntAlt } }; }
   const f = q.folgaPorta;
   // gaveta embutida: fica atrás da porta, sem frente própria (sob frente inteira é sempre embutida)
   if (v.frente === 'gavetas' && (v.gEmb === 'sim' || ctx.semFrente)) { gavetasInternas(v, rect, Math.max(1, Math.floor(v.gav || 1)), ctx, cam); return; }
@@ -676,8 +683,9 @@ function vao(v, rect, capa, ctx, cam) {
   const PfV = Pf - recCorrer;
   const np0 = v.frente === '2portas' || v.frente === 'porta' || correr || v.frente === 'basculante';
   const ni0 = np0 ? Math.max(0, Math.floor(v.gInt || 0)) : 0;
-  const yb = rect.y0 + ni0 * q.gIntAlt;          // prateleiras soltas ficam acima das gavetas internas
-  const n = Math.max(0, Math.floor(v.prat || 0));
+  const yb = rect.y0 + ni0 * ctx.q.gIntAlt;      // prateleiras soltas ficam acima das gavetas internas
+  // colmeia, adega e eletro ocupam o vão: sem prateleiras soltas
+  const n = ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? 0 : Math.max(0, Math.floor(v.prat || 0));
   const passo = (rect.y1 - yb - n * e) / (n + 1);
   reg.alturas = [];   // espaços livres entre as prateleiras (para as medidas internas)
   for (let k = 0; k <= n; k++) reg.alturas.push([yb + k * (passo + e), yb + k * (passo + e) + passo]);
@@ -726,6 +734,22 @@ function vao(v, rect, capa, ctx, cam) {
       // canto cego: do lado do canto não há lateral para prender a dobradiça (fica a frente cega)
       if (canto(ctx.m) && lado === ctx.m.canto && !dentro(lado === 'E' ? capa.x0 : capa.x1, lado === 'E' ? c0.x0 : c0.x1))
         avisar(`Canto cego: a porta do ${nomeVao(cam)} não pode ter a dobradiça do lado do canto (ali fica a frente cega). Use 1 porta com a dobradiça do outro lado, ou divida o vão.`, v.id);
+    }
+  } else if (v.frente === 'tempero' || v.frente === 'lixeira') {
+    // frente que corre para fora com a ferragem presa nela (porta-tempero aramado ou lixeira de embutir)
+    const tp = v.frente === 'tempero', p = add(tp ? 'Frente do porta-tempero' : 'Frente da lixeira', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
+    pega(p);
+    const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0, pr = Pf - zc;
+    if (tp && (w < 150 || w > 300)) avisar(`Porta-tempero do ${nomeVao(cam)}: o vão tem ${fmt(w)} de largura; o aramado é para vão de 150 a 300.`, v.id);
+    if (!tp && (w < 300 || pr < 450 || h < 400)) avisar(`Lixeira do ${nomeVao(cam)}: precisa de vão com pelo menos 300 de largura, 400 de altura e 450 de fundo.`, v.id);
+    const met = (nome, x0, x1, y0, y1, z0, z1, ferr) => { const m2 = add(nome, 'metal', x0, x1, y0, y1, z0, z1, '', v.id, 1); m2.so3d = true; m2.ferr = ferr; return m2; };
+    const zf0 = Math.max(zc + 10, Pf - Math.min(500, Math.floor((pr - 10) / 50) * 50)), xm0 = rect.x0 + 13, xm1 = rect.x1 - 13;
+    if (tp) {
+      const nb = Math.max(2, Math.min(5, Math.floor(h / 250)));
+      for (let k = 0; k < nb; k++) { const y = rect.y0 + 20 + k * (h - 90) / (nb - 1); met('Porta-tempero', xm0, xm1, y, y + 50, zf0, Pf - 5, k ? null : `porta-tempero aramado deslizante ${nb} cestos (vão ${fmt(w)} × ${fmt(h)} × ${fmt(pr)})`); }
+    } else {
+      const hb = Math.min(h - 60, 380), nb = w >= 450 ? 2 : 1, wb = (xm1 - xm0 - (nb - 1) * 10) / nb;
+      for (let k = 0; k < nb; k++) met('Lixeira', xm0 + k * (wb + 10), xm0 + k * (wb + 10) + wb, rect.y0 + 20, rect.y0 + 20 + hb, zf0, Pf - 5, k ? null : `lixeira deslizante de embutir ${nb} cesto${nb > 1 ? 's' : ''} com corrediça (vão ${fmt(w)} × ${fmt(h)} × ${fmt(pr)})`);
     }
   } else if (v.frente === 'basculante') {
     const p = add('Porta basculante', 'porta', x0c, x1c, y0c, y1c, Pf, Pf + ef, '4 lados', v.id, ef);
@@ -927,6 +951,41 @@ function internos(v, rect, yb, ctx, reg) {
       met('Sapateira', rect.x0 + 5, rect.x1 - 5, y, y + 10, Pf - 60, Pf - 50, null);
       met('Sapateira', rect.x0 + 5, rect.x1 - 5, y + 90, y + 100, zc + 30, zc + 40, `sapateira aramada ${Math.round(w)} mm (prof. ${Math.round(Math.min(prof, 400))})`);
     }
+  } else if (v.interno === 'colmeia' || v.interno === 'adega') {
+    // colmeia: grade de nichos. Divisória repartida = prateleiras inteiras e divisórias cortadas entre elas;
+    // prateleira repartida = divisórias inteiras e prateleiras cortadas. Adega: grade de nichos de garrafa (cela quadrada).
+    const e = ctx.ei, H = rect.y1 - yb, adega = v.interno === 'adega', cel = v.cel > 0 ? v.cel : 100;
+    const nx = adega ? Math.max(1, Math.floor((w + e) / (cel + e))) : Math.max(1, Math.floor(v.colX || 3));
+    const ny = adega ? Math.max(1, Math.floor((H + e) / (cel + e))) : Math.max(1, Math.floor(v.colY || 3));
+    const cw = (w - (nx - 1) * e) / nx, ch = (H - (ny - 1) * e) / ny;
+    if (cw < 60 || ch < 60) { ctx.avisar(`${adega ? 'Adega' : 'Colmeia'}: nichos pequenos demais (${fmt(cw)} × ${fmt(ch)}).`, v.id); return; }
+    const z1 = (ctx.zFrente ?? Pf) - q.recuoDiv, nome = adega ? 'Adega' : 'Colmeia', tipo = adega ? 'prat' : (v.colTipo || 'div');
+    const xs = (c) => rect.x0 + c * (cw + e), ys = (l) => yb + l * (ch + e);
+    if (tipo === 'div') {
+      for (let l = 1; l < ny; l++) add(`${nome} · prateleira`, 'caixa', rect.x0, rect.x1, ys(l) - e, ys(l), zc, z1, '1 comprimento', v.id, e);
+      for (let l = 0; l < ny; l++) for (let c = 1; c < nx; c++) add(`${nome} · divisória`, 'caixa', xs(c) - e, xs(c), ys(l), ys(l) + ch, zc, z1, '1 comprimento', v.id, e);
+    } else {
+      for (let c = 1; c < nx; c++) add(`${nome} · divisória`, 'caixa', xs(c) - e, xs(c), yb, rect.y1, zc, z1, '1 comprimento', v.id, e);
+      for (let c = 0; c < nx; c++) for (let l = 1; l < ny; l++) add(`${nome} · prateleira`, 'caixa', xs(c), xs(c) + cw, ys(l) - e, ys(l), zc, z1, '1 comprimento', v.id, e);
+    }
+    reg.alturas = Array.from({ length: ny }, (_, l) => [ys(l), ys(l) + ch]);
+    if (adega) reg.garrafas = nx * ny;
+  } else if (v.interno === 'pano') {
+    // porta-pano: varões deslizantes presos na lateral, atrás da porta
+    const y = rect.y1 - 60;
+    met('Porta-pano', rect.x1 - 70, rect.x1 - 10, y - 30, y, zc + 20, Pf - 20, `porta-pano deslizante (${fmt(Math.min(500, Math.floor((prof - 30) / 50) * 50))} mm)`);
+  } else if (v.interno === 'eletro') {
+    // nicho de forno ou micro-ondas de embutir: medidas do nicho do manual do aparelho (as digitadas) ou as comuns
+    const T = ELETRO[v.eletro] || ELETRO.forno, nl = v.eL > 0 ? v.eL : T.L, na = v.eA > 0 ? v.eA : T.A, np = v.eP > 0 ? v.eP : T.P;
+    // o fundo leva recorte atrás do aparelho (ventilação): a profundidade conta até a parede
+    const H = rect.y1 - yb, pp = Pf;
+    if (w < nl || H < na || pp < np) ctx.avisar(`${T.nome} do vão: o nicho pede ${fmt(nl)} × ${fmt(na)} × ${fmt(np)} e o vão tem ${fmt(w)} × ${fmt(H)} × ${fmt(pp)} (até a parede).`, v.id);
+    if (v.frente && v.frente !== 'nenhuma') ctx.avisar(`${T.nome}: deixe o vão sem frente (o aparelho fica à mostra).`, v.id);
+    // desenhado no máximo do tamanho do vão (o aviso acima já diz quando não cabe)
+    const dl = Math.min(nl, w), da = Math.min(na, H);
+    const ap = met(T.nome, rect.x0 + (w - dl) / 2 + 2, rect.x0 + (w + dl) / 2 - 2, yb + 2, yb + da - 2, Math.max(zc + 1, Pf - np + 2), Pf + (T.sai || 0), null);
+    ap.aparelho = { x0: rect.x0, x1: rect.x1, y0: yb, y1: yb + na };
+    reg.eletro = `${T.nome} (nicho ${fmt(nl)} × ${fmt(na)} × ${fmt(np)})`;
   } else if (v.interno === 'aramado') {
     const n = v.qtd > 0 ? Math.floor(v.qtd) : 1, h = q.aramAlt;
     for (let k = 0; k < n; k++) {
@@ -940,6 +999,11 @@ function internos(v, rect, yb, ctx, reg) {
 }
 
 const fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+// nicho comum de eletro de embutir (L × A × P livres); o certo é a medida do manual do aparelho, que o usuário digita
+export const ELETRO = {
+  forno: { nome: 'Forno de embutir', L: 560, A: 590, P: 550, sai: 20 },
+  micro: { nome: 'Micro-ondas de embutir', L: 560, A: 380, P: 400, sai: 20 },
+};
 
 // alturas das frentes de gaveta (de cima para baixo): digitadas ficam fixas, as vazias dividem o resto
 export function alturasFrentes(v, capaH, f) {
