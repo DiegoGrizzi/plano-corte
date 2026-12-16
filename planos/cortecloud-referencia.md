@@ -249,3 +249,15 @@ Campo de busca, chips de categoria ("Todos" + 18 categorias), contagem ("277 mó
 contagem, imagem gerada do próprio modelo com as medidas) e ficamos com 45 modelos de partida que o motor de vãos já
 monta. Faltam (precisam de recurso novo): canto (L, canto reto, canto alemão), adega, lixeira/porta-tempero/porta-pano,
 camas e baús, mesas, painéis ripados, portas de passagem, aéreo/balcão com colunas para porta de correr, itens avulsos.
+
+## Marcenaria Diferente: adicionar módulo (16/12/2026, projeto "Teste puxadores", só leitura)
+"Selecione para Personalizar": busca, filtros Categoria / Característica, "Salvos" (modelos do próprio usuário) e uma
+fileira de categorias com ícone e contagem: Armários de Giro 30, Aéreos 29, Balcões sem rodapé 24, Balcões com rodapé
+23, Armários de Correr 18, Nichos 18, Torres 13, Camas 6, Painéis/Cabeceiras 4, Mesas 2, Partes Avulsas 40.
+Dentro de cada categoria, agrupa por ESTRUTURA BASE (Aéreo, Aéreo Canto em L, Aéreo Canto RETO; Balcão, Balcão Canto
+RETO, Balcão Canto em L; Armário de Giro / Canto Reto / Canto em L; Armário de Correr / Canto Reto / Suspenso Dominus;
+Nicho, Nicho de 3 lados, Nicho para micro-ondas; Torre, Torre para geladeira...). O 1º cartão de cada grupo é
+"Personalizar Modelo" (a base vazia) e depois vêm variações prontas (1 vão, 2 vãos, 1 porta + 1 prateleira...): também
+repete, só que menos que o Cortecloud. Partes avulsas: Estrutura (prateleira, divisória em pé/deitada, base,
+tamburato, armação simples/caixa, fundo), Gaveteiro/Gavetas (gaveteiro, sapateira, porta-tempero, frentes de gaveta
+em vários estilos) e Portas (giro, báscula e deslizante, em MDF, alumínio, ripa, palha, provençal, veneziana).
