@@ -340,10 +340,11 @@ function montarCaixa(m, padrao = {}) {
     }
     const cc = q.dobBorda + 17.5;
     const borda = C ? 'de cima' : pt.lado === 'E' ? 'esquerda' : 'direita';
-    // volume da dobradiça (calço + braço): 20 para dentro da face onde ela é presa, 62 atrás da porta, 56 de altura
-    const zD = pt.z0;
-    const vol = (c) => C ? { x0: c - 28, x1: c + 28, y0: r.y1 - 20, y1: r.y1, z0: zD - 62, z1: zD }
-      : pt.lado === 'E' ? { x0: r.x0, x1: r.x0 + 20, y0: c - 28, y1: c + 28, z0: zD - 62, z1: zD } : { x0: r.x1 - 20, x1: r.x1, y0: c - 28, y1: c + 28, z0: zD - 62, z1: zD };
+    // volume da dobradiça (calço + braço), medido na dobradiça da fábrica (16/12/2026): braço até 64 da frente,
+    // calço com 44 de altura; DOB_ESP para dentro da face onde ela é presa
+    const zD = pt.z0, hD = 22, eD = DOB_ESP;
+    const vol = (c) => C ? { x0: c - hD, x1: c + hD, y0: r.y1 - eD, y1: r.y1, z0: zD - 64, z1: zD }
+      : pt.lado === 'E' ? { x0: r.x0, x1: r.x0 + eD, y0: c - hD, y1: c + hD, z0: zD - 64, z1: zD } : { x0: r.x1 - eD, x1: r.x1, y0: c - hD, y1: c + hD, z0: zD - 64, z1: zD };
     // o que já está naquele lado do vão: peças (menos a própria porta e a chapa onde ela é presa) e outras ferragens
     const bate = (c) => { const b = vol(c); return [...pecas.filter(o => o !== pt && o !== base && (o.cls === 'metal' || !o.so3d)), ...ferr].find(o => sobrepoe(b, o)); };
     // desvio automático: dobradiça que bate em prateleira, gaveta, afastador... anda até achar lugar livre na porta
@@ -577,6 +578,8 @@ function vao(v, rect, capa, ctx, cam) {
 //   H = do topo da porta fechada até o centro do suporte na lateral; A = da borda da frente da lateral até o centro
 //   do suporte; L = da borda de cima da porta (a das dobradiças) até o suporte na porta; o pistão fica a 15 da
 //   face da lateral. Força: tabela altura da porta × peso.
+// quanto a dobradiça (calço + braço) avança para dentro do vão a partir da face da lateral (ainda não medido)
+export const DOB_ESP = 20;
 export const PISTAO = {
   nome: 'pistão a gás 270 mm',
   lado: 15,
