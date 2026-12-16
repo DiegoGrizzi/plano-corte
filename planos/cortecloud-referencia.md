@@ -262,10 +262,11 @@ repete, só que menos que o Cortecloud. Partes avulsas: Estrutura (prateleira, d
 tamburato, armação simples/caixa, fundo), Gaveteiro/Gavetas (gaveteiro, sapateira, porta-tempero, frentes de gaveta
 em vários estilos) e Portas (giro, báscula e deslizante, em MDF, alumínio, ripa, palha, provençal, veneziana).
 
-## Medidas reais das ferragens da Araujo (fotos do Diego, 16/12/2026)
-- Dobradiça com calço de 4 furos (2 redondos + 2 oblongos): parafusos nos OBLONGOS, a ~37 da frente da lateral e
-  ~32 um do outro (confere com calcoFrente 37 / calcoPasso 32). Calço ~42 de altura; braço até ~63 da frente.
-- Dobradiça código Uniplus 25579: calço de 2 oblongos em linha, ~47 de altura, ~22 de largura, oblongos ~32 entre si.
-- Outra dobradiça (clip, um parafuso no meio do calço): parafuso a ~37–40 da frente.
-- Pistão: suporte redondo (Ø ~22) com o centro a ~25 da borda (fotos 4 e 5) — falta confirmar se é o suporte da
-  lateral ou o da porta e de qual borda foi medido.
+## Medidas de ferragens: SEMPRE do manual do fabricante (regra do Diego, 16/12/2026)
+Não usar foto/trena: pegar do catálogo técnico do fabricante da ferragem que a loja vende (fornecedor/referência no Uniplus).
+- Dobradiça: Blum CLIP top 107° com calço (Uniplus 25579 reta ref 3570966, 25578 curva ref 7416086). Catálogo técnico Blum
+  2024/2025 (publications.blum.com/2024/catalogue/en/): pág. 81 = braço avança na lateral 21 (sobreposta), 31 (meio), 40
+  (embutida); profundidade 66 (67,5 embutida); pág. 153 = calço cruzado 37/32, 44 de altura, 68 de profundidade, espessura
+  8,5 (MD 0), 11,5 (MD 3), 17,5 (MD 9). No código: DOB em modelo.js.
+- Pistão: guia de instalação Renna 270 mm (já no código, PISTAO): suporte na lateral a 80–100 da frente conforme ângulo.
+- Outras dobradiças da loja (FGV, Renna, RPRO, Häfele, Hardt) e a de 165° ainda sem manual levantado.

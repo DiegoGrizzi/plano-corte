@@ -340,12 +340,11 @@ function montarCaixa(m, padrao = {}) {
     }
     const cc = q.dobBorda + 17.5;
     const borda = C ? 'de cima' : pt.lado === 'E' ? 'esquerda' : 'direita';
-    // volume da dobradiça (calço + braço), medido na dobradiça da fábrica (fotos de 16/12/2026): braço até 64 da frente,
-    // calço de até 48 de altura (o maior das 2 medidas: 42 e 47); furos nos oblongos a 37 da frente, 32 um do outro;
-    // DOB_ESP para dentro da face onde ela é presa
-    const zD = pt.z0, hD = 24, eD = DOB_ESP;
-    const vol = (c) => C ? { x0: c - hD, x1: c + hD, y0: r.y1 - eD, y1: r.y1, z0: zD - 64, z1: zD }
-      : pt.lado === 'E' ? { x0: r.x0, x1: r.x0 + eD, y0: c - hD, y1: c + hD, z0: zD - 64, z1: zD } : { x0: r.x1 - eD, x1: r.x1, y0: c - hD, y1: c + hD, z0: zD - 64, z1: zD };
+    // volume da dobradiça (calço + braço), do catálogo técnico Blum CLIP top 107° (a da loja, cód. 25579/25578):
+    // calço cruzado 37/32 com 44 de altura e 68 de profundidade; o braço avança DOB.esp[tipo] para dentro do vão
+    const zD = pt.z0, hD = DOB.calcoAlt / 2, eD = DOB.esp[pt.dob] ?? Math.max(...Object.values(DOB.esp)), pD = DOB.prof;
+    const vol = (c) => C ? { x0: c - hD, x1: c + hD, y0: r.y1 - eD, y1: r.y1, z0: zD - pD, z1: zD }
+      : pt.lado === 'E' ? { x0: r.x0, x1: r.x0 + eD, y0: c - hD, y1: c + hD, z0: zD - pD, z1: zD } : { x0: r.x1 - eD, x1: r.x1, y0: c - hD, y1: c + hD, z0: zD - pD, z1: zD };
     // o que já está naquele lado do vão: peças (menos a própria porta e a chapa onde ela é presa) e outras ferragens
     const bate = (c) => { const b = vol(c); return [...pecas.filter(o => o !== pt && o !== base && (o.cls === 'metal' || !o.so3d)), ...ferr].find(o => sobrepoe(b, o)); };
     // desvio automático: dobradiça que bate em prateleira, gaveta, afastador... anda até achar lugar livre na porta
@@ -579,8 +578,11 @@ function vao(v, rect, capa, ctx, cam) {
 //   H = do topo da porta fechada até o centro do suporte na lateral; A = da borda da frente da lateral até o centro
 //   do suporte; L = da borda de cima da porta (a das dobradiças) até o suporte na porta; o pistão fica a 15 da
 //   face da lateral. Força: tabela altura da porta × peso.
-// quanto a dobradiça (calço + braço) avança para dentro do vão a partir da face da lateral (ainda não medido)
-export const DOB_ESP = 20;
+// Dobradiça Blum CLIP top 107° com calço cruzado 37/32 (catálogo técnico Blum 2024/2025, págs. 81 e 153):
+//   esp = quanto o braço avança para dentro do vão a partir da face da lateral (aplicação sobreposta 21,
+//   meio-sobreposta 31, embutida 40); prof = do canto da frente da lateral até o fim do calço (68; braço 66/67,5);
+//   calcoAlt = altura do calço (44). A de 165° ainda sem manual: usa a maior.
+export const DOB = { esp: { reta: 21, curva: 31, supercurva: 40 }, prof: 68, calcoAlt: 44 };
 export const PISTAO = {
   nome: 'pistão a gás 270 mm',
   lado: 15,
