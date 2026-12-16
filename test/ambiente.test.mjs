@@ -733,12 +733,18 @@ test('cor da chapa e fita: por grupo, troca no módulo e no vão, metros de fita
 });
 
 test('gabinete de pia: fundo com recorte, sem fundo, recorte da cuba no tampo', () => {
-  const g = M.novoModulo('pia');
+  // padrão: sem fundo, sem divisória automática (vão livre para a hidráulica)
+  const g0 = M.novoModulo('pia');
+  assert.ok(!M.montar(g0).pecas.some(p => p.cls === 'fundo' && /^Fundo/.test(p.nome)));
+  assert.ok(!g0.vao.div && !M.montar(g0).pecas.some(p => p.nome === 'Divisória'));
+  const g = { ...g0, pia: 'recorte' };
   assert.deepStrictEqual(M.problemas(g), []);
-  const f = M.montar(g).pecas.find(p => p.nome === 'Fundo com recorte');
+  const fs = M.montar(g).pecas.filter(p => p.cls === 'fundo' && /^Fundo/.test(p.nome)), f = fs[0];
+  assert.strictEqual(fs.length, 1);   // fundo inteiro
   assert.ok(f && f.vazado && /recorte .* × 300 embaixo/.test(f.obs));
-  assert.ok(!M.montar({ ...g, pia: 'sem' }).pecas.some(p => p.cls === 'fundo' && /^Fundo/.test(p.nome)));
-  const b = { ...M.novoModulo('gabBanheiro'), cubaL: 460, cubaP: 300 };
+  const b0 = M.novoModulo('gabBanheiro');
+  assert.strictEqual(b0.tampo, 'travessas'); assert.strictEqual(b0.pia, 'sem');
+  const b = { ...b0, tampo: 'inteiro', cubaL: 460, cubaP: 300 };
   assert.deepStrictEqual(M.problemas(b), []);
   const t = M.montar(b).pecas.find(p => p.nome === 'Tampo com recorte');
   assert.strictEqual(t.vazado.x1 - t.vazado.x0, 460);

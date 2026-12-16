@@ -165,8 +165,8 @@ export const MODELOS = {
   armarioCorrer: { grupo: 'correr', nome: 'Armário de correr', dica: 'baixo ou alto, folhas de correr na frente toda', L: 1600, A: 750, P: 450, chao: 0, rodape: 100, tampo: 'inteiro',
     correr: true, folhas: 0, vao: () => folha({ prat: 1 }) },
   comoda: { nome: 'Cômoda / gaveteiro', dica: 'baixo, tampo inteiro aparente', L: 900, A: 900, P: 450, chao: 0, rodape: 100, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 4 }) },
-  pia: { nome: 'Gabinete de pia', dica: 'cozinha: fundo com recorte para a hidráulica, pedra em cima', L: 1200, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
-  gabBanheiro: { nome: 'Gabinete de banheiro', dica: 'suspenso, tampo de MDF com recorte da cuba', L: 800, A: 500, P: 450, chao: 350, rodape: 0, tampo: 'inteiro', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
+  pia: { nome: 'Gabinete de pia', dica: 'cozinha: sem fundo (hidráulica), travessas e pedra em cima', L: 1200, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', pia: 'sem', vao: () => folha({ frente: '2portas' }) },
+  gabBanheiro: { nome: 'Gabinete de banheiro', dica: 'suspenso, sem fundo, travessas embaixo da bancada', L: 800, A: 500, P: 450, chao: 350, rodape: 0, tampo: 'travessas', pia: 'sem', vao: () => folha({ frente: '2portas' }) },
   rack: { nome: 'Rack de TV', dica: 'baixo e comprido, nicho aberto no meio', L: 1800, A: 500, P: 450, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('v', [folha({ frente: 'porta', ladoDob: 'E', prat: 1 }), folha({ prat: 1 }), folha({ frente: 'porta', ladoDob: 'D', prat: 1 })], [600, 0, 600]) },
   volante: { nome: 'Gaveteiro volante', dica: 'com rodízios, vai embaixo da mesa', L: 400, A: 600, P: 500, chao: 0, rodape: 0, rodizio: 50, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 3 }) },
@@ -1213,7 +1213,8 @@ export const VAO_MAX = 1000, PORTA_LARG_MAX = 700, PORTAS2_MIN = 400;
 const larguras = (m, padrao) => Object.fromEntries(montar(m, padrao).regioes.map(r => [r.id, r.x1 - r.x0]));
 const copiaFolha = (v) => { const { id, div, filhos, tam, auto, inteira, ...resto } = JSON.parse(JSON.stringify(v)); return novoVao(resto); };
 export function autoDividir(m, padrao = {}) {
-  if (!m.vao || m.forma) return;
+  // gabinete de pia/banheiro: sem divisória automática (a hidráulica e a cuba precisam do vão livre; o fundo fica inteiro)
+  if (!m.vao || m.forma || (m.pia && m.pia !== 'nao')) return;
   const e = m.espInt > 0 ? m.espInt : m.esp, w = larguras(m, padrao);
   const partes = (W) => Math.max(1, Math.ceil((W + e) / (VAO_MAX + e)));
   // portas das partes criadas: 1 porta se couber (dobradiça para o lado de fora), senão 2
