@@ -242,3 +242,10 @@ Nenhuma | Frente inteira | Individual por vão | Inferior + meio | Meio + superi
   - **Unidade**: Alça IL950 64/96/128/160/192/256 mm, Concha colonial 96 mm (7 cores), Haste redondo 192 mm inox,
     Ponto redondo 31 mm (6 cores), Slim 8015 146 mm (4 cores).
 - Com o perfil em pé nas 2 portas, ele fica no encontro das portas (lado de abrir).
+
+## Biblioteca: tela de adicionar módulo (16/12/2026)
+Campo de busca, chips de categoria ("Todos" + 18 categorias), contagem ("277 módulos disponíveis") e cartão com imagem
+3D de cada módulo, etiqueta "VÃOS" nos configuráveis e botão "+". Nós copiamos o formato (busca, Todos, categorias,
+contagem, imagem gerada do próprio modelo com as medidas) e ficamos com 45 modelos de partida que o motor de vãos já
+monta. Faltam (precisam de recurso novo): canto (L, canto reto, canto alemão), adega, lixeira/porta-tempero/porta-pano,
+camas e baús, mesas, painéis ripados, portas de passagem, aéreo/balcão com colunas para porta de correr, itens avulsos.

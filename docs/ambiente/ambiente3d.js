@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161124';
-import { DESENHOS } from './desenhos.js?v=202612161124';
+import * as M from './modelo.js?v=202612161128';
+import { DESENHOS } from './desenhos.js?v=202612161128';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -667,6 +667,44 @@ function tudo(reEditor = true) {
   if (iniciado) desenhar3d();
 }
 
+// ---------- Adicionar módulo: biblioteca por categoria, cada módulo com a imagem dele ----------
+// a imagem sai do próprio modelo (vista de frente das peças montadas), então sempre bate com o que entra no ambiente
+const COR_MINI = { porta: ['#d9b48a', '#8a6440'], metal: ['#6b6b6b', '#4a4a4a'], tamp: ['#e9dcc6', '#8a6440'] };
+function miniatura(chave) {
+  const m = M.novoModulo(chave, 15), pc = M.montar(m, padrao).pecas;
+  const W = 100, H = 74, pad = 4, esc = Math.min((W - 2 * pad) / m.L, (H - 2 * pad) / m.A);
+  const ox = (W - m.L * esc) / 2, oy = (H - m.A * esc) / 2;
+  const r = (p) => { const [f, s] = COR_MINI[p.cls] || ['#f3ead9', '#8a6440'];
+    return `<rect x="${(ox + p.x0 * esc).toFixed(1)}" y="${(oy + (m.A - p.y1) * esc).toFixed(1)}" width="${Math.max(.6, (p.x1 - p.x0) * esc).toFixed(1)}" height="${Math.max(.6, (p.y1 - p.y0) * esc).toFixed(1)}" fill="${f}" stroke="${s}" stroke-width=".5"/>`; };
+  // de trás para a frente: o que fica na frente cobre o de trás
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[...pc].sort((a, b) => a.z1 - b.z1).map(r).join('')}</svg>`;
+}
+let catAdd = lerJson('ambiente3d.cat', 'Todos'), buscaAdd = '';
+const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function desenharAdd() {
+  const cats = ['Todos', ...M.CATEGORIAS];
+  if (!cats.includes(catAdd)) catAdd = 'Todos';
+  $('ambAdd').innerHTML = `<input type="search" id="ambBusca" placeholder="Procurar módulo (ex.: gaveta, aéreo, pia)" value="${buscaAdd}">
+    <div class="amb-cats">${cats.map(c => `<button type="button" data-cat="${c}" class="${c === catAdd ? 'ativo' : ''}">${c}</button>`).join('')}</div>
+    <p class="dica" id="ambConta" style="margin:0 0 6px"></p><div class="amb-mods" id="ambMods"></div>`;
+  $('ambAdd').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { catAdd = b.dataset.cat; localStorage.setItem('ambiente3d.cat', JSON.stringify(catAdd)); desenharAdd(); });
+  $('ambBusca').oninput = (ev) => { buscaAdd = ev.target.value; listarAdd(); };
+  listarAdd();
+}
+// a busca procura em todas as categorias quando há texto; sem texto, mostra a categoria escolhida
+function listarAdd() {
+  const b = semAcento(buscaAdd.trim()).split(/\s+/).filter(Boolean);
+  const lista = Object.entries(M.MODELOS).filter(([, t]) => b.length ? b.every(p => semAcento(`${t.nome} ${t.cat}`).includes(p)) : catAdd === 'Todos' || t.cat === catAdd);
+  $('ambConta').textContent = `${lista.length} ${lista.length === 1 ? 'módulo' : 'módulos'}${b.length ? ' encontrados' : ''}`;
+  $('ambMods').innerHTML = lista.map(([k, t]) =>
+    `<button type="button" data-tipo="${k}" title="Adicionar ${t.nome}">${miniatura(k)}<span>${t.nome}</span><small>${t.L} × ${t.A} × ${t.P}</small></button>`).join('')
+    || '<p class="dica" style="grid-column:1/-1">Nenhum módulo com esse nome.</p>';
+  $('ambMods').querySelectorAll('[data-tipo]').forEach(el => el.onclick = () => {
+    const m = M.novoModulo(el.dataset.tipo, espPadrao());
+    ambiente.push(m); sel = ambiente.length - 1; selVao = m.vao.id; tudo(); enquadrar();
+  });
+}
+
 let preparando = null;
 function abrir() {
   if (!preparando) preparando = preparar();
@@ -675,11 +713,7 @@ function abrir() {
 }
 async function preparar() {
   try { const l = await window.Banco?.espessurasUsinagem?.(); if (Array.isArray(l) && l.length) espLista = l.map(e => Number(e.espessura ?? e)).filter(n => n > 0).sort((a, b) => a - b); } catch { /* fica a lista padrão */ }
-  $('ambAdd').innerHTML = Object.entries(M.MODELOS).map(([k, t]) => `<button data-tipo="${k}">+ ${t.nome}</button>`).join('');
-  $('ambAdd').querySelectorAll('button').forEach(b => b.onclick = () => {
-    const m = M.novoModulo(b.dataset.tipo, espPadrao());
-    ambiente.push(m); sel = ambiente.length - 1; selVao = m.vao.id; tudo(); enquadrar();
-  });
+  desenharAdd();
   $('ambPortas').onchange = (ev) => { mostrarPortas = ev.target.checked; desenhar3d(); };
   $('ambMedidas').onchange = (ev) => { mostrarMedidas = ev.target.checked; desenhar3d(); };
   $('ambRaioX').onchange = (ev) => { raioX = ev.target.checked; desenhar3d(); };

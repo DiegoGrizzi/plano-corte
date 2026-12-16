@@ -510,3 +510,10 @@ test('largura das travessas do tampo: digitada, de 50 até a metade da profundid
   assert.ok(M.problemas({ ...m, P: 190 }).some(t => t.includes('mínimo 200 mm')));
   assert.deepStrictEqual(M.problemas({ ...m, over: { ...(m.over || {}), travessa: 260 } }), []);
 });
+
+test('biblioteca: todo modelo tem categoria e monta sem aviso', () => {
+  for (const [k, t] of Object.entries(M.MODELOS)) {
+    assert.ok(M.CATEGORIAS.includes(t.cat), k);
+    assert.deepStrictEqual(M.montar(M.novoModulo(k)).avisos, [], k);
+  }
+});
