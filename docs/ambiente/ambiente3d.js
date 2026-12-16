@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161752';
-import { DESENHOS } from './desenhos.js?v=202612161752';
-import * as S from './sala.js?v=202612161752';
-import { folha2d } from './vista2d.js?v=202612161752';
+import * as M from './modelo.js?v=202612161808';
+import { DESENHOS } from './desenhos.js?v=202612161808';
+import * as S from './sala.js?v=202612161808';
+import { folha2d } from './vista2d.js?v=202612161808';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -695,7 +695,23 @@ function secoes(raiz) {
     });
   }
 }
+// botão de travar, na barra do 3D: vale para o móvel selecionado
+function botaoTrava() {
+  const b = $('ambTrava'), m = modAtual();
+  if (!b) return;
+  b.disabled = !m; b.classList.toggle('ativo', !!m?.travado);
+  b.textContent = m?.travado ? '🔒 Travado' : '🔓 Travar móvel';
+  b.title = !m ? 'Selecione um móvel para travar' : m.travado ? 'Destrava: o móvel volta a poder mudar de lugar' : 'Prende o móvel selecionado onde está: não arrasta nem muda de parede ou posição';
+}
+function trocarTrava() {
+  const m = modAtual();
+  if (!m) return;
+  if (m.travado) delete m.travado;
+  else { const p = S.posicoes(ambiente, sala)[sel]; m.pos = p.o; m.parede = p.parede; m.travado = true; }   // fixa onde está agora
+  tudo();
+}
 function desenharEditor() {
+  botaoTrava();
   const m = modAtual();
   if (!m) { $('ambEditor').innerHTML = ambiente.length ? '<p class="dica">Nenhum móvel selecionado. Clique num móvel no 3D (ou na lista acima) para editar.</p>' : ''; return; }
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
@@ -780,7 +796,6 @@ function desenharEditor() {
       ${(() => { const f = S.folgas(ambiente, sel, sala); return `<p class="dica largo" style="grid-column:1/-1;margin:0">Livre: ${mm(Math.max(0, f.antes))} mm de um lado e ${mm(Math.max(0, f.depois))} mm do outro (até o vizinho ou o canto).</p>`; })()}
     </div>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
-      <button id="ambTrava" class="pequeno${m.travado ? ' ativo' : ''}" title="${m.travado ? 'Deixa o móvel mudar de lugar de novo' : 'Prende o móvel onde está: não arrasta nem muda de parede ou posição'}">${m.travado ? '🔒 Travado (destravar)' : '🔓 Travar no lugar'}</button>
       <button id="ambEsq" class="pequeno" title="Passar para antes na lista (e na parede, se estiver encostado)">←</button><button id="ambDir" class="pequeno" title="Passar para depois na lista (e na parede, se estiver encostado)">→</button>
       <button id="ambDup" class="pequeno">Duplicar</button><button id="ambMeu" class="pequeno" title="Guarda este módulo para usar de novo em outros ambientes">Salvar em meus modelos</button><button id="ambDel" class="pequeno perigo">Remover</button>
     </div>
@@ -820,11 +835,6 @@ function desenharEditor() {
     if (v !== m.over.travessa) { m.over.travessa = v; ct.value = v; tudo(); }
   });
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
-  $('ambTrava').onclick = () => {
-    if (m.travado) delete m.travado;
-    else { const p = S.posicoes(ambiente, sala)[sel]; m.pos = p.o; m.parede = p.parede; m.travado = true; }   // fixa onde está agora
-    tudo();
-  };
   if (m.travado) for (const el of [$('ambEsq'), $('ambDir'), ...$('ambEditor').querySelectorAll('[data-campo="parede"], [data-campo="pos"]')]) { el.disabled = true; el.title = 'Móvel travado: destrave para mudar de lugar'; }
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);
@@ -1300,6 +1310,7 @@ async function preparar() {
   $('ambRaioX').onchange = (ev) => { raioX = ev.target.checked; desenhar3d(); };
   $('ambInternas').onchange = (ev) => { mostrarInternas = ev.target.checked; desenhar3d(); };
   $('ambVista').onclick = enquadrar;
+  $('ambTrava').onclick = trocarTrava;
   $('ambDesfazer').onclick = desfazer;
   $('ambRefazer').onclick = refazer;
   // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z); dentro de um campo de texto fica o desfazer do próprio campo

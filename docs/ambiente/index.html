@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612161752">
+  <link rel="stylesheet" href="../estilo.css?v=202612161808">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -167,6 +167,7 @@
           <label><input type="checkbox" id="ambInternas"> Medidas internas</label>
           <label><input type="checkbox" id="ambRaioX"> Raio-x</label>
           <span style="flex:1"></span>
+          <button id="ambTrava" disabled title="Selecione um móvel para travar">🔓 Travar móvel</button>
           <button id="ambDesfazer" title="Desfazer a última mudança (Ctrl+Z)" disabled>↶ Desfazer</button>
           <button id="ambRefazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
           <button id="ambVista">Enquadrar</button>
@@ -190,9 +191,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612161752"></script>
-  <script src="../js/banco.js?v=202612161752"></script>
+  <script src="../js/util.js?v=202612161808"></script>
+  <script src="../js/banco.js?v=202612161808"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612161752"></script>
+  <script type="module" src="ambiente3d.js?v=202612161808"></script>
 </body>
 </html>
