@@ -307,3 +307,10 @@ Object.assign(DESENHOS, {
   'med:reg': med(vizE + caixaC() + r(6, 32, 18, 3, false, '#c7a06a') + r(24, 32, 5, 3, true) + r(30, 32, 24, 3, false, '#c7a06a') + seta(24, 40, 29, 40), 'de cima'),
   'med:L2': med(r(6, 4, 48, 14) + r(40, 18, 14, 24) + seta(57, 4, 57, 42), 'de cima'),
 });
+// rodapé, sapata e roda-teto (de frente)
+Object.assign(DESENHOS, {
+  'rodFrente:dentro': svg(r(8, 4, 4, 40) + r(48, 4, 4, 40) + r(12, 4, 36, 30, false, CLARO) + r(12, 34, 36, 3) + r(12, 37, 36, 7, true), 'de frente'),
+  'rodFrente:fora': svg(r(8, 4, 4, 33) + r(48, 4, 4, 33) + r(12, 4, 36, 30, false, CLARO) + r(12, 34, 36, 3) + r(8, 37, 44, 7, true), 'de frente'),
+  'med:sapata': med(r(8, 4, 44, 30, false, CLARO) + r(12, 34, 4, 6, true) + r(44, 34, 4, 6, true) + `<line x1="4" y1="40" x2="56" y2="40" stroke="${LINHA}"/>` + seta(54, 34, 54, 40), 'de frente'),
+  'med:rodaTeto': med(`<line x1="4" y1="4" x2="56" y2="4" stroke="${LINHA}"/>` + r(8, 4, 44, 8, true) + r(8, 12, 44, 32, false, '#c7a06a') + seta(54, 4, 54, 12), 'de frente'),
+});

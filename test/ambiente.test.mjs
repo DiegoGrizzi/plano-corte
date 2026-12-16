@@ -587,3 +587,19 @@ test('canto cego: frente cega + regulador, porta só no resto e dobradiça do la
   // sem regulador
   assert.ok(!M.montar({ ...m, reg: 0 }).pecas.some(p => p.nome === 'Regulador'));
 });
+
+test('rodapé corrido, sapata e roda-teto', () => {
+  const b = { ...M.novoModulo('balcao'), rodFrente: 'fora' };
+  assert.deepStrictEqual(M.problemas(b), []);
+  let ps = M.montar(b).pecas;
+  const rf = ps.find(p => p.nome === 'Rodapé · frente');
+  assert.strictEqual(rf.x1 - rf.x0, b.L);
+  assert.strictEqual(ps.filter(p => p.nome === 'Lateral com recorte').length, 2);
+  const s = { ...M.novoModulo('aereo'), chao: 0, rodape: 0, sapata: 20, rodaTeto: 150 };
+  assert.deepStrictEqual(M.problemas(s), []);
+  ps = M.montar(s).pecas;
+  assert.strictEqual(Math.min(...ps.filter(p => !p.so3d).map(p => p.y0)), 20);
+  assert.strictEqual(Math.max(...ps.filter(p => p.nome === 'Lateral').map(p => p.y1)), s.A);
+  assert.ok(ps.find(p => p.nome === 'Roda-teto' && p.y0 === s.A && p.y1 === s.A + 150));
+  assert.ok(M.ferragens(s).some(t => /4 sapatas niveladoras de 20 mm/.test(t)));
+});

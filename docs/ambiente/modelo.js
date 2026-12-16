@@ -190,7 +190,41 @@ export const ladoDobDe = (v, m) => v.ladoDob === 'D' || v.ladoDob === 'E' ? v.la
 // Devolve { pecas, regioes, avisos }. regioes = área de cada vão (para clicar e destacar no 3D).
 // tamponamento: painel de acabamento por fora (lados e/ou em cima). A largura/altura digitada é a TOTAL (com o
 // tamponamento), para caber no espaço medido; a caixa fica mais estreita/baixa por dentro dele.
+// sapata: pé nivelador embaixo das laterais (a altura digitada é a total, com a sapata); roda-teto: faixa na frente,
+// em cima do módulo, até o teto (alinhada com a face das frentes)
 export function montar(m, padrao = {}) {
+  const sp = m.sapata > 0 ? m.sapata : 0, rt = m.rodaTeto > 0 ? m.rodaTeto : 0;
+  if (!sp && !rt) return montarSemPes(m, padrao);
+  const r = montarSemPes(sp ? { ...m, A: m.A - sp } : m, padrao);
+  if (sp) {
+    for (const o of [...r.pecas, ...r.regioes, ...r.ferr]) { o.y0 += sp; o.y1 += sp; }
+    for (const f of r.furos) if (f.eixo === 'y') f.em += sp; else f.a += sp;
+    // 2 sapatas embaixo de cada lateral (frente e trás)
+    const lats = r.pecas.filter(p => p.cls === 'caixa' && /^Lateral$|^Lateral com/.test(p.nome));
+    for (const l of lats) for (const t of [0, 1]) {
+      // ao longo do lado comprido da lateral (no canto em L a lateral da ponta fica de lado)
+      const emZ = l.z1 - l.z0 > l.x1 - l.x0, a = emZ ? [l.z0, l.z1] : [l.x0, l.x1], c = a[0] + 40 + t * (a[1] - a[0] - 100);
+      const mx = (l.x0 + l.x1) / 2, mz = (l.z0 + l.z1) / 2;
+      const p = { nome: 'Sapata', cls: 'metal', x0: emZ ? mx - 10 : c, x1: emZ ? mx + 10 : c + 20, y0: 0, y1: sp, z0: emZ ? c : mz - 10, z1: emZ ? c + 20 : mz + 10, esp: 1, vao: m.vao?.id, so3d: true };
+      p.ferr = `sapatas niveladoras de ${fmt(sp)} mm`;
+      r.pecas.push(p);
+    }
+  }
+  if (rt) {
+    const fr = r.pecas.filter(p => p.cls === 'porta' || p.cls === 'tamp'), zF = fr.length ? Math.max(...fr.map(p => p.z1)) : m.P;
+    const ef = m.espFrente > 0 ? m.espFrente : m.esp;
+    const rod = (x0, x1, z0, z1) => r.pecas.push({ nome: 'Roda-teto', cls: 'tamp', x0, x1, y0: m.A, y1: m.A + rt, z0, z1, fita: '1 comprimento', esp: ef, vao: m.vao?.id,
+      obs: 'preso em cima do módulo com tacos; ajusta no teto na instalação' });
+    if (m.forma === 'L') {
+      // segue as 2 faces de dentro do L, alinhado com as portas
+      const { L, P, L2 } = m;
+      if (m.ladoL === 'E') { rod(P + ef, L, P, P + ef); rod(P, P + ef, P, L2); }
+      else { rod(0, L - P - ef, P, P + ef); rod(L - P - ef, L - P, P, L2); }
+    } else rod(0, m.L, zF - ef, zF);
+  }
+  return r;
+}
+function montarSemPes(m, padrao = {}) {
   if (m.forma === 'L') return montarL(m, padrao);
   const t = m.esp > 0 ? (m.espTamp > 0 ? m.espTamp : m.esp) : 0;
   const te = m.tampE === 'sim' ? t : 0, td = m.tampD === 'sim' ? t : 0, tt = m.tampT === 'sim' ? t : 0;
@@ -347,7 +381,14 @@ function montarCaixa(m, padrao = {}) {
   if (R > 0) {
     // rodapé: quadro fechado nos 4 lados, por dentro das laterais, com reforço(s) no meio
     const z1 = P - q.recuoRodape, q0 = el, q1 = L - el;
-    add('Rodapé · frente', 'rodape', q0, q1, 0, R, z1 - e, z1, '1 comprimento', raiz.id);
+    // rodapé corrido: a frente passa na frente das laterais (de ponta a ponta); as laterais ganham recorte embaixo
+    const fora = m.rodFrente === 'fora' && baseDentro;
+    add('Rodapé · frente', 'rodape', fora ? 0 : q0, fora ? L : q1, 0, R, z1 - e, z1, '1 comprimento', raiz.id);
+    if (fora) for (const lt of pecas.filter(p => /^Lateral/.test(p.nome) && p.y0 < R)) {
+      lt.recortes = [...(lt.recortes || []), { y0: lt.y0, y1: R, z0: z1 - e, z1: lt.z1 }];
+      lt.nome = lt.nome.replace(/^Lateral/, 'Lateral com recorte');
+      lt.obs = `recorte ${fmt(lt.z1 - (z1 - e))} × ${fmt(R - lt.y0)} embaixo na frente (rodapé corrido)`;
+    }
     add('Rodapé · traseira', 'rodape', q0, q1, 0, R, zb, zb + e, '', raiz.id);
     add('Rodapé · lateral', 'rodape', q0, q0 + e, 0, R, zb + e, z1 - e, '', raiz.id);
     add('Rodapé · lateral', 'rodape', q1 - e, q1, 0, R, zb + e, z1 - e, '', raiz.id);

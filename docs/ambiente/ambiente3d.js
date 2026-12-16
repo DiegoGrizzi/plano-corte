@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161338';
-import { DESENHOS } from './desenhos.js?v=202612161338';
+import * as M from './modelo.js?v=202612161340';
+import { DESENHOS } from './desenhos.js?v=202612161340';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -443,6 +443,9 @@ function desenharEditor() {
       ${campoD('Altura', inp(D, 'A', m.A))}
       ${campoD(eL ? 'Profundidade (dos dois lados)' : 'Profundidade', inp(D, 'P', m.P))}${campoD('Altura do chão', inp(D, 'chao', m.chao))}
       ${campoD('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
+      ${campoD('Sapata niveladora (0 = sem)', inp(D, 'sapata', m.sapata || 0))}
+      ${campoD('Roda-teto (0 = sem)', inp(D, 'rodaTeto', m.rodaTeto || 0))}
+      ${m.rodape > 0 && !eL && q.base !== 'baixo' ? cartoes('Frente do rodapé', D, 'rodFrente', { dentro: 'Entre as laterais', fora: 'Corrido (na frente das laterais)' }, m.rodFrente || 'dentro') : ''}
       ${eL ? cartoes('Lado do canto', D, 'ladoL', { D: 'Braço à direita', E: 'Braço à esquerda' }, m.ladoL || 'D') : ''}
     </div>
     <p class="amb-sec">Espessuras</p>
@@ -509,7 +512,7 @@ function desenharEditor() {
       if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
     else if (['cego', 'reg'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL'].includes(k) ? el.value : num(el.value);
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
