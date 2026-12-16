@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161446';
-import { DESENHOS } from './desenhos.js?v=202612161446';
-import * as S from './sala.js?v=202612161446';
-import { folha2d } from './vista2d.js?v=202612161446';
+import * as M from './modelo.js?v=202612161448';
+import { DESENHOS } from './desenhos.js?v=202612161448';
+import * as S from './sala.js?v=202612161448';
+import { folha2d } from './vista2d.js?v=202612161448';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -644,7 +644,7 @@ function desenharEditor() {
       ${campoD('Altura', inp(D, 'A', m.A))}
       ${campoD(eL ? 'Profundidade (dos dois lados)' : 'Profundidade', inp(D, 'P', m.P))}${campoD('Altura do chão', inp(D, 'chao', m.chao))}
       ${campoD('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
-      ${campoD('Sapata niveladora (0 = sem)', inp(D, 'sapata', m.sapata || 0))}
+      ${m.rodizio > 0 ? campoD('Rodízio: altura (0 = sem)', inp(D, 'rodizio', m.rodizio)) : campoD('Sapata niveladora (0 = sem)', inp(D, 'sapata', m.sapata || 0))}
       ${campoD('Roda-teto (0 = sem)', inp(D, 'rodaTeto', m.rodaTeto || 0))}
       ${m.rodape > 0 && !eL && q.base !== 'baixo' ? cartoes('Frente do rodapé', D, 'rodFrente', { dentro: 'Entre as laterais', fora: 'Corrido (na frente das laterais)' }, m.rodFrente || 'dentro') : ''}
       ${eL ? cartoes('Lado do canto', D, 'ladoL', { D: 'Braço à direita', E: 'Braço à esquerda' }, m.ladoL || 'D') : ''}
@@ -730,13 +730,13 @@ function desenharEditor() {
     else if (['cego', 'reg', 'pos'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
     else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
     else if (['piaL', 'piaA', 'cubaL', 'cubaP', 'cubaF', 'cubaX'].includes(k) && String(el.value).trim() === '') delete m[k];
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'pia', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'pia', 'gaveteiro', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     if (simples) {
       // medidas que saem de outras (cama pelo colchão, painel pela ripa): recalcula e mostra
       if (k === 'cL' || k === 'cC') m.colchao = 'outro';
       M.normalizar(m);
-      if (['colchao', 'ripado', 'esp', 'ripaEsp', 'engrossa', 'suporte'].includes(k)) { tudo(true); return; }
+      if (['colchao', 'ripado', 'esp', 'ripaEsp', 'engrossa', 'suporte', 'gaveteiro'].includes(k)) { tudo(true); return; }
       for (const c of ['L', 'A', 'P', 'cL', 'cC']) { const i = $('ambEditor').querySelector(`[data-campo="${c}"]`); if (i && i !== el) i.value = m[c] ?? ''; }
     }
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
@@ -779,7 +779,9 @@ function editorSimples(m, q, pq) {
     mais = cartoes('Suporte', D, 'suporte', { oculto: 'Suporte oculto', maoFrancesa: 'Mão francesa', cantoneira: 'Cantoneira' }, m.suporte || 'oculto');
   } else if (f === 'mesa') {
     med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Altura', inp(D, 'A', m.A)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Tampo engrossado para (0 = sem)', inp(D, 'engrossa', m.engrossa || 0));
-    mais = cartoes('Pés', D, 'pes', { painel: 'Painel de MDF', metal: 'Pés de metal' }, m.pes || 'painel');
+    mais = cartoes('Gaveteiro embaixo do tampo', D, 'gaveteiro', { nao: 'Sem', E: 'Do lado esquerdo', D: 'Do lado direito', ambos: 'Dos dois lados' }, m.gaveteiro || 'nao')
+      + (m.gaveteiro && m.gaveteiro !== 'nao' ? campoD('Largura do gaveteiro', inp(D, 'gavL', m.gavL || 400)) + campoD('Gavetas em cada gaveteiro', inp(D, 'gavN', m.gavN || 3))
+        : cartoes('Pés', D, 'pes', { painel: 'Painel de MDF', metal: 'Pés de metal' }, m.pes || 'painel'));
   } else if (f === 'diagonal') {
     med = campoD('Largura na parede do fundo', inp(D, 'L', m.L)) + campoD('Medida na outra parede', inp(D, 'L2', m.L2))
       + campoD('Altura', inp(D, 'A', m.A)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Altura do chão', inp(D, 'chao', m.chao))
@@ -788,7 +790,8 @@ function editorSimples(m, q, pq) {
   } else if (f === 'cama') {
     med = cartoes('Colchão', D, 'colchao', { solteiro: 'Solteiro 88 × 188', solteirao: 'Solteirão 96 × 203', casal: 'Casal 138 × 188', queen: 'Queen 158 × 198', king: 'King 193 × 203', outro: 'Outra medida' }, m.colchao || 'queen')
       + (m.colchao === 'outro' ? campoD('Largura do colchão', inp(D, 'cL', m.cL)) + campoD('Comprimento do colchão', inp(D, 'cC', m.cC)) : '')
-      + campoD('Altura da cama (sem colchão)', inp(D, 'A', m.A)) + campoD('Altura da cabeceira', inp(D, 'cab', m.cab || ''))
+      + campoD(m.tipoCama === 'beliche' ? 'Altura da cama de baixo' : 'Altura da cama (sem colchão)', inp(D, 'A', m.A))
+      + (m.tipoCama === 'beliche' ? campoD('Altura da cama de cima (estrado)', inp(D, 'alt2', m.alt2 || 1300)) : campoD('Altura da cabeceira', inp(D, 'cab', m.cab || '')))
       + fixo('Largura (por fora)', m.L) + fixo('Comprimento (por fora)', m.P);
   }
   return `<p class="amb-sec">Medidas (mm)</p><div class="amb-campos">${med}</div>

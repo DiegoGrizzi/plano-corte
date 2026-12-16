@@ -423,3 +423,16 @@ Object.assign(DESENHOS, {
   'diagLado:E': svg(emDiag(false), 'de cima'),
   'diagLado:D': svg(emDiag(true), 'de cima'),
 });
+// mesa com gaveteiro (de frente), rodízio, cama de cima do beliche
+const gavM = (x) => r(x, 14, 14, 28, false, CLARO) + r(x + 1, 16, 12, 7, false, '#c7a06a') + r(x + 1, 24, 12, 8, false, '#c7a06a') + r(x + 1, 33, 12, 8, false, '#c7a06a');
+const tampoM = r(4, 10, 52, 4, false, CLARO);
+Object.assign(DESENHOS, {
+  'gaveteiro:nao': svg(tampoM + r(6, 14, 3, 28) + r(51, 14, 3, 28), 'de frente'),
+  'gaveteiro:E': svg(tampoM + gavM(5) + r(51, 14, 3, 28), 'de frente'),
+  'gaveteiro:D': svg(tampoM + r(6, 14, 3, 28) + gavM(41), 'de frente'),
+  'gaveteiro:ambos': svg(tampoM + gavM(5) + gavM(41), 'de frente'),
+  'med:gavL': med(tampoM + gavM(41) + seta(41, 6, 55, 6), 'de frente'),
+  'med:gavN': med(tampoM + gavM(41) + r(6, 14, 3, 28), 'de frente'),
+  'med:rodizio': med(r(10, 4, 40, 30, false, CLARO) + `<circle cx="16" cy="38" r="4" fill="${AZ}" stroke="${AZL}"/><circle cx="44" cy="38" r="4" fill="${AZ}" stroke="${AZL}"/><line x1="4" y1="42" x2="56" y2="42" stroke="${LINHA}"/>` + seta(54, 34, 54, 42), 'de frente'),
+  'med:alt2': med(r(6, 4, 4, 40, false, CLARO) + r(50, 4, 4, 40, false, CLARO) + r(10, 34, 40, 4, false, MAD) + r(10, 14, 40, 4, true) + seta(30, 18, 30, 44), 'de lado'),
+});

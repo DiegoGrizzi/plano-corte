@@ -794,3 +794,29 @@ test('canto em diagonal: base/tampo chanfrados, porta a 45°, espelha para a dir
   assert.ok(M.ferragens(d).some(t => /2 dobradiças para porta em ângulo de 45°/.test(t)));
   assert.ok(M.problemas({ ...d, L: 600 }).some(t => /150 a mais/.test(t)));
 });
+
+test('móveis: escrivaninha e penteadeira com gaveteiro, gaveteiro volante com rodízio, bicama e beliche', () => {
+  const es = M.novoModulo('escrivaninha');
+  let ps = M.montar(es).pecas;
+  assert.strictEqual(ps.filter(p => p.nome === 'Frente de gaveta').length, 3);
+  assert.strictEqual(ps.filter(p => p.nome === 'Pé lateral').length, 1);            // do outro lado é o gaveteiro
+  assert.ok(Math.max(...ps.filter(p => p.nome === 'Frente de gaveta').map(p => p.x1)) <= es.L);
+  assert.ok(M.ferragens(es).some(t => /^gaveteiro direito: 3 pares de corrediça/.test(t)));
+  const pe = M.novoModulo('penteadeira');
+  assert.strictEqual(M.montar(pe).pecas.filter(p => p.nome === 'Frente de gaveta').length, 4);
+  assert.ok(M.problemas({ ...pe, L: 900 }).some(t => /para as pernas/.test(t)));
+  const vo = M.novoModulo('volante');
+  ps = M.montar(vo).pecas;
+  assert.strictEqual(ps.filter(p => p.nome === 'Rodízio').length, 4);
+  assert.strictEqual(Math.max(...ps.map(p => p.y1)), vo.A);                        // rodízio dentro da altura
+  assert.ok(M.ferragens(vo).some(t => /^4 rodízios de 50 mm/.test(t)));
+  const bi = M.novoModulo('bicama');
+  ps = M.montar(bi).pecas;
+  assert.ok(ps.some(p => p.nome === 'Saia lateral') && ps.some(p => p.nome === 'Cama de baixo · estrado'));
+  assert.ok(M.ferragens(bi).some(t => /4 rodízios de 50 mm \(cama de baixo\)/.test(t)));
+  const be = M.novoModulo('beliche');
+  ps = M.montar(be).pecas;
+  assert.ok(ps.some(p => p.nome === 'Estrado de cima') && ps.filter(p => p.nome === 'Escada · degrau').length >= 4);
+  assert.strictEqual(ps.find(p => p.nome === 'Cabeceira').y1, be.alt2 + 300);
+  assert.ok(M.problemas({ ...be, alt2: 1000 }).some(t => /mínimo 750/.test(t)));
+});

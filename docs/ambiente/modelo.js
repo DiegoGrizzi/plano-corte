@@ -161,12 +161,19 @@ export const MODELOS = {
   comoda: { nome: 'Cômoda / gaveteiro', dica: 'baixo, tampo inteiro aparente', L: 900, A: 900, P: 450, chao: 0, rodape: 100, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 4 }) },
   pia: { nome: 'Gabinete de pia', dica: 'cozinha: fundo com recorte para a hidráulica, pedra em cima', L: 1200, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
   gabBanheiro: { nome: 'Gabinete de banheiro', dica: 'suspenso, tampo de MDF com recorte da cuba', L: 800, A: 500, P: 450, chao: 350, rodape: 0, tampo: 'inteiro', pia: 'recorte', vao: () => folha({ frente: '2portas' }) },
+  rack: { nome: 'Rack de TV', dica: 'baixo e comprido, nicho aberto no meio', L: 1800, A: 500, P: 450, chao: 0, rodape: 100, tampo: 'inteiro',
+    vao: () => div('v', [folha({ frente: 'porta', ladoDob: 'E', prat: 1 }), folha({ prat: 1 }), folha({ frente: 'porta', ladoDob: 'D', prat: 1 })], [600, 0, 600]) },
+  volante: { nome: 'Gaveteiro volante', dica: 'com rodízios, vai embaixo da mesa', L: 400, A: 600, P: 500, chao: 0, rodape: 0, rodizio: 50, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 3 }) },
   nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
   // partes avulsas e outros móveis (não são caixa com vão)
   painel: { grupo: 'avulso', nome: 'Painel', dica: 'liso ou ripado (TV, cabeceira, parede)', forma: 'painel', L: 1800, A: 1200, P: 15, chao: 500, rodape: 0, tampo: 'inteiro', ripado: 'v', vao: () => folha({}) },
   prateleira: { grupo: 'avulso', nome: 'Prateleira avulsa', dica: 'na parede, com suporte oculto ou mão francesa', forma: 'prateleira', L: 800, A: 15, P: 250, chao: 1500, rodape: 0, tampo: 'inteiro', suporte: 'oculto', engrossa: 30, vao: () => folha({}) },
+  escrivaninha: { grupo: 'avulso', nome: 'Escrivaninha / home office', dica: 'tampo com gaveteiro de um lado', forma: 'mesa', L: 1200, A: 750, P: 600, chao: 0, rodape: 0, tampo: 'inteiro', pes: 'painel', gaveteiro: 'D', gavL: 400, gavN: 3, vao: () => folha({}) },
+  penteadeira: { grupo: 'avulso', nome: 'Penteadeira', dica: 'tampo com gaveteiro dos dois lados', forma: 'mesa', L: 1200, A: 780, P: 450, chao: 0, rodape: 0, tampo: 'inteiro', pes: 'painel', gaveteiro: 'ambos', gavL: 350, gavN: 2, vao: () => folha({}) },
   mesa: { grupo: 'avulso', nome: 'Mesa', dica: 'tampo com pés em painel ou de metal', forma: 'mesa', L: 1200, A: 750, P: 600, chao: 0, rodape: 0, tampo: 'inteiro', pes: 'painel', vao: () => folha({}) },
   cama: { grupo: 'avulso', nome: 'Cama', dica: 'pela medida do colchão, com cabeceira', forma: 'cama', L: 1640, A: 350, P: 2050, chao: 0, rodape: 0, tampo: 'inteiro', colchao: 'queen', cab: 1000, vao: () => folha({}) },
+  bicama: { grupo: 'avulso', nome: 'Bicama', dica: 'cama de solteiro com outra embaixo (sai de lado, com rodízios)', forma: 'cama', tipoCama: 'bicama', L: 960, A: 450, P: 1960, chao: 0, rodape: 0, tampo: 'inteiro', colchao: 'solteiro', cab: 900, vao: () => folha({}) },
+  beliche: { grupo: 'avulso', nome: 'Beliche', dica: 'duas camas de solteiro, escada e grade em cima', forma: 'cama', tipoCama: 'beliche', L: 960, A: 300, P: 1960, chao: 0, rodape: 0, tampo: 'inteiro', colchao: 'solteiro', alt2: 1300, vao: () => folha({}) },
 };
 // colchão (NBR 13579): largura × comprimento
 export const COLCHOES = { solteiro: [880, 1880], solteirao: [960, 2030], casal: [1380, 1880], queen: [1580, 1980], king: [1930, 2030] };
@@ -272,7 +279,8 @@ export function metrosFita(p, c, l) {
   return (t === '4 lados' ? 2 * (c + l) : t === '2 comprimentos' ? 2 * c : t === '1 comprimento' ? c : 0) / 1000;
 }
 function montarPes(m, padrao = {}) {
-  const sp = m.sapata > 0 ? m.sapata : 0, rt = m.rodaTeto > 0 ? m.rodaTeto : 0;
+  // rodízio (gaveteiro volante) vai no lugar da sapata: embaixo das laterais, dentro da altura digitada
+  const rod = m.rodizio > 0, sp = rod ? m.rodizio : m.sapata > 0 ? m.sapata : 0, rt = m.rodaTeto > 0 ? m.rodaTeto : 0;
   if (!sp && !rt) return montarSemPes(m, padrao);
   // a altura digitada é a final: sapata embaixo e roda-teto em cima saem da caixa
   const r = montarSemPes({ ...m, A: m.A - sp - rt }, padrao);
@@ -285,8 +293,8 @@ function montarPes(m, padrao = {}) {
       // ao longo do lado comprido da lateral (no canto em L a lateral da ponta fica de lado)
       const emZ = l.z1 - l.z0 > l.x1 - l.x0, a = emZ ? [l.z0, l.z1] : [l.x0, l.x1], c = a[0] + 40 + t * (a[1] - a[0] - 100);
       const mx = (l.x0 + l.x1) / 2, mz = (l.z0 + l.z1) / 2;
-      const p = { nome: 'Sapata', cls: 'metal', x0: emZ ? mx - 10 : c, x1: emZ ? mx + 10 : c + 20, y0: 0, y1: sp, z0: emZ ? c : mz - 10, z1: emZ ? c + 20 : mz + 10, esp: 1, vao: m.vao?.id, so3d: true };
-      p.ferr = `sapatas niveladoras de ${fmt(sp)} mm`;
+      const p = { nome: rod ? 'Rodízio' : 'Sapata', cls: 'metal', x0: emZ ? mx - 10 : c, x1: emZ ? mx + 10 : c + 20, y0: 0, y1: sp, z0: emZ ? c : mz - 10, z1: emZ ? c + 20 : mz + 10, esp: 1, vao: m.vao?.id, so3d: true };
+      p.ferr = rod ? `rodízios de ${fmt(sp)} mm de altura (2 com trava, na frente)` : `sapatas niveladoras de ${fmt(sp)} mm`;
       r.pecas.push(p);
     }
   }
@@ -472,6 +480,58 @@ function montarL(m, padrao = {}) {
 // ---------- Partes avulsas e outros móveis ----------
 const CHAPA = [2750, 1840];
 const cabeNaChapa = (a, b) => (a <= CHAPA[0] && b <= CHAPA[1]) || (a <= CHAPA[1] && b <= CHAPA[0]);
+// gaveteiro da mesa: caixa com gavetas embaixo do tampo, de um lado ou dos dois (a frente recua 20 do tampo)
+function gaveteirosMesa(m, padrao = {}) {
+  const lados = { E: ['E'], D: ['D'], ambos: ['E', 'D'] }[m.gaveteiro] || [];
+  if (!lados.length) return [];
+  const e = m.esp, h = m.engrossa > e ? m.engrossa : e, gl = m.gavL > 0 ? m.gavL : 400, n = Math.max(1, Math.floor(m.gavN || 3));
+  return lados.map(lado => {
+    m.gavVaos = m.gavVaos || {};
+    const v = m.gavVaos[lado] = { ...(m.gavVaos[lado] || novoVao()), frente: 'gavetas', gav: n, div: null, filhos: [] };
+    const sub = { ...m, forma: undefined, gaveteiro: undefined, L: gl, A: m.A - h, P: m.P - 20, rodape: 0, tampo: 'inteiro', sapata: 0, rodaTeto: 0, tampE: 'nao', tampD: 'nao', tampT: 'nao', canto: null, vao: v };
+    return { lado, sub, r: montarCaixa(sub, padrao), dx: lado === 'E' ? 0 : m.L - gl };
+  });
+}
+// bicama: cama auxiliar embaixo, com rodízios, sai pelo lado direito (lá a lateral vira saia alta)
+const RODIZIO_CAMA = 50;
+function camaDeBaixo(m, { add, met, avisar, pecas, e, ea, fg }) {
+  const { L, A, P } = m, livre = A - e - 10;   // até embaixo do estrado de cima
+  const lat = pecas.filter(p => p.nome === 'Lateral da cama')[1];
+  const yS = Math.min(livre, RODIZIO_CAMA + 120 + e + 160) - 10;   // saia acima da cama de baixo
+  if (pecas.some(p => p.nome === 'Travessa central')) avisar('Bicama: a travessa do meio da cama de cima fica no caminho da de baixo (use colchão até 1000 de largura).');
+  if (livre < RODIZIO_CAMA + 120 + e + 120) { avisar(`Bicama: altura da cama pequena demais (mínimo ${fmt(RODIZIO_CAMA + 120 + e + 130 + e + 10)}).`); return; }
+  Object.assign(lat, { nome: 'Saia lateral', y0: yS });
+  const x0 = e + 10, x1 = L - 10, z0 = e + 10, z1 = P - e - 10, y0 = RODIZIO_CAMA, h = 120, yE = y0 + h;
+  add('Cama de baixo · frente', 'tamp', x1 - e, x1, y0, yE + 40, z0, z1, '4 lados');
+  add('Cama de baixo · lateral', 'caixa', x0, x1 - e, y0, yE, z0, z0 + e, '1 comprimento');
+  add('Cama de baixo · lateral', 'caixa', x0, x1 - e, y0, yE, z1 - e, z1, '1 comprimento');
+  add('Cama de baixo · fundo', 'caixa', x0, x0 + e, y0, yE, z0 + e, z1 - e, '1 comprimento');
+  add('Cama de baixo · estrado', 'caixa', x0 + e, x1 - e, yE - e, yE, z0 + e, z1 - e, '');
+  for (const x of [x0 + 40, x1 - 80]) for (const z of [z0 + 40, z1 - 80]) met('Rodízio', x, x + 40, 0, y0, z, z + 40, `rodízios de ${RODIZIO_CAMA} mm (cama de baixo)`);
+  const ca = Math.min(160, yS - yE - 10);
+  const c = add('Colchão de baixo', 'colchao', x0 + e + 5, x1 - e - 5, yE, yE + ca, z0 + e + 5, z1 - e - 5, '', 1); c.so3d = true;
+}
+// beliche: cabeceira e peseira sobem até a cama de cima; grade dos 2 lados (deixa a entrada da escada) e escada por fora
+function camaDeCima(m, { add, met, avisar, pecas, e, ea, fg, ca }) {
+  const { L, A, P } = m, y2 = m.alt2 > 0 ? m.alt2 : 1300, gr = 300, topo = y2 + gr;
+  for (const p of pecas.filter(p => p.nome === 'Cabeceira' || p.nome === 'Peseira')) Object.assign(p, { y1: topo, cls: 'tamp', fita: '4 lados' });
+  if (y2 - (A + ca) < 750) avisar(`Beliche: ficam ${fmt(y2 - e - (A + ca))} entre o colchão de baixo e a cama de cima (mínimo 750 para sentar).`);
+  add('Lateral de cima', 'caixa', 0, e, y2 - 150, y2, e, P - e, '1 comprimento');
+  add('Lateral de cima', 'caixa', L - e, L, y2 - 150, y2, e, P - e, '1 comprimento');
+  add('Apoio do estrado de cima', 'caixa', e, 2 * e, y2 - e - ea, y2 - e, e, P - e, '');
+  add('Apoio do estrado de cima', 'caixa', L - 2 * e, L - e, y2 - e - ea, y2 - e, e, P - e, '');
+  add('Estrado de cima', 'caixa', e, L - e, y2 - e, y2, e, P - e, '');
+  const c = add('Colchão de cima', 'colchao', e + fg, L - e - fg, y2, y2 + Math.min(ca, gr - 120), e + fg, P - e - fg, '', 1); c.so3d = true;
+  // grade: do lado da parede inteira; do lado da escada deixa 500 de entrada no pé da cama
+  const esc = 500;
+  add('Grade de proteção', 'tamp', 0, e, y2, topo, e, P - e, '4 lados');
+  add('Grade de proteção', 'tamp', L - e, L, y2, topo, e, P - e - esc, '4 lados');
+  // escada por fora da lateral, no pé da cama: 2 montantes e degraus a cada 250
+  const zA = P - e - esc + 50, zB = P - e - 50, xa = L, xb = L + 60;
+  add('Escada · montante', 'tamp', xa, xb, 0, topo, zA, zA + e, '4 lados');
+  add('Escada · montante', 'tamp', xa, xb, 0, topo, zB - e, zB, '4 lados');
+  for (let y = 250; y < y2; y += 250) add('Escada · degrau', 'tamp', xa, xb, y - e, y, zA + e, zB - e, '2 comprimentos');
+}
 function montarSimples(m, padrao = {}) {
   const q = cfg(m, padrao), { L, A, P } = m, e = m.esp, id = m.vao?.id;
   const pecas = [], avisos = [], erros = [];
@@ -522,7 +582,19 @@ function montarSimples(m, padrao = {}) {
       add('Engrossamento · lado', 'caixa', L - e, L, A - h, A - e, e, P - e, '1 comprimento');
     }
     const xi = h > e ? e : 0;
-    if (m.pes === 'metal') {
+    // gaveteiro embaixo do tampo (escrivaninha, penteadeira): do lado dele, a lateral do gaveteiro é o pé
+    const gs = gaveteirosMesa(m, padrao);
+    for (const g of gs) for (const p of g.r.pecas) { p.x0 += g.dx; p.x1 += g.dx; pecas.push(p); }
+    for (const g of gs) for (const t of g.r.avisos) avisar(`Gaveteiro: ${t}`);
+    const temE = gs.some(g => g.lado === 'E'), temD = gs.some(g => g.lado === 'D'), gl = m.gavL > 0 ? m.gavL : 400;
+    if (gs.length && m.pes === 'metal') avisar('Com gaveteiro, os pés são em painel.');
+    if (gs.length) {
+      const z0 = xi + 30, xs0 = temE ? gl : xi + e, xs1 = temD ? L - gl : L - xi - e;
+      if (!temE) add('Pé lateral', 'caixa', xi, xi + e, 0, A - h, z0, P - xi - 30, '1 comprimento');
+      if (!temD) add('Pé lateral', 'caixa', L - xi - e, L - xi, 0, A - h, z0, P - xi - 30, '1 comprimento');
+      if (xs1 - xs0 < 450) avisar(`Sobram só ${fmt(xs1 - xs0)} entre os gaveteiros/pés para as pernas (mínimo 450).`);
+      add('Saia', 'caixa', xs0, xs1, A - h - 100, A - h, z0, z0 + e, '');
+    } else if (m.pes === 'metal') {
       for (const x of [xi + 30, L - xi - 80]) for (const z of [xi + 30, P - xi - 80]) met('Pé de mesa', x, x + 50, 0, A - h, z, z + 50, `pés de mesa ${fmt(A - h)} mm`);
     } else {
       // pés em painel (laterais de MDF) recuados 30 e saia atrás unindo os dois
@@ -546,9 +618,12 @@ function montarSimples(m, padrao = {}) {
     if (dois) { add('Estrado', 'caixa', e, e + W / 2, A - e, A, e, P - e, ''); add('Estrado', 'caixa', e + W / 2, L - e, A - e, A, e, P - e, ''); }
     else add('Estrado', 'caixa', e, L - e, A - e, A, e, P - e, '');
     if (W > 1000 || dois) add('Travessa central', 'caixa', L / 2 - e / 2, L / 2 + e / 2, 0, A - e, e, P - e, '');
-    const col = add('Colchão', 'colchao', e + fg, L - e - fg, A, A + (m.colAlt > 0 ? m.colAlt : 250), e + fg, P - e - fg, '', 1);
+    const ca = m.colAlt > 0 ? m.colAlt : m.tipoCama ? 180 : 250;
+    const col = add('Colchão', 'colchao', e + fg, L - e - fg, A, A + ca, e + fg, P - e - fg, '', 1);
     col.so3d = true;
     regiao.colchao = `${fmt(m.cL)} × ${fmt(m.cC)}`;
+    if (m.tipoCama === 'bicama') camaDeBaixo(m, { add, met, avisar, pecas, e, ea, fg });
+    if (m.tipoCama === 'beliche') camaDeCima(m, { add, met, avisar, pecas, e, ea, fg, ca });
   }
   return { pecas, regioes: [regiao], avisos, erros, ferr: [], furos: [] };
 }
@@ -1401,6 +1476,7 @@ export function ferragens(m, padrao = {}) {
     const pontos = m.forma === 'mesa' && m.pes !== 'metal' ? 8 : m.forma === 'cama' ? 8 + (pecas.some(p => p.nome === 'Travessa central') ? 4 : 0) : 0;
     if (pontos && q.fixCaixa !== 'sem') out.push(`${pontos} ${q.fixCaixa === 'minifix' ? 'minifix' : 'parafusos 4,0 × 40'}`);
     if (m.forma === 'painel') out.push('fixação do painel na parede (parafuso e bucha 8 ou cantoneira oculta)');
+    if (m.forma === 'mesa') for (const g of gaveteirosMesa(m, padrao)) for (const t of ferragens(g.sub, padrao)) out.push(`gaveteiro ${g.lado === 'E' ? 'esquerdo' : 'direito'}: ${t}`);
     if (m.forma === 'diagonal' && pecas.some(p => p.nome === 'Porta')) {
       const h = pecas.find(p => p.nome === 'Porta'), nd = h.y1 - h.y0 <= 900 ? 2 : 3;
       out.push(`${nd} dobradiças para porta em ângulo de 45° (modelo e calço pelo manual do fabricante)`);
