@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161128';
-import { DESENHOS } from './desenhos.js?v=202612161128';
+import * as M from './modelo.js?v=202612161151';
+import { DESENHOS } from './desenhos.js?v=202612161151';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -492,7 +492,7 @@ function desenharEditor() {
     </details>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
       <button id="ambEsq" class="pequeno" title="Mover para a esquerda">←</button><button id="ambDir" class="pequeno" title="Mover para a direita">→</button>
-      <button id="ambDup" class="pequeno">Duplicar</button><button id="ambDel" class="pequeno perigo">Remover</button>
+      <button id="ambDup" class="pequeno">Duplicar</button><button id="ambMeu" class="pequeno" title="Guarda este módulo para usar de novo em outros ambientes">Salvar em meus modelos</button><button id="ambDel" class="pequeno perigo">Remover</button>
     </div>
     <div id="ambVao" class="amb-vao"></div>
     <p class="erro" id="ambErro"></p>`;
@@ -518,6 +518,7 @@ function desenharEditor() {
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);
   $('ambDup').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.vao = M.clonarVao(c.vao); ambiente.splice(sel + 1, 0, c); sel++; selVao = c.vao.id; tudo(); };
+  $('ambMeu').onclick = () => salvarMeuModelo(m);
   $('ambDel').onclick = () => { ambiente.splice(sel, 1); sel = Math.max(0, sel - 1); selVao = ambiente[sel]?.vao?.id; tudo(); };
   desenharVao();
 }
@@ -670,8 +671,8 @@ function tudo(reEditor = true) {
 // ---------- Adicionar módulo: biblioteca por categoria, cada módulo com a imagem dele ----------
 // a imagem sai do próprio modelo (vista de frente das peças montadas), então sempre bate com o que entra no ambiente
 const COR_MINI = { porta: ['#d9b48a', '#8a6440'], metal: ['#6b6b6b', '#4a4a4a'], tamp: ['#e9dcc6', '#8a6440'] };
-function miniatura(chave) {
-  const m = M.novoModulo(chave, 15), pc = M.montar(m, padrao).pecas;
+function miniatura(m) {
+  const pc = M.montar(m, padrao).pecas;
   const W = 100, H = 74, pad = 4, esc = Math.min((W - 2 * pad) / m.L, (H - 2 * pad) / m.A);
   const ox = (W - m.L * esc) / 2, oy = (H - m.A * esc) / 2;
   const r = (p) => { const [f, s] = COR_MINI[p.cls] || ['#f3ead9', '#8a6440'];
@@ -679,30 +680,47 @@ function miniatura(chave) {
   // de trás para a frente: o que fica na frente cobre o de trás
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[...pc].sort((a, b) => a.z1 - b.z1).map(r).join('')}</svg>`;
 }
-let catAdd = lerJson('ambiente3d.cat', 'Todos'), buscaAdd = '';
+// "Meus modelos": módulos que o usuário salvou para reaproveitar (ficam neste navegador)
+const CHAVE_MEUS = 'ambiente3d.meusModelos';
+let meus = lerJson(CHAVE_MEUS, []), buscaAdd = '';
+const salvarMeus = () => localStorage.setItem(CHAVE_MEUS, JSON.stringify(meus));
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cartaoMod = (attr, m, sub, extra = '') => `<div class="amb-mod">${extra}<button type="button" ${attr} title="Adicionar ${m.nome}">${miniatura(m)}<span>${m.nome}</span><small>${sub}</small></button></div>`;
 function desenharAdd() {
-  const cats = ['Todos', ...M.CATEGORIAS];
-  if (!cats.includes(catAdd)) catAdd = 'Todos';
-  $('ambAdd').innerHTML = `<input type="search" id="ambBusca" placeholder="Procurar módulo (ex.: gaveta, aéreo, pia)" value="${buscaAdd}">
-    <div class="amb-cats">${cats.map(c => `<button type="button" data-cat="${c}" class="${c === catAdd ? 'ativo' : ''}">${c}</button>`).join('')}</div>
-    <p class="dica" id="ambConta" style="margin:0 0 6px"></p><div class="amb-mods" id="ambMods"></div>`;
-  $('ambAdd').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { catAdd = b.dataset.cat; localStorage.setItem('ambiente3d.cat', JSON.stringify(catAdd)); desenharAdd(); });
-  $('ambBusca').oninput = (ev) => { buscaAdd = ev.target.value; listarAdd(); };
-  listarAdd();
+  const base = Object.entries(M.MODELOS).map(([k, t]) => cartaoMod(`data-tipo="${k}"`, M.novoModulo(k, 15), t.dica)).join('');
+  $('ambAdd').innerHTML = `<p class="amb-sec" style="margin-top:8px">Modelos base</p>
+    <p class="dica" style="margin:-4px 0 6px">Escolha a caixa; portas, gavetas e divisões você monta no módulo, do jeito que quiser.</p>
+    <div class="amb-mods">${base}</div>
+    <p class="amb-sec" style="margin-top:12px">Meus modelos${meus.length ? ` (${meus.length})` : ''}</p>
+    ${meus.length > 6 ? `<input type="search" id="ambBusca" placeholder="Procurar nos meus modelos" value="${buscaAdd}">` : ''}
+    <div class="amb-mods" id="ambMeus"></div>`;
+  $('ambAdd').querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => entrar(M.novoModulo(b.dataset.tipo, espPadrao())));
+  if ($('ambBusca')) $('ambBusca').oninput = (ev) => { buscaAdd = ev.target.value; listarMeus(); };
+  listarMeus();
 }
-// a busca procura em todas as categorias quando há texto; sem texto, mostra a categoria escolhida
-function listarAdd() {
+function entrar(m) { ambiente.push(m); sel = ambiente.length - 1; selVao = m.vao.id; tudo(); enquadrar(); }
+function listarMeus() {
   const b = semAcento(buscaAdd.trim()).split(/\s+/).filter(Boolean);
-  const lista = Object.entries(M.MODELOS).filter(([, t]) => b.length ? b.every(p => semAcento(`${t.nome} ${t.cat}`).includes(p)) : catAdd === 'Todos' || t.cat === catAdd);
-  $('ambConta').textContent = `${lista.length} ${lista.length === 1 ? 'módulo' : 'módulos'}${b.length ? ' encontrados' : ''}`;
-  $('ambMods').innerHTML = lista.map(([k, t]) =>
-    `<button type="button" data-tipo="${k}" title="Adicionar ${t.nome}">${miniatura(k)}<span>${t.nome}</span><small>${t.L} × ${t.A} × ${t.P}</small></button>`).join('')
-    || '<p class="dica" style="grid-column:1/-1">Nenhum módulo com esse nome.</p>';
-  $('ambMods').querySelectorAll('[data-tipo]').forEach(el => el.onclick = () => {
-    const m = M.novoModulo(el.dataset.tipo, espPadrao());
-    ambiente.push(m); sel = ambiente.length - 1; selVao = m.vao.id; tudo(); enquadrar();
+  const lista = meus.map((x, i) => [x, i]).filter(([x]) => b.every(p => semAcento(x.mod.nome).includes(p)));
+  $('ambMeus').innerHTML = !meus.length
+    ? '<p class="dica" style="grid-column:1/-1;margin:0">Monte um módulo do jeito que você usa e clique em "Salvar em meus modelos" no módulo selecionado. Ele aparece aqui para usar de novo.</p>'
+    : lista.map(([x, i]) => cartaoMod(`data-meu="${i}"`, x.mod, `${x.mod.L} × ${x.mod.A} × ${x.mod.P}`, `<button type="button" class="amb-mod-x" data-tirar="${i}" title="Tirar de meus modelos">×</button>`)).join('')
+      || '<p class="dica" style="grid-column:1/-1;margin:0">Nenhum modelo com esse nome.</p>';
+  $('ambMeus').querySelectorAll('[data-meu]').forEach(el => el.onclick = () => {
+    const c = JSON.parse(JSON.stringify(meus[el.dataset.meu].mod)); c.vao = M.clonarVao(c.vao); entrar(c);
   });
+  $('ambMeus').querySelectorAll('[data-tirar]').forEach(el => el.onclick = async () => {
+    const x = meus[el.dataset.tirar];
+    if (!await confirmar(`"${x.mod.nome}" sai de meus modelos. Os módulos que já estão no ambiente continuam.`, { titulo: 'Tirar o modelo?', ok: 'Tirar', perigo: true })) return;
+    meus.splice(Number(el.dataset.tirar), 1); salvarMeus(); desenharAdd();
+  });
+}
+async function salvarMeuModelo(m) {
+  const mod = JSON.parse(JSON.stringify(m)), i = meus.findIndex(x => x.mod.nome === mod.nome);
+  if (i >= 0 && !await confirmar(`Já existe "${mod.nome}" em meus modelos. Ele é trocado por este. (Para guardar os dois, mude o nome do módulo antes.)`, { titulo: 'Substituir o modelo?', ok: 'Substituir' })) return;
+  if (i >= 0) meus[i] = { mod }; else meus.push({ mod });
+  salvarMeus(); desenharAdd();
+  avisar(`"${mod.nome}" está em meus modelos, no Adicionar módulo.`, 'Modelo salvo');
 }
 
 let preparando = null;

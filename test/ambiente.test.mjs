@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as M from '../docs/ambiente/modelo.js';
+// gaveteiro de 500 com 3 gavetas (antigo modelo pronto; agora é um balcão editado)
+const gaveteiro = () => ({ ...M.novoModulo('balcao'), nome: 'Gaveteiro', L: 500, vao: M.novoVao({ frente: 'gavetas', gav: 3 }) });
 
 const medidasDe = (pecas, nome) => pecas.filter(p => p.nome === nome).map(p => { const { c, l } = M.medidas(p); return `${c}x${l}`; });
 
@@ -11,7 +13,7 @@ test('balcão 800: caixa, rodapé em quadro com reforço, 2 portas e 1 prateleir
   assert.deepStrictEqual(avisos, []);
   assert.deepStrictEqual(medidasDe(pecas, 'Lateral'), ['720x550', '720x550']);
   assert.strictEqual(pecas.filter(p => p.nome.startsWith('Rodapé')).length, 5);   // frente, traseira, 2 lados, 1 reforço
-  assert.strictEqual(M.montar(M.novoModulo('balcaoGav')).pecas.filter(p => p.nome === 'Rodapé · reforço').length, 0);   // 500: vão interno < 600, sem reforço
+  assert.strictEqual(M.montar(gaveteiro()).pecas.filter(p => p.nome === 'Rodapé · reforço').length, 0);   // 500: vão interno < 600, sem reforço
   assert.deepStrictEqual(medidasDe(pecas, 'Porta'), ['616x398', '616x398']);   // topo 3 abaixo do móvel
   assert.deepStrictEqual(medidasDe(pecas, 'Prateleira'), ['768x514']);
 });
@@ -60,7 +62,7 @@ test('medidas que não fecham viram aviso', () => {
 });
 
 test('padrão da fábrica vale para todos e o módulo pode trocar (corrediça oculta)', () => {
-  const m = M.novoModulo('balcaoGav');
+  const m = gaveteiro();
   const tele = M.montar(m).pecas.filter(p => p.nome === 'Gaveta · contra frente').map(p => p.x1 - p.x0);
   assert.deepStrictEqual(tele, [415, 415, 415]);
   const oc = M.montar(m, { gCorr: 'oculta', gFundoDist: 15 }).pecas.filter(p => p.nome === 'Gaveta · contra frente').map(p => p.x1 - p.x0);
@@ -80,7 +82,7 @@ test('migra módulo salvo na versão 1', () => {
 });
 
 test('erro no vão: avisa, marca o vão e ainda desenha as frentes', () => {
-  const m = M.novoModulo('balcaoGav');
+  const m = gaveteiro();
   m.vao.gav = 8;
   const r = M.montar(m);
   assert.ok(r.avisos.some(a => /mínimo do padrão para corrediça telescópica é 45/.test(a)));
@@ -97,7 +99,7 @@ test('medidas internas: espaços entre prateleiras soltas', () => {
 });
 
 test('gaveta baixa: frentes 111 e 94,2 cabem com corrediça de 45', () => {
-  const m = M.novoModulo('balcaoGav');
+  const m = gaveteiro();
   m.vao.gav = 2; m.vao.gAlturas = [111];
   m.A = 100 + 15 + 15 + 186.7 + 0;   // vão de 186,7 como no exemplo
   const r = M.montar(m);
@@ -107,7 +109,7 @@ test('gaveta baixa: frentes 111 e 94,2 cabem com corrediça de 45', () => {
 
 test('corrediça oculta pelo manual Blum: 14 embaixo, 7 em cima, fundo a 13, mínimo 68', () => {
   const pad = { gCorr: 'oculta', gFundoDist: 13, gTraseira: 'sobre' };
-  const m = M.novoModulo('balcaoGav');
+  const m = gaveteiro();
   m.vao.gav = 1;   // uma gaveta só: a caixa encosta no limite de cima (espaço − 21)
   m.vao.frente = 'gavetas';
   const { pecas, erros } = M.montar(m, { ...pad, gFolgaAlt: 0 });
@@ -152,7 +154,7 @@ test('lateral que passa das frentes: avança a espessura da porta e a porta fica
 });
 
 test('folga das frentes no topo: padrão 3, o módulo pode trocar', () => {
-  const m = M.novoModulo('balcaoGav');
+  const m = gaveteiro();
   const topo = (mm) => Math.max(...M.montar(mm).pecas.filter(p => p.nome === 'Frente de gaveta').map(p => p.y1));
   assert.strictEqual(topo(m), 717);
   m.over = { folgaTopo: 10 };
@@ -511,9 +513,46 @@ test('largura das travessas do tampo: digitada, de 50 até a metade da profundid
   assert.deepStrictEqual(M.problemas({ ...m, over: { ...(m.over || {}), travessa: 260 } }), []);
 });
 
-test('biblioteca: todo modelo tem categoria e monta sem aviso', () => {
+test('biblioteca: todo modelo base monta sem aviso', () => {
   for (const [k, t] of Object.entries(M.MODELOS)) {
-    assert.ok(M.CATEGORIAS.includes(t.cat), k);
     assert.deepStrictEqual(M.montar(M.novoModulo(k)).avisos, [], k);
   }
+});
+
+test('colisão: dobradiça desvia sozinha do afastador da gaveta interna', () => {
+  const m = M.novoModulo('balcao'); m.vao.gInt = 1;
+  const r = M.montar(m);
+  assert.deepStrictEqual(r.avisos, []);
+  assert.match(r.pecas.find(p => p.nome === 'Porta').obs, /desviada para não bater: 100 → \d+/);
+  for (const f of r.ferr.filter(f => f.nome === 'Dobradiça')) assert.ok(!r.pecas.some(p => p.nome === 'Afastador' && Math.min(f.y1, p.y1) - Math.max(f.y0, p.y0) > 2 && Math.min(f.x1, p.x1) - Math.max(f.x0, p.x0) > 2));
+});
+
+test('colisão: avisa o que não tem como desviar', () => {
+  const m = { ...M.novoModulo('balcao'), tampo: 'travessas', travF: 'empe', vao: M.novoVao({ frente: 'porta' }), L: 400 };
+  m.over = { abertura: 'travessa' };
+  assert.ok(M.montar(m).avisos.some(t => /Colisão: travessa em pé bate em travessa puxador/.test(t)));
+  const g = { ...M.novoModulo('comoda'), L: 180 }; g.over = { puxFuro: 256 };
+  assert.ok(M.montar(g).avisos.some(t => /puxador alça 256 mm não cabe/.test(t)));
+});
+
+test('colisão de furos: desencontrados dos dois lados da chapa batem; o mesmo furo passante não', () => {
+  const f = (em, s, a) => ({ nome: 'furo do suporte da prateleira', eixo: 'x', em, s, a, b: 300, d: 5, prof: 10, vao: 'v' });
+  assert.strictEqual(M.colisoes([], [], [f(400, -1, 200), f(385, 1, 203)], [], {}).length, 1);   // divisória de 15: 10 + 10 se cruzam
+  assert.strictEqual(M.colisoes([], [], [f(400, -1, 200), f(385, 1, 200)], [], {}).length, 0);   // mesmo lugar: passante
+  assert.strictEqual(M.colisoes([], [], [f(400, -1, 200), f(385, 1, 230)], [], {}).length, 0);   // longe
+});
+
+test('porta de correr embutida no vão inteiro: o que fica dentro recua os trilhos', () => {
+  const m = { ...M.novoModulo('roupeiro'), L: 1800, vao: { ...M.novoVao({ div: 'h', filhos: [M.novoVao({}), M.novoVao({ div: 'v', filhos: [M.novoVao({}), M.novoVao({ prat: 3 })] })], tam: [400] }), inteira: 'correr', folhas: 2 } };
+  m.over = { frentes: 'embutida' };
+  const r = M.montar(m);
+  assert.deepStrictEqual(r.avisos, []);
+  const folhas = r.pecas.filter(p => p.nome === 'Porta de correr'), z = Math.min(...folhas.map(p => p.z0));
+  for (const p of r.pecas.filter(p => /Divisória|Prateleira/.test(p.nome))) assert.ok(p.z1 <= z + 0.01, p.nome);
+});
+
+test('porta baixa: as dobradiças ficam em ordem, 80 uma da outra', () => {
+  const m = { ...M.novoModulo('aereo'), A: 220, vao: M.novoVao({ frente: 'porta' }) };
+  const obs = M.montar(m).pecas.find(p => p.nome === 'Porta').obs, [a, b] = obs.match(/centros a ([\d,]+) \/ ([\d,]+)/).slice(1).map(t => Number(t.replace(',', '.')));
+  assert.ok(b - a >= 80 && a >= 40, obs);
 });

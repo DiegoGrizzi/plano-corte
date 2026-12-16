@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612161128">
+  <link rel="stylesheet" href="../estilo.css?v=202612161151">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu de módulos à esquerda, 3D no resto, peças embaixo */
     html, body { height: 100%; }
@@ -33,15 +33,15 @@
     #ambPecas td.num, #ambPecas th.num { text-align: right; white-space: nowrap; }
     .amb-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
     .amb-lista button { height: 32px; padding: 0 10px; font-size: 13px; }
-    #ambBusca { width: 100%; margin-top: 8px; }
-    .amb-cats { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
-    .amb-cats button { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 14px; }
-    .amb-cats button.ativo { background: var(--primaria); color: #fff; border-color: var(--primaria); }
+    #ambBusca { width: 100%; margin-bottom: 8px; }
     .amb-mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-bottom: 4px; }
     .amb-mods button { height: auto; white-space: normal; text-align: center; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 6px 4px; font-size: 12px; line-height: 1.2; background: #fff; }
     .amb-mods button:hover { border-color: var(--primaria); }
     .amb-mods svg { width: 100%; height: 74px; display: block; }
     .amb-mods small { color: var(--texto2); font-size: 11px; }
+    .amb-mod { position: relative; display: flex; }
+    .amb-mod > button:not(.amb-mod-x) { flex: 1; }
+    .amb-mod-x { position: absolute; top: 2px; right: 2px; z-index: 1; width: 22px; height: 22px !important; padding: 0 !important; border-radius: 50%; font-size: 14px; line-height: 1; background: #fff; }
     .amb-lista button.ativo { background: var(--primaria); color: #fff; border-color: var(--primaria); }
     .amb-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 2px 12px; }
     .amb-campos + .amb-sec, .amb-campos + .amb-mais { margin-top: 10px; }
@@ -136,9 +136,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612161128"></script>
-  <script src="../js/banco.js?v=202612161128"></script>
+  <script src="../js/util.js?v=202612161151"></script>
+  <script src="../js/banco.js?v=202612161151"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612161128"></script>
+  <script type="module" src="ambiente3d.js?v=202612161151"></script>
 </body>
 </html>

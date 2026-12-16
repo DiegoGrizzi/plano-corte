@@ -141,87 +141,19 @@ export function clonarVao(v) { return { ...v, id: nid(), filhos: (v.filhos || []
 // ---------- Modelos de partida ----------
 const folha = (x) => novoVao(x);
 const div = (d, filhos, tam = []) => novoVao({ div: d, filhos, tam });
-// cat = grupo no "Adicionar módulo" (como a biblioteca do Cortecloud). A chave fica: é o que o módulo salvo guarda.
-const BAL = { P: 550, chao: 0, rodape: 100, tampo: 'travessas' }, AER = { P: 350, rodape: 0, tampo: 'inteiro' }, ALTO = { P: 550, chao: 0, rodape: 100, tampo: 'inteiro' };
-export const CATEGORIAS = ['Balcões', 'Aéreos', 'Torres e paneleiros', 'Quarto', 'Nichos e estantes', 'Sala e escritório', 'Banheiro'];
+// Modelos base: só o que muda a CAIXA (altura do chão, rodapé, tampo, medidas típicas). Portas, gavetas e divisões
+// o usuário faz no próprio módulo, do jeito que quiser; variações que ele repete ficam em "Meus modelos".
+// A chave fica: é o que o módulo salvo guarda.
 export const MODELOS = {
-  // balcões
-  balcao1p: { cat: 'Balcões', nome: 'Balcão 1 porta', L: 400, A: 720, ...BAL, vao: () => folha({ prat: 1, frente: 'porta' }) },
-  balcao: { cat: 'Balcões', nome: 'Balcão 2 portas', L: 800, A: 720, ...BAL, vao: () => folha({ prat: 1, frente: '2portas' }) },
-  balcaoMisto: { cat: 'Balcões', nome: 'Balcão gaveta + 2 portas', L: 800, A: 720, ...BAL,
-    vao: () => div('h', [folha({ frente: 'gavetas', gav: 1 }), folha({ prat: 1, frente: '2portas' })], [140]) },
-  balcaoPia: { cat: 'Balcões', nome: 'Balcão pia', L: 1200, A: 720, ...BAL, vao: () => folha({ frente: '2portas' }) },
-  balcaoGav: { cat: 'Balcões', nome: 'Gaveteiro 3 gavetas', L: 500, A: 720, ...BAL, vao: () => folha({ frente: 'gavetas', gav: 3 }) },
-  balcaoGav4: { cat: 'Balcões', nome: 'Gaveteiro 4 gavetas', L: 600, A: 720, ...BAL, vao: () => folha({ frente: 'gavetas', gav: 4 }) },
-  balcaoCooktop: { cat: 'Balcões', nome: 'Balcão cooktop', L: 800, A: 720, ...BAL,
-    vao: () => div('h', [folha({}), folha({ frente: 'gavetas', gav: 2 })], [100]) },
-  balcao1pGav: { cat: 'Balcões', nome: 'Balcão 1 porta + gaveta', L: 400, A: 720, ...BAL,
-    vao: () => div('h', [folha({ frente: 'gavetas', gav: 1 }), folha({ prat: 1, frente: 'porta' })], [140]) },
-  balcao2pGavInf: { cat: 'Balcões', nome: 'Balcão 2 portas + gaveta embaixo', L: 800, A: 720, ...BAL,
-    vao: () => div('h', [folha({ prat: 1, frente: '2portas' }), folha({ frente: 'gavetas', gav: 1 })], [0, 160]) },
-  balcao3p: { cat: 'Balcões', nome: 'Balcão 3 portas', L: 1200, A: 720, ...BAL,
-    vao: () => div('v', [folha({ prat: 1, frente: 'porta' }), folha({ prat: 1, frente: '2portas' })], [400]) },
-  balcao4p: { cat: 'Balcões', nome: 'Balcão 4 portas', L: 1600, A: 720, ...BAL,
-    vao: () => div('v', [folha({ prat: 1, frente: '2portas' }), folha({ prat: 1, frente: '2portas' })]) },
-  balcaoGav2p: { cat: 'Balcões', nome: 'Balcão gavetas + 2 portas', L: 1200, A: 720, ...BAL,
-    vao: () => div('v', [folha({ frente: 'gavetas', gav: 3 }), folha({ prat: 1, frente: '2portas' })], [400]) },
-  balcaoForno: { cat: 'Balcões', nome: 'Balcão forno de embutir', L: 600, A: 720, ...BAL,
-    vao: () => div('h', [folha({}), folha({ frente: 'gavetas', gav: 1 })], [0, 140]) },
-  // aéreos
-  aereo1p: { cat: 'Aéreos', nome: 'Aéreo 1 porta', L: 400, A: 700, chao: 1500, ...AER, vao: () => folha({ prat: 1, frente: 'porta' }) },
-  aereo: { cat: 'Aéreos', nome: 'Aéreo 2 portas', L: 800, A: 700, chao: 1500, ...AER, vao: () => folha({ prat: 1, frente: '2portas' }) },
-  aereoBasc: { cat: 'Aéreos', nome: 'Aéreo basculante', L: 800, A: 350, chao: 1850, ...AER, vao: () => folha({ frente: 'basculante' }) },
-  aereo2Basc: { cat: 'Aéreos', nome: 'Aéreo 2 basculantes', L: 800, A: 700, chao: 1500, ...AER,
-    vao: () => div('h', [folha({ frente: 'basculante' }), folha({ frente: 'basculante' })]) },
-  aereoMicro: { cat: 'Aéreos', nome: 'Aéreo micro-ondas', L: 600, A: 700, chao: 1500, ...AER,
-    vao: () => div('h', [folha({ frente: 'basculante' }), folha({})], [0, 380]) },
-  nicho: { cat: 'Nichos e estantes', nome: 'Nicho', L: 600, A: 300, chao: 1500, ...AER, P: 300, vao: () => folha({}) },
-  aereo3p: { cat: 'Aéreos', nome: 'Aéreo 3 portas', L: 1200, A: 700, chao: 1500, ...AER,
-    vao: () => div('v', [folha({ prat: 1, frente: 'porta' }), folha({ prat: 1, frente: '2portas' })], [400]) },
-  aereo2pMicro: { cat: 'Aéreos', nome: 'Aéreo 2 portas micro-ondas', L: 600, A: 700, chao: 1500, ...AER,
-    vao: () => div('h', [folha({ frente: '2portas' }), folha({})], [0, 380]) },
-  // torres e paneleiros
-  torre: { cat: 'Torres e paneleiros', nome: 'Torre forno', L: 600, A: 2100, ...ALTO,
-    vao: () => div('h', [folha({ prat: 1, frente: '2portas' }), folha({}), folha({ frente: 'gavetas', gav: 2 })], [420, 580]) },
-  torreMicro: { cat: 'Torres e paneleiros', nome: 'Torre forno + micro-ondas', L: 600, A: 2100, ...ALTO,
-    vao: () => div('h', [folha({ frente: '2portas' }), folha({}), folha({}), folha({ frente: 'gavetas', gav: 2 })], [0, 400, 580, 0]) },
-  paneleiro: { cat: 'Torres e paneleiros', nome: 'Paneleiro', L: 600, A: 2100, ...ALTO,
+  balcao: { nome: 'Balcão', dica: 'no chão, com rodapé e tampo de travessas', L: 800, A: 720, P: 550, chao: 0, rodape: 100, tampo: 'travessas', vao: () => folha({ prat: 1, frente: '2portas' }) },
+  aereo: { nome: 'Aéreo', dica: 'preso na parede, sem rodapé', L: 800, A: 700, P: 350, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({ prat: 1, frente: '2portas' }) },
+  torre: { nome: 'Torre / paneleiro', dica: 'do chão ao teto da cozinha', L: 600, A: 2100, P: 550, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('h', [folha({ prat: 1, frente: '2portas' }), folha({ prat: 3, frente: '2portas' })], [500]) },
-  vassoureiro: { cat: 'Torres e paneleiros', nome: 'Vassoureiro', L: 450, A: 2100, ...ALTO, vao: () => folha({ prat: 1, frente: 'porta' }) },
-  torreGeladeira: { cat: 'Torres e paneleiros', nome: 'Torre geladeira', L: 800, A: 2100, ...ALTO, P: 650,
-    vao: () => div('h', [folha({ frente: 'basculante' }), folha({})], [380]) },
-  // quarto
-  roupeiro: { cat: 'Quarto', nome: 'Guarda-roupa 2 portas', L: 1200, A: 2400, ...ALTO, P: 600,
+  roupeiro: { nome: 'Guarda-roupa', dica: 'alto e fundo, com maleiro', L: 1200, A: 2400, P: 600, chao: 0, rodape: 100, tampo: 'inteiro',
     vao: () => div('h', [folha({ frente: '2portas' }),
       div('v', [folha({ frente: 'porta', interno: 'cabideiro' }), folha({ prat: 4, frente: 'porta', ladoDob: 'D' })])], [400]) },
-  roupeiro3p: { cat: 'Quarto', nome: 'Guarda-roupa 3 portas', L: 1500, A: 2400, ...ALTO, P: 600,
-    vao: () => div('h', [div('v', [folha({ frente: 'porta' }), folha({ frente: '2portas' })], [480]),
-      div('v', [folha({ prat: 4, frente: 'porta' }), folha({ frente: '2portas', interno: 'cabideiro' })], [480])], [400]) },
-  roupeiroCorrer: { cat: 'Quarto', nome: 'Guarda-roupa porta de correr', L: 1800, A: 2400, ...ALTO, P: 650,
-    vao: () => ({ ...div('h', [folha({}), div('v', [folha({ interno: 'cabideiro' }), folha({ prat: 4 }), folha({ interno: 'cabideiro' })], [0, 500, 0])], [400]), inteira: 'correr', folhas: 2 }) },
-  comoda: { cat: 'Quarto', nome: 'Cômoda 4 gavetas', L: 900, A: 900, ...ALTO, P: 450, vao: () => folha({ frente: 'gavetas', gav: 4 }) },
-  cabeceira: { cat: 'Quarto', nome: 'Mesa de cabeceira', L: 450, A: 550, ...ALTO, P: 400, rodape: 80,
-    vao: () => div('h', [folha({ frente: 'gavetas', gav: 1 }), folha({})], [150]) },
-  sapateira: { cat: 'Quarto', nome: 'Sapateira', L: 800, A: 1100, ...ALTO, P: 350, vao: () => folha({ frente: '2portas', interno: 'sapateira', qtd: 4 }) },
-  cabeceira2: { cat: 'Quarto', nome: 'Mesa de cabeceira 2 gavetas', L: 450, A: 550, ...ALTO, P: 400, rodape: 80, vao: () => folha({ frente: 'gavetas', gav: 2 }) },
-  // sala e escritório
-  rack: { cat: 'Sala e escritório', nome: 'Rack', L: 1800, A: 450, ...ALTO, P: 450, rodape: 80,
-    vao: () => div('v', [folha({ frente: 'porta' }), folha({ prat: 1 }), folha({ frente: 'porta', ladoDob: 'D' })], [500, 0, 500]) },
-  estante: { cat: 'Nichos e estantes', nome: 'Estante', L: 800, A: 1800, ...ALTO, P: 350, vao: () => folha({ prat: 4 }) },
-  estantePortas: { cat: 'Nichos e estantes', nome: 'Estante com portas', L: 800, A: 1800, ...ALTO, P: 350,
-    vao: () => div('h', [folha({ prat: 2 }), folha({ prat: 1, frente: '2portas' })], [0, 700]) },
-  nichoDiv: { cat: 'Nichos e estantes', nome: 'Nicho com divisória', L: 800, A: 300, chao: 1500, ...AER, P: 300, vao: () => div('v', [folha({}), folha({})]) },
-  nichoPrat: { cat: 'Nichos e estantes', nome: 'Nicho com prateleiras', L: 600, A: 900, chao: 1200, ...AER, P: 300, vao: () => folha({ prat: 2 }) },
-  colmeia: { cat: 'Nichos e estantes', nome: 'Nicho colmeia', L: 900, A: 900, chao: 1200, ...AER, P: 300,
-    vao: () => div('h', [0, 1, 2].map(() => div('v', [folha({}), folha({}), folha({})]))) },
-  armarioEscr: { cat: 'Sala e escritório', nome: 'Armário de escritório', L: 800, A: 1600, ...ALTO, P: 450, vao: () => folha({ prat: 3, frente: '2portas' }) },
-  gavEscr: { cat: 'Sala e escritório', nome: 'Gaveteiro de escritório', L: 400, A: 650, ...ALTO, P: 450, rodape: 0, vao: () => folha({ frente: 'gavetas', gav: 3 }) },
-  aparador: { cat: 'Sala e escritório', nome: 'Aparador 4 portas', L: 1600, A: 800, ...ALTO, P: 400, rodape: 80,
-    vao: () => div('v', [folha({ prat: 1, frente: '2portas' }), folha({ prat: 1, frente: '2portas' })]) },
-  // banheiro
-  gabinete: { cat: 'Banheiro', nome: 'Gabinete suspenso', L: 800, A: 550, chao: 300, ...AER, P: 450, vao: () => folha({ frente: '2portas' }) },
-  gabineteGav: { cat: 'Banheiro', nome: 'Gabinete com gavetas', L: 800, A: 550, chao: 300, ...AER, P: 450, vao: () => folha({ frente: 'gavetas', gav: 2 }) },
-  espelheira: { cat: 'Banheiro', nome: 'Armário espelheira', L: 600, A: 600, chao: 1200, ...AER, P: 150, vao: () => folha({ prat: 2, frente: '2portas' }) },
+  comoda: { nome: 'Cômoda / gaveteiro', dica: 'baixo, tampo inteiro aparente', L: 900, A: 900, P: 450, chao: 0, rodape: 100, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 4 }) },
+  nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
 };
 export function novoModulo(chave, esp = 15) {
   const t = MODELOS[chave];
@@ -338,7 +270,9 @@ function montarCaixa(m, padrao = {}) {
   const capa0 = emb ? capaEmb(rect0) : {
     x0: passaE ? el + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - el - f / 2 : L - q.folgaLat + f / 2,
     y0: R + q.folgaBase - f / 2, y1: A - q.folgaTopo + f / 2 };
-  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0 };
+  // ferr = volume ocupado por ferragem (dobradiça, corrediça, pistão, suporte); furos = usinagens (para a colisão)
+  const ferr = [], furos = [];
+  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0, ferr, furos };
   vao(raiz, rect0, capa0, ctx, []);
   // travessas de reforço atrás (por fora do fundo; com fundo pregado, por dentro)
   const ra = q.reguaAlt, hor = [], ver = [];
@@ -386,7 +320,8 @@ function montarCaixa(m, padrao = {}) {
   // na basculante). Posições a partir da ponta da porta: 100 das pontas e as do meio divididas por igual.
   const usados = new Map();   // peça → centros já furados (divisória com porta dos dois lados)
   for (const pt of pecas.filter(p => p.dob && p.nDob)) {
-    const C = pt.lado === 'C', comp = C ? pt.x1 - pt.x0 : pt.y1 - pt.y0, n = pt.nDob, d = q.dobPonta;
+    // porta baixa: as dobradiças chegam mais perto das pontas (mínimo 40) para ficarem a 80 uma da outra
+    const C = pt.lado === 'C', comp = C ? pt.x1 - pt.x0 : pt.y1 - pt.y0, n = pt.nDob, d = Math.min(q.dobPonta, Math.max(40, (comp - 80 * (n - 1)) / 2));
     let pos = Array.from({ length: n }, (_, k) => d + (comp - 2 * d) * k / (n - 1));   // da ponta de baixo (ou da esquerda)
     const r = pt.rectV, zF = P - q.calcoFrente;
     let base;
@@ -405,13 +340,35 @@ function montarCaixa(m, padrao = {}) {
     }
     const cc = q.dobBorda + 17.5;
     const borda = C ? 'de cima' : pt.lado === 'E' ? 'esquerda' : 'direita';
-    nota(pt, `caneco Ø35 a ${fmt(cc)} da borda ${borda}, centros a ${pos.map(fmt).join(' / ')} ${C ? 'da esquerda' : 'de baixo'}${desloc ? ' (deslocadas para não encontrar os furos do outro lado da divisória)' : ''}`);
+    // volume da dobradiça (calço + braço): 20 para dentro da face onde ela é presa, 62 atrás da porta, 56 de altura
+    const zD = pt.z0;
+    const vol = (c) => C ? { x0: c - 28, x1: c + 28, y0: r.y1 - 20, y1: r.y1, z0: zD - 62, z1: zD }
+      : pt.lado === 'E' ? { x0: r.x0, x1: r.x0 + 20, y0: c - 28, y1: c + 28, z0: zD - 62, z1: zD } : { x0: r.x1 - 20, x1: r.x1, y0: c - 28, y1: c + 28, z0: zD - 62, z1: zD };
+    // o que já está naquele lado do vão: peças (menos a própria porta e a chapa onde ela é presa) e outras ferragens
+    const bate = (c) => { const b = vol(c); return [...pecas.filter(o => o !== pt && o !== base && (o.cls === 'metal' || !o.so3d)), ...ferr].find(o => sobrepoe(b, o)); };
+    // desvio automático: dobradiça que bate em prateleira, gaveta, afastador... anda até achar lugar livre na porta
+    const ini = C ? pt.x0 : pt.y0, desviadas = [];
+    pos.forEach((c, k) => {
+      if (!bate(ini + c)) return;
+      for (let dd = 4; dd <= comp / 2; dd += 4) for (const t of [c - dd, c + dd]) {
+        if (t < 40 || t > comp - 40 || pos.some((o, j) => j !== k && Math.abs(o - t) < 80)) continue;
+        if (!bate(ini + t)) { desviadas.push(`${fmt(c)} → ${fmt(t)}`); pos[k] = t; return; }
+      }
+    });
+    nota(pt, `caneco Ø35 a ${fmt(cc)} da borda ${borda}, centros a ${pos.map(fmt).join(' / ')} ${C ? 'da esquerda' : 'de baixo'}${desloc ? ' (deslocadas para não encontrar os furos do outro lado da divisória)' : ''}${desviadas.length ? ` (desviada para não bater: ${desviadas.join(', ')})` : ''}`);
+    for (const c of absol(pos)) {
+      ferr.push({ nome: 'Dobradiça', ...vol(c), vao: pt.vao, dono: pt });
+      furos.push(C ? { nome: 'caneco da dobradiça', eixo: 'z', em: zD, s: 1, a: c, b: pt.y1 - cc, d: 35, prof: 12.5, vao: pt.vao }
+        : { nome: 'caneco da dobradiça', eixo: 'z', em: zD, s: 1, a: pt.lado === 'E' ? pt.x0 + cc : pt.x1 - cc, b: c, d: 35, prof: 12.5, vao: pt.vao });
+      if (base) for (const u of [c - meio, c + meio]) furos.push(C ? { nome: 'furo do calço da dobradiça', eixo: 'y', em: r.y1, s: 1, a: u, b: zF, d: 5, prof: 12, vao: pt.vao }
+        : { nome: 'furo do calço da dobradiça', eixo: 'x', em: pt.lado === 'E' ? r.x0 : r.x1, s: pt.lado === 'E' ? -1 : 1, a: u, b: zF, d: 5, prof: 12, vao: pt.vao });
+    }
     if (!base) continue;
     usados.set(base, [...(usados.get(base) || []), ...absol(pos)]);
     const centros = pos.map(c => C ? (pt.x0 + c) - base.x0 : (pt.y0 + c) - base.y0);
-    const furos = centros.flatMap(c => [c - meio, c + meio]).map(fmt).join(' / ');
+    const furosT = centros.flatMap(c => [c - meio, c + meio]).map(fmt).join(' / ');
     const face = C ? 'de baixo' : pt.lado === 'E' ? 'direita' : 'esquerda';
-    nota(base, `calço único de dobradiça (face ${face}): furos a ${fmt(base.z1 - zF)} da frente, em ${furos} ${C ? 'da esquerda' : 'de baixo'}`);
+    nota(base, `calço único de dobradiça (face ${face}): furos a ${fmt(base.z1 - zF)} da frente, em ${furosT} ${C ? 'da esquerda' : 'de baixo'}`);
   }
   // furação do pistão: suporte na lateral/divisória do lado do vão e suporte na porta
   for (const pt of pecas.filter(p => p.pistao?.lados?.length)) {
@@ -421,16 +378,73 @@ function montarCaixa(m, padrao = {}) {
       const lat = pecas.find(p => p.cls === 'caixa' && /^(Lateral|Divisória)/.test(p.nome) && Math.abs((lado === 'E' ? p.x1 : p.x0) - xFace) < 0.5 && p.y0 <= yS && p.y1 >= yS);
       if (lat) nota(lat, `furo do pistão (face ${lado === 'E' ? 'direita' : 'esquerda'}): ${fmt(yS - lat.y0)} de baixo, ${fmt(lat.z1 - zS)} da frente`);
       const xP = lado === 'E' ? xFace + PISTAO.lado - pt.x0 : pt.x1 - (xFace - PISTAO.lado);
+      ferr.push({ nome: 'Pistão', x0: lado === 'E' ? xFace : xFace - 30, x1: lado === 'E' ? xFace + 30 : xFace, y0: yS - 20, y1: Math.min(pt.y1, pt.rectV?.y1 ?? pt.y1), z0: zS - 20, z1: pt.z0, vao: pt.vao, dono: pt });
+      furos.push({ nome: 'furo do pistão', eixo: 'x', em: xFace, s: lado === 'E' ? -1 : 1, a: yS, b: zS, d: 5, prof: 12, vao: pt.vao });
+      furos.push({ nome: 'furo do suporte do pistão', eixo: 'z', em: pt.z0, s: 1, a: pt.x0 + xP, b: pt.y1 - ps.L, d: 5, prof: 10, vao: pt.vao });
       nota(pt, `suporte do pistão: ${fmt(ps.L)} da borda de cima, ${fmt(xP)} da borda ${lado === 'E' ? 'esquerda' : 'direita'}`);
     }
     nota(pt, ps.texto);
   }
   // fita premium: todas as bordas das peças da caixa
   if (q.fita === 'premium') for (const p of pecas) if (p.cls === 'caixa' || p.cls === 'rodape') p.fita = '4 lados';
-  return { pecas, regioes, avisos, erros };
+  for (const c of colisoes(pecas, ferr, furos, regioes, q)) avisar(c.texto, c.vao);
+  return { pecas, regioes, avisos, erros, ferr, furos };
 }
 
 const nomeVao = (cam) => cam.length ? `vão ${cam.join('.')}` : 'vão';
+
+// ---------- Colisões ----------
+// duas caixas se sobrepõem de verdade (mais que a tolerância em cada direção; encostar não conta)
+const sobrepoe = (a, b, tol = 2) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > tol && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > tol && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > tol;
+const inter = (a, b) => ({ x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1), z0: Math.max(a.z0, b.z0), z1: Math.min(a.z1, b.z1) });
+const nomeP = (p) => p.nome.replace(/ · .*/, '').toLowerCase();
+// encaixes feitos de propósito: fundo em rasgo, fundo da gaveta em rasgo, recorte da divisória, partes do mesmo perfil/cesto
+function encaixe(a, b) {
+  for (const [u, w] of [[a, b], [b, a]]) {
+    if (u.nome === 'Fundo' && (w.cls === 'caixa' || w.cls === 'rodape')) return true;
+    if (u.nome === 'Gaveta · fundo' && w.vao === u.vao && /^Gaveta/.test(w.nome)) return true;
+    if (u.recortes) { const i = inter(u, w); if (u.recortes.some(c => i.y0 >= c.y0 - 0.5 && i.y1 <= c.y1 + 0.5 && i.z0 >= c.z0 - 0.5 && i.z1 <= c.z1 + 0.5)) return true; }
+  }
+  if (a.cls === 'metal' && b.cls === 'metal' && a.vao === b.vao && a.nome.split(' · ')[0] === b.nome.split(' · ')[0]) return true;
+  return false;
+}
+// confere tudo: chapa com chapa, ferragem com chapa e com ferragem, furo com furo. Devolve [{ texto, vao }].
+export function colisoes(pecas, ferr, furos, regioes, q) {
+  const out = [], visto = new Set();
+  const onde = (id) => { const r = regioes.find(g => g.id === id); return r?.cam.length ? ` (${nomeVao(r.cam)})` : ''; };
+  const diz = (t, vao) => { if (!visto.has(t)) { visto.add(t); out.push({ texto: t, vao }); } };
+  const fis = pecas.filter(p => p.cls === 'metal' || !p.so3d);
+  for (let i = 0; i < fis.length; i++) for (let j = i + 1; j < fis.length; j++) {
+    const a = fis[i], b = fis[j];
+    if (sobrepoe(a, b) && !encaixe(a, b)) diz(`Colisão: ${nomeP(a)} bate em ${nomeP(b)}${onde(a.vao) || onde(b.vao)}.`, a.vao || b.vao);
+  }
+  for (let i = 0; i < ferr.length; i++) {
+    const f = ferr[i];
+    for (const p of fis) {
+      if (p === f.dono || !sobrepoe(f, p)) continue;
+      // a ferragem é presa na chapa: encostar na face não é colisão (sobrepoe já ignora), mas entrar nela é
+      diz(`Colisão: ${f.nome.toLowerCase()} bate em ${nomeP(p)}${onde(f.vao)}.`, f.vao);
+    }
+    for (let j = i + 1; j < ferr.length; j++) {
+      const g = ferr[j];
+      if (f.dono && f.dono === g.dono) continue;
+      if (f.nome === g.nome && f.nome === 'Corrediça' && f.vao === g.vao && Math.abs(f.y0 - g.y0) < 0.5) continue;
+      if (sobrepoe(f, g)) diz(`Colisão: ${f.nome.toLowerCase()} bate em ${g.nome.toLowerCase()}${onde(f.vao)}.`, f.vao);
+    }
+  }
+  // furos: mesmo eixo, profundidades que se cruzam e centros perto demais (o mesmo furo dos dois lados não conta)
+  const faixa = (h) => [Math.min(h.em, h.em + h.s * h.prof), Math.max(h.em, h.em + h.s * h.prof)];
+  for (let i = 0; i < furos.length; i++) for (let j = i + 1; j < furos.length; j++) {
+    const a = furos[i], b = furos[j];
+    if (a.eixo !== b.eixo) continue;
+    const [a0, a1] = faixa(a), [b0, b1] = faixa(b);
+    if (Math.min(a1, b1) - Math.max(a0, b0) <= 0.1) continue;
+    const d = Math.hypot(a.a - b.a, a.b - b.b);
+    if (d < 0.5 && Math.abs(a.d - b.d) < 0.1) continue;          // furo passante compartilhado
+    if (d < (a.d + b.d) / 2 + 1) diz(`Colisão de furos: ${a.nome} encontra ${b.nome}${onde(a.vao) || onde(b.vao)}.`, a.vao || b.vao);
+  }
+  return out;
+}
 
 // rect = espaço interno do vão; capa = área que a frente cobre (vai até o meio das prateleiras fixas/divisórias
 // vizinhas e até a borda de fora do móvel)
@@ -450,7 +464,9 @@ function vao(v, rect, capa, ctx, cam) {
     let pos = alt ? rect.y1 : rect.x0, capaIni = alt ? capa.y1 : capa.x0;
     // frente inteira: uma frente só cobre todas as partes de cima a baixo (as partes ficam sem frente)
     const inteira = alt && !ctx.semFrente && ['porta', '2portas', 'correr'].includes(v.inteira);
-    const ctxF = inteira ? { ...ctx, semFrente: true } : ctx;
+    // porta de correr embutida cobrindo o vão inteiro: tudo o que fica dentro (divisórias, prateleiras) recua os 2 trilhos
+    const recC = inteira && v.inteira === 'correr' && emb ? ctx.ef + q.correrGap : 0;
+    const ctxF = inteira ? { ...ctx, semFrente: true, Pf: ctx.Pf - recC, zFrente: (ctx.zFrente ?? P) - recC - (recC ? ctx.ef : 0) } : ctx;
     v.filhos.forEach((f, k) => {
       const l = lens[k];
       const r = alt ? { ...rect, y1: pos, y0: pos - l } : { ...rect, x0: pos, x1: pos + l };
@@ -460,13 +476,13 @@ function vao(v, rect, capa, ctx, cam) {
         const d1 = r.y0, d0 = d1 - e;            // prateleira fixa logo abaixo
         capaFim = ult ? capa.y0 : (d0 + d1) / 2;
         vao(f, r, emb ? capaEmb(r) : { ...capa, y1: capaIni, y0: capaFim }, ctxF, [...cam, k + 1]);
-        if (!ult) add('Prateleira fixa', 'caixa', rect.x0, rect.x1, d0, d1, zf, P - q.recuoPratFixa, '1 comprimento', v.id, e);
+        if (!ult) add('Prateleira fixa', 'caixa', rect.x0, rect.x1, d0, d1, zf, (ctxF.zFrente ?? P) - q.recuoPratFixa, '1 comprimento', v.id, e);
         pos = d0;
       } else {
         const d0 = r.x1, d1 = d0 + e;            // divisória logo à direita
         capaFim = ult ? capa.x1 : (d0 + d1) / 2;
         vao(f, r, emb ? capaEmb(r) : { ...capa, x0: capaIni, x1: capaFim }, ctx, [...cam, k + 1]);
-        if (!ult) add('Divisória', 'caixa', d0, d1, rect.y0, rect.y1, zf, P - q.recuoDiv, '1 comprimento', v.id, e);
+        if (!ult) add('Divisória', 'caixa', d0, d1, rect.y0, rect.y1, zf, (ctx.zFrente ?? P) - q.recuoDiv, '1 comprimento', v.id, e);
         pos = d1;
       }
       capaIni = capaFim;
@@ -494,6 +510,8 @@ function vao(v, rect, capa, ctx, cam) {
   for (let k = 0; k < n; k++) {
     const y0 = yb + passo * (k + 1) + e * k;
     add('Prateleira', 'caixa', rect.x0 + q.folgaPrat, rect.x1 - q.folgaPrat, y0, y0 + e, zc, PfV - q.recuoPrat, '1 comprimento', v.id, e);
+    for (const [em, sx] of [[rect.x0, -1], [rect.x1, 1]]) for (const z of [PfV - q.recuoPrat - 37, zc + 37])
+      ctx.furos.push({ nome: 'furo do suporte da prateleira', eixo: 'x', em, s: sx, a: y0 - 5, b: z, d: 5, prof: 10, vao: v.id });
   }
   if (ni0) gavetasInternas(v, rect, ni0, { ...ctx, Pf: PfV }, cam);
   internos(v, rect, yb, { ...ctx, Pf: PfV }, reg);
@@ -675,6 +693,12 @@ function puxAvulso(p, borda, ctx, vid) {
     [x0, x1, y0, y1] = [xc - comp / 2, xc + comp / 2, yc - larg / 2, yc + larg / 2];
   }
   const o = add('Puxador', 'metal', x0, x1, y0, y1, z0, z1, '', vid, 1); o.so3d = true;
+  if (x0 < p.x0 - 0.5 || x1 > p.x1 + 0.5 || y0 < p.y0 - 0.5 || y1 > p.y1 + 0.5)
+    ctx.avisar(`O puxador ${nomePux(p)} não cabe na ${p.nome.toLowerCase()} de ${fmt(p.x1 - p.x0)} × ${fmt(p.y1 - p.y0)}: escolha um menor.`, vid);
+  // furos passantes na frente (alça: 2 na distância escolhida; concha: 2 a 96; ponto: 1 no meio)
+  const xc = (x0 + x1) / 2, yc = (y0 + y1) / 2, emPe = y1 - y0 > x1 - x0, dist = un === 'alca' ? furo : un === 'concha' ? 96 : 0;
+  for (const t of dist ? [-dist / 2, dist / 2] : [0])
+    ctx.furos.push({ nome: `furo do puxador ${nomePux(p)}`, eixo: 'z', em: p.z1, s: -1, a: emPe ? xc : xc + t, b: emPe ? yc + t : yc, d: 5, prof: p.z1 - p.z0, vao: vid });
 }
 
 // pistão da basculante: força SÓ pela tabela do fabricante. Porta fora da tabela (mais alta ou mais pesada) é erro:
@@ -707,7 +731,11 @@ function internos(v, rect, yb, ctx, reg) {
   const met = (nome, x0, x1, y0, y1, z0, z1, ferr) => { const p = add(nome, 'metal', x0, x1, y0, y1, z0, z1, '', v.id, 1); p.so3d = true; p.ferr = ferr; return p; };
   if (v.interno === 'cabideiro') {
     const y = rect.y1 - q.cabDist, zm = zc + prof / 2;
-    met('Cabideiro', rect.x0, rect.x1, y - 15, y, zm - 7.5, zm + 7.5, `cabideiro tubo oblongo ${Math.round(w - 2)} mm + 2 suportes`);
+    const tubo = met('Cabideiro', rect.x0, rect.x1, y - 15, y, zm - 7.5, zm + 7.5, `cabideiro tubo oblongo ${Math.round(w - 2)} mm + 2 suportes`);
+    for (const [em, sx] of [[rect.x0, -1], [rect.x1, 1]]) {
+      ctx.ferr.push({ nome: 'Suporte do cabideiro', x0: sx < 0 ? em : em - 10, x1: sx < 0 ? em + 10 : em, y0: y - 30, y1: y + 10, z0: zm - 20, z1: zm + 20, vao: v.id, dono: tubo });
+      for (const t of [-12, 12]) ctx.furos.push({ nome: 'furo do suporte do cabideiro', eixo: 'x', em, s: sx, a: y - 10, b: zm + t, d: 4, prof: 10, vao: v.id });
+    }
   } else if (v.interno === 'sapateira') {
     const n = v.qtd > 0 ? Math.floor(v.qtd) : Math.max(1, Math.floor((rect.y1 - yb) / q.sapPasso));
     for (let k = 0; k < n; k++) {
@@ -789,7 +817,20 @@ function gavetas(v, rect, capa, ctx, cam) {
     addC('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', v.id, g);
     addC('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', v.id, g);
     addC('Gaveta · contra frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '', v.id, g);
+    if (!semCaixa) corrFerr(ctx, rect.x0, rect.x1, x0, x1, cy0, z0, P, oc, v.id);
     addC('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, ty0, cy1, z0, z0 + g, '', v.id, g);
+  }
+}
+
+// volume e furos de um par de corrediças: telescópica do lado da gaveta (45 de altura), oculta embaixo dela
+function corrFerr(ctx, f0, f1, x0, x1, cy0, z0, z1, oc, vid) {
+  for (const [a, b, em, sx] of [[f0, x0, f0, -1], [x1, f1, f1, 1]]) {
+    const vol = oc ? { x0: Math.min(a, b), x1: Math.max(a, b) + (sx < 0 ? 30 : 0) - (sx > 0 ? 30 : 0), y0: cy0 - OCULTA.folgaBaixo, y1: cy0 }
+      : { x0: Math.min(a, b), x1: Math.max(a, b), y0: cy0, y1: cy0 + 45 };
+    if (oc) { vol.x0 = sx < 0 ? f0 : x1 - 30; vol.x1 = sx < 0 ? x0 + 30 : f1; }
+    ctx.ferr.push({ nome: 'Corrediça', ...vol, z0, z1, vao: vid });
+    const yf = oc ? cy0 - 7 : cy0 + 22.5;
+    for (const z of [z1 - 37, z0 + 37]) ctx.furos.push({ nome: 'furo da corrediça', eixo: 'x', em, s: sx, a: yf, b: z, d: 4, prof: 10, vao: vid });
   }
 }
 
@@ -825,6 +866,7 @@ function gavetasInternas(v, rect, ni, ctx, cam) {
     addC('Gaveta · lateral', 'gaveta', x0, x0 + g, py0, cy1, z0, z1, '1 comprimento', v.id, g);
     addC('Gaveta · lateral', 'gaveta', x1 - g, x1, py0, cy1, z0, z1, '1 comprimento', v.id, g);
     addC('Gaveta interna · frente', 'gaveta', x0 + g, x1 - g, py0, cy1, z1 - g, z1, '1 comprimento', v.id, g);
+    if (!so) corrFerr(ctx, rect.x0 + af, rect.x1 - af, x0, x1, cy0, z0, z1, q.gCorr === 'oculta', v.id);
     addC('Gaveta · contra fundo', 'gaveta', x0 + g, x1 - g, py0, cy1, z0, z0 + g, '', v.id, g);
   }
   return rect.y0 + ni * q.gIntAlt;
