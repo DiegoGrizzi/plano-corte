@@ -549,7 +549,7 @@ function montarCaixa(m, padrao = {}) {
   }
   // ferr = volume ocupado por ferragem (dobradiça, corrediça, pistão, suporte); furos = usinagens (para a colisão)
   const ferr = [], furos = [];
-  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0, ferr, furos };
+  const ctx = { m, q, e, ei, ef, emb, P, Pf, zf, zc, add, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [] };
   vao(raiz, rect0, capa0, ctx, []);
   // travessas de reforço atrás (por fora do fundo; com fundo pregado, por dentro)
   const ra = q.reguaAlt, hor = [], ver = [];
@@ -593,6 +593,14 @@ function montarCaixa(m, padrao = {}) {
     }
   }
   const nota = (p, t) => { p.obs = p.obs ? `${p.obs}; ${t}` : t; };
+  // porta de correr com trilho embutido: canal (rasgo) na peça logo acima e logo abaixo das folhas
+  for (const c of ctx.canais) {
+    const perto = (y, cima) => pecas.filter(p => ['caixa', 'tamp'].includes(p.cls) && !p.so3d && p.x0 <= c.x0 + 1 && p.x1 >= c.x1 - 1 && p.z1 >= c.z0 && p.z0 <= c.z1 && (cima ? p.y0 >= y - 30 && p.y0 <= y + 30 : p.y1 >= y - 30 && p.y1 <= y + 30))
+      .sort((a, b) => cima ? a.y0 - b.y0 : b.y1 - a.y1)[0];
+    const sup = perto(c.y1, true), inf = perto(c.y0, false);
+    if (sup) nota(sup, `canal do trilho de correr embaixo, ${fmt(c.x1 - c.x0)} de comprido (medida do canal pelo manual do kit)`);
+    if (inf) nota(inf, c.suspensa ? `canal da guia de baixo da porta de correr, ${fmt(c.x1 - c.x0)} de comprido` : `canal do trilho de correr em cima, ${fmt(c.x1 - c.x0)} de comprido (medida do canal pelo manual do kit)`);
+  }
   // forno/micro de embutir: o fundo leva recorte atrás do aparelho, para ventilar
   for (const ap of pecas.filter(p => p.aparelho)) {
     const fd = pecas.find(p => p.nome === 'Fundo');
@@ -868,13 +876,18 @@ function vao(v, rect, capa, ctx, cam) {
     if (ps.erro) avisar(`Basculante do ${nomeVao(cam)}: ${ps.erro}`, v.id);
   } else if (correr) {
     // folhas em 2 trilhos, alternadas; cada folha cobre (largura + transpasses) ÷ folhas
-    const W = x1c - x0c, fw = (W + (nf - 1) * q.transpasse) / nf;
+    // descontos em cima e embaixo: o kit (trilho/roldana) come altura da folha; a medida é a do manual do kit, o usuário digita
+    const W = x1c - x0c, fw = (W + (nf - 1) * q.transpasse) / nf, dC = v.dCima > 0 ? v.dCima : 0, dB = v.dBaixo > 0 ? v.dBaixo : 0;
+    if (y1c - y0c - dC - dB < 200) avisar(`Porta de correr do ${nomeVao(cam)}: os descontos do kit não deixam altura para a folha.`, v.id);
     for (let k = 0; k < nf; k++) {
       const x0 = x0c + k * (fw - q.transpasse), tras = k % 2 === 0;
       const z0 = emb ? (tras ? Pf - ef - q.correrGap : Pf) : (tras ? Pf : Pf + ef + q.correrGap);
-      const p = add('Porta de correr', 'porta', x0, x0 + fw, y0c, y1c, z0, z0 + ef, '4 lados', v.id, ef);
-      p.folhas = nf; p.abre = k === 0 ? 'E' : 'D'; pega(p);   // pega na borda de fora de cada folha
+      const p = add('Porta de correr', 'porta', x0, x0 + fw, y0c + dB, y1c - dC, z0, z0 + ef, '4 lados', v.id, ef);
+      p.folhas = nf; p.abre = k === 0 ? 'E' : 'D'; p.sistema = v.sistema || 'inferior'; p.trilho = v.trilho || 'sobreposto'; pega(p);   // pega na borda de fora de cada folha
     }
+    // trilho embutido: canal na peça de cima e na de baixo (usinagem), anotado na hora de juntar as peças
+    if (v.trilho === 'embutido' && !emb) avisar(`Porta de correr do ${nomeVao(cam)}: trilho embutido (canal na chapa) é para frentes embutidas; sobreposta usa trilho sobreposto.`, v.id);
+    else if (v.trilho === 'embutido') ctx.canais.push({ vao: v.id, x0: x0c, x1: x1c, y0: y0c, y1: y1c, z0: emb ? Pf - 2 * ef - q.correrGap : Pf, z1: emb ? Pf : Pf + 2 * ef + q.correrGap, suspensa: v.sistema === 'suspensa' });
   }
 }
 
@@ -1296,7 +1309,10 @@ export function ferragens(m, padrao = {}) {
   const folhas = so.filter(p => p.nome === 'Porta de correr');
   for (const vid of [...new Set(folhas.map(p => p.vao))]) {
     const fs = folhas.filter(p => p.vao === vid), w = Math.max(...fs.map(p => p.x1)) - Math.min(...fs.map(p => p.x0));
-    out.push(`1 kit porta de correr ${fs.length} folhas: trilho superior e inferior ${Math.round(w)} mm, ${fs.length * 2} roldanas`);
+    const susp = fs[0].sistema === 'suspensa', emb = fs[0].trilho === 'embutido' ? ' embutido' : ' sobreposto';
+    out.push(susp
+      ? `1 kit porta de correr suspensa ${fs.length} folhas: trilho superior${emb} ${Math.round(w)} mm, ${fs.length * 2} carrinhos e guia inferior`
+      : `1 kit porta de correr ${fs.length} folhas: trilho superior e inferior${emb} ${Math.round(w)} mm, ${fs.length * 2} roldanas`);
   }
   // pega das frentes
   const abrir = so.filter(p => /^Porta( basculante)?$|^Frente de gaveta/.test(p.nome));

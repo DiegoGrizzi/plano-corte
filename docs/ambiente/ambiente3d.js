@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161347';
-import { DESENHOS } from './desenhos.js?v=202612161347';
+import * as M from './modelo.js?v=202612161348';
+import { DESENHOS } from './desenhos.js?v=202612161348';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -571,6 +571,15 @@ function editorSimples(m, q, pq) {
     </div>`;
 }
 
+// porta de correr: sistema do kit, trilho e descontos (do manual do kit)
+function correrCampos(v, m) {
+  const V = 'data-vcampo', emb = M.cfg(m, padrao).frentes === 'embutida';
+  return cartoes('Sistema', V, 'sistema', { inferior: 'Roldana embaixo', suspensa: 'Suspensa (corre em cima)' }, v.sistema || 'inferior')
+    + (emb || v.trilho === 'embutido' ? cartoes('Trilho', V, 'trilho', { sobreposto: 'Sobreposto (aparente)', embutido: 'Embutido (canal na chapa)' }, v.trilho || 'sobreposto') : '')
+    + `<p class="dica largo" style="grid-column:1/-1;margin:0">Descontos da folha: os do manual do kit de correr.</p>`
+    + campoD('Desconto em cima', inp(V, 'dCima', v.dCima || 0)) + campoD('Desconto embaixo', inp(V, 'dBaixo', v.dBaixo || 0));
+}
+
 // puxador de uma frente do vão: segue o módulo, ou troca só aqui (cada escolha mostra a do módulo como "padrão")
 function puxVao(m, v) {
   const qm = M.cfg(m, padrao), e = { ...qm };
@@ -611,7 +620,7 @@ function desenharVao() {
       ${alt ? `<div class="amb-campos">
         ${cartoes('Frentes das partes', V, 'inteira', { sep: 'Separadas (cada parte a sua)', porta: '1 porta inteira', '2portas': '2 portas inteiras', correr: 'Correr inteira' }, v.inteira || 'sep')}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
-        ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
+        ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${['porta', '2portas', 'correr'].includes(v.inteira) ? puxVao(m, v) : ''}
       </div>` : ''}
       <div class="acoes" style="justify-content:flex-start">
@@ -641,7 +650,7 @@ function desenharVao() {
         ${ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira) ? cartoes('Dentro', V, 'frente', { nenhuma: 'Prateleiras', gavetas: 'Gavetas embutidas' }, v.frente === 'gavetas' ? 'gavetas' : 'nenhuma', 'dentroInt') : cartoes('Frente', V, 'frente', { nenhuma: 'Sem frente', porta: '1 porta', '2portas': '2 portas', gavetas: 'Gavetas', correr: 'Porta de correr', basculante: 'Basculante', tempero: 'Porta-tempero', lixeira: 'Lixeira deslizante' }, v.frente)}
         ${gav && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? cartoes('Gaveta', V, 'gEmb', { nao: 'Externa (com frente)', sim: 'Embutida (atrás da porta)' }, v.gEmb === 'sim' ? 'sim' : 'nao') : ''}
         ${gav ? campoD('Quantas gavetas', inp(V, 'gav', v.gav)) : ['colmeia', 'adega', 'eletro'].includes(v.interno) || ['tempero', 'lixeira'].includes(v.frente) ? '' : campoD('Prateleiras soltas', inp(V, 'prat', v.prat))}
-        ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) : ''}
+        ${v.frente === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
         ${['porta', '2portas', 'correr', 'basculante'].includes(v.frente) ? campoD('Gavetas internas', inp(V, 'gInt', v.gInt || 0)) : ''}
         ${(['porta', '2portas', 'correr', 'basculante'].includes(v.frente) && v.gInt > 0) || (gav && (v.gEmb === 'sim' || dentroInteira)) ? campoD('Altura de cada gaveta interna (bandeja: 100)', inp(V, 'gIntAlt', v.gIntAlt || '', `${mm(M.cfg(m, padrao).gIntAlt)} (padrão)`)) : ''}
         ${v.frente === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, M.ladoDobDe(v, m)) : ''}
@@ -675,7 +684,7 @@ function desenharVao() {
   }));
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
-    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'interno' && v.interno === 'giratoria') v.prat = 0;   // as bandejas ocupam o canto
     redesenha();

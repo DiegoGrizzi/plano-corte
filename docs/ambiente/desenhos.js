@@ -362,3 +362,12 @@ Object.assign(DESENHOS, {
   'med:cL': med(r(11, 5, 38, 40, false, CLARO) + r(13, 7, 34, 36, false, '#fff') + seta(13, 47, 47, 47), 'de cima'),
   'med:cC': med(r(11, 5, 38, 40, false, CLARO) + r(13, 7, 34, 36, false, '#fff') + seta(53, 7, 53, 43), 'de cima'),
 });
+// porta de correr: sistema, trilho e descontos (de lado)
+Object.assign(DESENHOS, {
+  'sistema:inferior': svg(`<path d="M6 4 h48 M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 8, 6, 32, true) + `<circle cx="27" cy="41" r="2.5" fill="${AZL}"/>` + r(22, 43, 10, 2, false, '#888'), 'de lado'),
+  'sistema:suspensa': svg(`<path d="M6 4 h48 M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(22, 5, 10, 3, false, '#888') + `<circle cx="27" cy="9" r="2.5" fill="${AZL}"/>` + r(24, 11, 6, 30, true), 'de lado'),
+  'trilho:sobreposto': svg(r(6, 4, 48, 5, false, CLARO) + r(20, 9, 16, 3, false, '#888') + r(22, 12, 5, 30, true) + r(30, 12, 5, 30, true), 'de lado'),
+  'trilho:embutido': svg(r(6, 4, 48, 8, false, CLARO) + `<path d="M20 12 v-4 h16 v4" fill="#fff" stroke="#888"/>` + r(22, 10, 5, 32, true) + r(30, 10, 5, 32, true), 'de lado'),
+  'med:dCima': med(`<path d="M6 6 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 6, 8, 4, false, '#888') + r(24, 14, 8, 30, true) + seta(40, 6, 40, 14), 'de lado'),
+  'med:dBaixo': med(`<path d="M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 6, 8, 30, true) + `<circle cx="28" cy="40" r="3" fill="${AZL}"/>` + seta(40, 36, 40, 44), 'de lado'),
+});

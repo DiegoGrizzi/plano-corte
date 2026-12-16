@@ -653,3 +653,16 @@ test('partes avulsas: painel ripado, prateleira, mesa e cama', () => {
   const king = M.normalizar({ ...ca, colchao: 'king' });
   assert.strictEqual(M.montar(king).pecas.filter(p => p.nome === 'Estrado').length, 2);
 });
+
+test('porta de correr: suspensa, trilho embutido com canal e descontos do kit', () => {
+  const g = { ...M.novoModulo('roupeiro'), over: { frentes: 'embutida' }, vao: M.novoVao({ frente: 'correr', folhas: 2, sistema: 'suspensa', trilho: 'embutido', dCima: 40, dBaixo: 10 }) };
+  assert.deepStrictEqual(M.problemas(g), []);
+  const { pecas } = M.montar(g);
+  const fs = pecas.filter(p => p.nome === 'Porta de correr');
+  const sem = M.montar({ ...g, vao: M.novoVao({ frente: 'correr', folhas: 2 }) }).pecas.filter(p => p.nome === 'Porta de correr');
+  assert.strictEqual(fs[0].y1 - fs[0].y0, sem[0].y1 - sem[0].y0 - 50);
+  assert.ok(pecas.some(p => /canal do trilho de correr embaixo/.test(p.obs || '')));
+  assert.ok(pecas.some(p => /canal da guia de baixo/.test(p.obs || '')));
+  assert.ok(M.ferragens(g).some(t => /porta de correr suspensa 2 folhas: trilho superior embutido/.test(t)));
+  assert.ok(M.problemas({ ...g, over: {} }).some(t => /trilho embutido .* é para frentes embutidas/.test(t)));
+});
