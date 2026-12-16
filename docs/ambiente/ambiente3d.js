@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161636';
-import { DESENHOS } from './desenhos.js?v=202612161636';
-import * as S from './sala.js?v=202612161636';
-import { folha2d } from './vista2d.js?v=202612161636';
+import * as M from './modelo.js?v=202612161645';
+import { DESENHOS } from './desenhos.js?v=202612161645';
+import * as S from './sala.js?v=202612161645';
+import { folha2d } from './vista2d.js?v=202612161645';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -950,6 +950,7 @@ function desenharVao() {
         ${v.frente && v.frente !== 'nenhuma' && !(ach?.pai && ['porta', '2portas', 'correr'].includes(ach.pai.inteira)) ? corFrenteVao(v, m) : ''}`)}
       ${secV('Dentro do vão', `
         ${!gav && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado', colmeia: 'Colmeia', adega: 'Adega', pano: 'Porta-pano', eletro: 'Forno / micro-ondas' }, v.interno || 'nenhum') : ''}
+        ${v.interno === 'pano' ? cartoes('Porta-pano do lado (olhando de frente)', V, 'ladoPano', { E: 'Esquerdo', D: 'Direito' }, v.ladoPano === 'E' ? 'E' : 'D') : ''}
         ${v.interno === 'sapateira' || v.interno === 'aramado' ? campo(v.interno === 'sapateira' ? 'Quantas sapateiras (0 = enche)' : 'Quantos cestos', inp(V, 'qtd', v.qtd || 0)) : ''}
         ${v.interno === 'colmeia' ? campoD('Colunas', inp(V, 'colX', v.colX || 3)) + campoD('Linhas', inp(V, 'colY', v.colY || 3))
           + cartoes('Peça inteira', V, 'colTipo', { div: 'Prateleiras inteiras (divisória repartida)', prat: 'Divisórias inteiras (prateleira repartida)' }, v.colTipo || 'div') : ''}
@@ -986,7 +987,7 @@ function desenharVao() {
   box.querySelectorAll('[data-vcampo]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.vcampo;
     if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
-    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led', 'pModo'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
+    v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led', 'pModo', 'ladoPano'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'prat') v.pAlturas = (v.pAlturas || []).slice(0, v.prat + 1);
     if (k === 'pModo') { delete v.pModo; if (el.value === 'auto') v.pAlturas = []; else v.pModo = 'medida'; }
@@ -1063,7 +1064,7 @@ function desenharPecas() {
   const m2 = (n) => n.toFixed(2).replace('.', ',');
   const porCor = (obj, un, fe) => Object.entries(obj).map(([k, n]) => { const [c, e] = k.split('|'); return { c, e: Number(e), n }; })
     .sort((a, b) => a.c.localeCompare(b.c, 'pt-BR') || a.e - b.e).map(x => `<tr><td>${x.c}</td><td class="num">${String(x.e).replace('.', ',')} mm</td><td class="num">${m2(x.n)} ${un}</td></tr>`).join('');
-  $('ambPecas').innerHTML = `<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Cor</th><th>Fita de borda</th></tr></thead>
+  $('ambPecas').innerHTML = `<p class="dica" style="margin:8px 0">Esquerda e direita: sempre de quem olha o móvel de frente, como aparece no 3D. É assim que monta.</p><table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Cor</th><th>Fita de borda</th></tr></thead>
     <tbody>${linhas.join('')}</tbody></table>
     ${Object.keys(area).length ? `<h3 class="amb-tit" style="margin-top:14px">Chapa e fita por cor</h3>
     <div style="display:flex;gap:28px;flex-wrap:wrap">

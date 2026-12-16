@@ -871,3 +871,15 @@ test('roda-teto: só na frente, 3 lados ou em L', () => {
   const d = rts({ ...base, rtLados: 'D' });
   assert.ok(d.some(p => p.x1 === base.L && p.z0 === 0 && p.x1 - p.x0 < 30));
 });
+
+test('porta-pano: lado esquerdo ou direito, olhando de frente (x = 0 é a esquerda)', () => {
+  const m = M.novoModulo('balcao');
+  m.vao.interno = 'pano';
+  const pp = (mm) => M.montar(mm).pecas.find(p => p.nome === 'Porta-pano');
+  const d = pp(m);
+  assert.ok(d.x0 > m.L / 2, 'padrão: direita');
+  m.vao.ladoPano = 'E';
+  const e = pp(m);
+  assert.ok(e.x1 < m.L / 2, 'esquerda');
+  assert.ok(M.ferragens(m).some(t => /lateral esquerda/.test(t)));
+});

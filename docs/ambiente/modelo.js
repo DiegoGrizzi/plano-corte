@@ -5,7 +5,7 @@
 // final recebe prateleiras soltas e uma frente (nenhuma, 1 porta, 2 portas ou gavetas). As regras de construção vêm
 // do PADRÃO DA FÁBRICA (vale para todos os módulos); cada módulo pode trocar só o que precisar (m.over).
 //
-// Coordenadas do módulo em mm: x = largura (0 = esquerda), y = altura (0 = chão do módulo), z = profundidade
+// Coordenadas do módulo em mm: x = largura (0 = esquerda de quem olha o móvel de frente; vale para tudo: 3D, lista e montagem), y = altura (0 = chão do módulo), z = profundidade
 // (0 = parede). Cada peça é uma caixa [x0,x1]×[y0,y1]×[z0,z1]; a espessura é o lado igual a `esp`.
 
 // ---------- Padrão da fábrica ----------
@@ -1308,7 +1308,9 @@ function internos(v, rect, yb, ctx, reg) {
   } else if (v.interno === 'pano') {
     // porta-pano: varões deslizantes presos na lateral, atrás da porta
     const y = rect.y1 - 60;
-    met('Porta-pano', rect.x1 - 70, rect.x1 - 10, y - 30, y, zc + 20, Pf - 20, `porta-pano deslizante (${fmt(Math.min(500, Math.floor((prof - 30) / 50) * 50))} mm)`);
+    // lado (olhando o móvel de frente): direito por padrão ou esquerdo
+    const esq = v.ladoPano === 'E', xp = esq ? rect.x0 + 10 : rect.x1 - 70;
+    met('Porta-pano', xp, xp + 60, y - 30, y, zc + 20, Pf - 20, `porta-pano deslizante (${fmt(Math.min(500, Math.floor((prof - 30) / 50) * 50))} mm), na lateral ${esq ? 'esquerda' : 'direita'} do vão (olhando de frente)`);
   } else if (v.interno === 'eletro') {
     // nicho de forno ou micro-ondas de embutir: medidas do nicho do manual do aparelho (as digitadas) ou as comuns
     const T = ELETRO[v.eletro] || ELETRO.forno, nl = v.eL > 0 ? v.eL : T.L, na = v.eA > 0 ? v.eA : T.A, np = v.eP > 0 ? v.eP : T.P;
