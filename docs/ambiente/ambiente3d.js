@@ -3,8 +3,9 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161348';
-import { DESENHOS } from './desenhos.js?v=202612161348';
+import * as M from './modelo.js?v=202612161353';
+import { DESENHOS } from './desenhos.js?v=202612161353';
+import * as S from './sala.js?v=202612161353';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -17,6 +18,8 @@ if (padrao.fixPrat === 'queijinho') padrao.fixPrat = 'cantoneira';   // nome ant
 padrao = M.migPega(padrao, 0);   // pega antiga → posição + modelo do puxador
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
+const CHAVE_SALA = 'ambiente3d.sala';
+let sala = { ...S.SALA_PADRAO, ...lerJson(CHAVE_SALA, {}) };
 let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;
 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
@@ -32,10 +35,11 @@ function carregar() {
   if (Array.isArray(v1)) return v1.map(M.migrarV1);
   return [M.novoModulo('balcaoMisto'), M.novoModulo('balcaoGav'), M.novoModulo('torre'), M.novoModulo('aereo')];
 }
-const salvar = () => { localStorage.setItem(CHAVE, JSON.stringify(ambiente)); localStorage.setItem(CHAVE_PADRAO, JSON.stringify(padrao)); };
+const salvar = () => { localStorage.setItem(CHAVE, JSON.stringify(ambiente)); localStorage.setItem(CHAVE_PADRAO, JSON.stringify(padrao)); localStorage.setItem(CHAVE_SALA, JSON.stringify(sala)); };
 const espPadrao = () => (espLista.includes(15) ? 15 : espLista[0]);
 const modAtual = () => ambiente[sel];
-const problemas = (m) => M.problemas(m, padrao);
+// avisos do módulo + os do ambiente (bate em outro módulo, passa da parede ou do teto)
+const problemas = (m) => { const i = ambiente.indexOf(m); return [...M.problemas(m, padrao), ...(i >= 0 ? S.conflitos(ambiente, sala)[i] : [])]; };
 
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
@@ -60,13 +64,45 @@ function iniciar3d() {
   new ResizeObserver(ajustarTamanho).observe(box);
   ajustarTamanho();
   // clique (sem arrastar): seleciona o módulo e o vão onde clicou
-  let ini = null;
-  renderer.domElement.addEventListener('pointerdown', (ev) => { ini = [ev.clientX, ev.clientY]; });
-  renderer.domElement.addEventListener('pointerup', (ev) => {
-    if (!ini || Math.hypot(ev.clientX - ini[0], ev.clientY - ini[1]) > 4) return;
-    const r = renderer.domElement.getBoundingClientRect();
-    const ray = new THREE.Raycaster();
+  // arrastar o módulo selecionado: corre ao longo da parede dele e encaixa nos vizinhos e nas pontas da parede
+  let ini = null, arr = null, pedido = 0;
+  const raio = (ev) => {
+    const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    return ray;
+  };
+  renderer.domElement.addEventListener('pointerdown', (ev) => {
+    ini = [ev.clientX, ev.clientY];
+    if (ev.button !== 0) return;
+    const hit = raio(ev).intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod === sel))[0];
+    if (!hit) return;
+    const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y), ps = S.posicoes(ambiente, sala);
+    // fixa a posição de quem está na mesma parede (senão os automáticos andariam junto)
+    ambiente.forEach((m, i) => { if (ps[i].parede === ps[sel].parede && !Number.isFinite(m.pos)) m.pos = ps[i].o; });
+    arr = { plano, p0: hit.point.clone(), o0: ps[sel].o, parede: ps[sel].parede, mexeu: false };
+    controles.enabled = false;
+    renderer.domElement.setPointerCapture(ev.pointerId);
+  });
+  renderer.domElement.addEventListener('pointermove', (ev) => {
+    if (!arr) return;
+    const p = new THREE.Vector3();
+    if (!raio(ev).ray.intersectPlane(arr.plano, p)) return;
+    const d = arr.parede === 'fundo' ? p.x - arr.p0.x : arr.parede === 'E' ? p.z - arr.p0.z : p.z - arr.p0.z;
+    const o = S.encaixar(ambiente, sel, arr.o0 + d, sala);
+    if (o === ambiente[sel].pos) return;
+    ambiente[sel].pos = o; arr.mexeu = true;
+    if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; desenhar3d(); });
+  });
+  const soltar = () => {
+    if (!arr) return;
+    const mexeu = arr.mexeu; arr = null; controles.enabled = true;
+    if (mexeu) { ini = null; tudo(); }
+  };
+  renderer.domElement.addEventListener('pointercancel', soltar);
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    soltar();
+    if (!ini || Math.hypot(ev.clientX - ini[0], ev.clientY - ini[1]) > 4) return;
+    const ray = raio(ev);
     const av = ray.intersectObjects(grupo.children.filter(o => o.isSprite && o.userData.aviso !== undefined))[0];
     if (av) {
       const i = av.object.userData.aviso, m = ambiente[i];
@@ -96,12 +132,12 @@ function caixa3d(x0, x1, y0, y1, z0, z1, mat) {
 
 function desenhar3d() {
   grupo.children.slice().forEach(o => { grupo.remove(o); if (!o.isSprite) o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
-  const maior = Math.max(ambiente.reduce((s, m) => s + (m.L || 0), 0), ...ambiente.map(m => (m.chao || 0) + (m.A || 0)));
+  const lim = limites();
+  const maior = Math.max(lim.x1 - lim.x0, lim.y1);
   tamTexto = Math.min(220, Math.max(40, maior * 0.045));
-  let x = 0;
-  const xs = [];
+  const ps = S.posicoes(ambiente, sala);
   ambiente.forEach((m, i) => {
-    xs.push(x);
+    const pos = ps[i];
     if (desenhavel(m)) {
       const { pecas, regioes, erros } = M.montar(m, padrao);
       const comErro = problemas(m).length > 0;
@@ -113,7 +149,8 @@ function desenhar3d() {
         const mat = new THREE.MeshStandardMaterial({ color: CORES[p.cls], roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
           transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
         for (const b of pedacos(p)) {
-          const mesh = caixa3d(x + b.x0, x + b.x1, m.chao + b.y0, m.chao + b.y1, b.z0, b.z1, mat);
+          const w = pos.caixa(b);
+          const mesh = caixa3d(w.x0, w.x1, m.chao + b.y0, m.chao + b.y1, w.z0, w.z1, mat);
           mesh.userData = { mod: i, vao: p.vao };
           const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
           linhas.position.copy(mesh.position);
@@ -123,29 +160,53 @@ function desenhar3d() {
       // áreas dos vãos finais: invisíveis, só para dar para clicar num vão vazio
       for (const r of regioes) {
         if (!r.folha) continue;
-        const alvo = caixa3d(x + r.x0, x + r.x1, m.chao + r.y0, m.chao + r.y1, r.z0, r.z1, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+        const w = pos.caixa(r);
+        const alvo = caixa3d(w.x0, w.x1, m.chao + r.y0, m.chao + r.y1, w.z0, w.z1, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
         alvo.userData = { mod: i, vao: r.id };
         grupo.add(alvo);
       }
       // vãos com problema: caixa vermelha transparente + aviso em cima do módulo
-      for (const id of erros) for (const r of regioes.filter(g => g.id === id)) realcar(x, m, r, VERMELHO, 0.22);
+      for (const id of erros) for (const r of regioes.filter(g => g.id === id)) realcar(pos, m, r, VERMELHO, 0.22);
       if (comErro) {
         const sp = rotulo('⚠ ver aviso', '#d1242f');
-        sp.position.set(x + m.L / 2, m.chao + m.A + (mostrarMedidas ? 200 : 80), m.P);
+        sp.position.set(...ptM(pos, m.L / 2, m.chao + m.A + (mostrarMedidas ? 200 : 80), m.P));
         sp.userData = { aviso: i };
         grupo.add(sp);
       }
       // vão selecionado: caixa azul transparente
-      if (i === sel && selVao !== m.vao.id && !erros.includes(selVao)) for (const r of regioes.filter(g => g.id === selVao)) realcar(x, m, r, AZUL, 0.16);
-      if (mostrarInternas) internas(x, m, regioes);
+      if (i === sel && selVao !== m.vao.id && !erros.includes(selVao)) for (const r of regioes.filter(g => g.id === selVao)) realcar(pos, m, r, AZUL, 0.16);
+      if (mostrarInternas) internas(pos, m, regioes);
     }
-    x += m.L || 0;
   });
-  if (mostrarMedidas) cotas(xs, x);
-  const larg = Math.max(x, 1000);
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + 2000, 3000), new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
-  chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, -1, 1500 - 300);
+  if (mostrarMedidas) cotas(ps);
+  // chão e paredes da sala
+  const cx0 = Math.min(lim.x0, 0) - 1000, cx1 = Math.max(lim.x1, sala.W || 0) + 1000, cz1 = Math.max(lim.z1, sala.prof || 0) + 1500;
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(cx1 - cx0, cz1 + 300), new THREE.MeshStandardMaterial({ color: 0xe4ded3 }));
+  chao.rotation.x = -Math.PI / 2; chao.position.set((cx0 + cx1) / 2, -1, (cz1 - 300) / 2);
   grupo.add(chao);
+  if (sala.W > 0) {
+    const H = sala.H > 0 ? sala.H : 2700, matP = new THREE.MeshStandardMaterial({ color: 0xf7f4ee, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+    const parede = (x0, x1, z0, z1) => { const pm = caixa3d(x0, x1, 0, H, z0, z1, matP); pm.renderOrder = -1; grupo.add(pm);
+      const l = new THREE.LineSegments(new THREE.EdgesGeometry(pm.geometry), new THREE.LineBasicMaterial({ color: 0xb8ad98 })); l.position.copy(pm.position); grupo.add(l); };
+    parede(sala.E ? -100 : 0, sala.D ? sala.W + 100 : sala.W, -100, 0);
+    if (sala.E && sala.prof > 0) parede(-100, 0, 0, sala.prof);
+    if (sala.D && sala.prof > 0) parede(sala.W, sala.W + 100, 0, sala.prof);
+  }
+}
+
+// ponto do módulo (x, y, z dentro dele) no mundo
+function ptM(pos, x, y, z) { const w = pos.caixa({ x0: x, x1: x, z0: z, z1: z }); return [w.x0, y, w.z0]; }
+// direção "ao longo da largura" e "para a frente" do módulo no mundo (para os tracinhos das cotas)
+const eixoL = (pos, n) => (pos.parede === 'fundo' ? [n, 0, 0] : [0, 0, n]);
+const eixoP = (pos, n) => (pos.parede === 'fundo' ? [0, 0, n] : [n, 0, 0]);
+// caixa que cabe tudo (módulos e sala), no mundo
+function limites() {
+  const ps = S.posicoes(ambiente, sala), b = { x0: 0, x1: Math.max(800, sala.W || 0), y1: 800, z1: Math.max(600, sala.prof || 0) };
+  ambiente.forEach((m, i) => S.volumes(m).forEach(v => {
+    const w = ps[i].caixa(v);
+    b.x0 = Math.min(b.x0, w.x0); b.x1 = Math.max(b.x1, w.x1); b.z1 = Math.max(b.z1, w.z1); b.y1 = Math.max(b.y1, (m.chao || 0) + v.y1);
+  }));
+  return b;
 }
 
 // peça com recortes (cantos tirados em y × z): fatia na altura e tira da profundidade o que o recorte ocupa
@@ -162,8 +223,9 @@ function pedacos(p) {
   return out;
 }
 
-function realcar(x, m, r, cor, opac) {
-  const realce = caixa3d(x + r.x0 + 2, x + r.x1 - 2, m.chao + r.y0 + 2, m.chao + r.y1 - 2, r.z0 + 2, r.z1 + (mostrarPortas ? m.esp + 4 : 2),
+function realcar(pos, m, r, cor, opac) {
+  const w = pos.caixa({ x0: r.x0 + 2, x1: r.x1 - 2, z0: r.z0 + 2, z1: r.z1 + (mostrarPortas ? m.esp + 4 : 2) });
+  const realce = caixa3d(w.x0, w.x1, m.chao + r.y0 + 2, m.chao + r.y1 - 2, w.z0, w.z1,
     new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: opac, depthWrite: false }));
   const borda = new THREE.LineSegments(new THREE.EdgesGeometry(realce.geometry), new THREE.LineBasicMaterial({ color: cor }));
   borda.position.copy(realce.position);
@@ -172,16 +234,16 @@ function realcar(x, m, r, cor, opac) {
 
 // medidas internas: largura e altura livres de cada vão final (e o espaço entre as prateleiras soltas)
 const COR_INT = '#9a3412';
-function internas(x, m, regioes) {
+function internas(pos, m, regioes) {
   const t = tamTexto;
   tamTexto = Math.max(30, t * 0.7);
   for (const r of regioes) {
     if (!r.folha) continue;
     const z = r.z1 + 2, w = r.x1 - r.x0, h = r.y1 - r.y0;
     const y = m.chao + r.y0 + Math.min(h * 0.25, 120);
-    cota([x + r.x0, y, z], [x + r.x1, y, z], [0, 15, 0], COR_INT);
-    const xv = x + r.x0 + Math.min(w * 0.25, 120);
-    for (const [a, b] of r.alturas) cota([xv, m.chao + a, z], [xv, m.chao + b, z], [15, 0, 0], COR_INT);
+    cota(ptM(pos, r.x0, y, z), ptM(pos, r.x1, y, z), [0, 15, 0], COR_INT);
+    const xv = r.x0 + Math.min(w * 0.25, 120);
+    for (const [a, b] of r.alturas) cota(ptM(pos, xv, m.chao + a, z), ptM(pos, xv, m.chao + b, z), eixoL(pos, 15), COR_INT);
   }
   tamTexto = t;
 }
@@ -208,32 +270,30 @@ function cota(a, b, t, cor = '#1f3b5c') {
   sp.position.copy(A).add(B).multiplyScalar(0.5);
   grupo.add(linha, sp);
 }
-function cotas(xs, total) {
-  let topo = 0;
+function cotas(ps) {
+  let topo = 0, x0 = Infinity, x1 = -Infinity;
   ambiente.forEach((m, i) => {
     if (!desenhavel(m)) return;
-    const x = xs[i], z = fundura(m) + m.esp + 30, yT = m.chao + m.A;
+    const pos = ps[i], z = fundura(m) + m.esp + 30, yT = m.chao + m.A + (m.rodaTeto > 0 ? m.rodaTeto : 0);
     topo = Math.max(topo, yT);
-    cota([x, yT + 90, z], [x + m.L, yT + 90, z], [0, 25, 0]);
-    const xa = x + m.L - Math.min(70, m.L / 4);
-    cota([xa, m.chao, z], [xa, yT, z], [25, 0, 0]);
-    if (m.chao > 0) cota([xa, 0, z], [xa, m.chao, z], [25, 0, 0]);
-    cota([xa, yT + 30, 0], [xa, yT + 30, fundura(m)], [25, 0, 0]);
-    if (m.forma === 'L') { const xl = m.ladoL === 'E' ? x + m.P : x + m.L - m.P; cota([xl, yT + 30, 0], [xl, yT + 30, m.P], [25, 0, 0]); }
+    if (pos.parede === 'fundo') { x0 = Math.min(x0, pos.o); x1 = Math.max(x1, pos.o + m.L); }
+    cota(ptM(pos, 0, yT + 90, z), ptM(pos, m.L, yT + 90, z), [0, 25, 0]);
+    const xa = m.L - Math.min(70, m.L / 4);
+    cota(ptM(pos, xa, m.chao, z), ptM(pos, xa, m.chao + m.A, z), eixoL(pos, 25));
+    if (m.chao > 0) cota(ptM(pos, xa, 0, z), ptM(pos, xa, m.chao, z), eixoL(pos, 25));
+    cota(ptM(pos, xa, yT + 30, 0), ptM(pos, xa, yT + 30, fundura(m)), eixoL(pos, 25));
+    if (m.forma === 'L') { const xl = m.ladoL === 'E' ? m.P : m.L - m.P; cota(ptM(pos, xl, yT + 30, 0), ptM(pos, xl, yT + 30, m.P), eixoL(pos, 25)); }
   });
-  if (ambiente.length > 1 && total > 0) cota([0, topo + 260, 30], [total, topo + 260, 30], [0, 25, 0]);
+  if (ambiente.filter((m, i) => ps[i].parede === 'fundo').length > 1 && x1 > x0) cota([x0, topo + 260, 30], [x1, topo + 260, 30], [0, 25, 0]);
 }
 
-// até onde o módulo vem para a frente (o canto em L vem até a medida da outra parede)
-const fundura = (m) => (m.forma === 'L' ? Math.max(m.L2 || 0, m.P || 0) : m.P || 0);
+const fundura = S.fundura;
 function enquadrar() {
-  const larg = Math.max(ambiente.reduce((s, m) => s + (m.L || 0), 0), 800);
-  const alt = Math.max(...ambiente.map(m => (m.chao || 0) + (m.A || 0)), 800);
-  const prof = Math.max(600, ...ambiente.map(fundura));
-  controles.target.set(larg / 2, alt / 2, prof / 2);
+  const b = limites(), larg = b.x1 - b.x0, alt = b.y1, prof = b.z1;
+  controles.target.set((b.x0 + b.x1) / 2, alt / 2, prof / 2);
   const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
   const dist = Math.max(larg / 2 / th, alt / 2 / tv) * 1.25 + prof;
-  camera.position.set(larg / 2 + dist * 0.3, alt / 2 + dist * 0.18, dist);
+  camera.position.set((b.x0 + b.x1) / 2 + dist * 0.3, alt / 2 + dist * 0.18, dist);
   controles.update();
 }
 
@@ -422,6 +482,24 @@ const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima
 const NUM_MOD = Object.keys(ROT_NUM);
 
 // ---------- Lista de módulos ----------
+// paredes da sala: medidas e quais paredes existem (sem largura = sem paredes desenhadas)
+function desenharSala() {
+  const D = 'data-sala';
+  $('ambSala').innerHTML = `<div class="amb-campos">
+      ${campoD('Parede do fundo (0 = sem paredes)', inp(D, 'W', sala.W || 0))}
+      ${campoD('Pé-direito', inp(D, 'H', sala.H || ''))}
+      ${cartoes('Parede da esquerda', D, 'E', { nao: 'Sem', sim: 'Com' }, sala.E ? 'sim' : 'nao', 'salaE')}
+      ${cartoes('Parede da direita', D, 'D', { nao: 'Sem', sim: 'Com' }, sala.D ? 'sim' : 'nao', 'salaD')}
+      ${sala.E || sala.D ? campoD('Comprimento das paredes do lado', inp(D, 'prof', sala.prof || '')) : ''}
+    </div>`;
+  $('ambSala').querySelectorAll('[data-sala]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    const k = el.dataset.sala;
+    sala[k] = k === 'E' || k === 'D' ? el.value === 'sim' : Math.max(0, num(el.value) || 0);
+    if (el.tagName === 'SELECT') desenharSala();
+    tudo(false);
+  }));
+}
+
 function desenharLista() {
   $('ambLista').innerHTML = ambiente.map((m, i) =>
     `<button class="${i === sel ? 'ativo' : ''}" data-i="${i}">${i + 1} · ${m.nome} ${mm(m.L)}</button>`).join('')
@@ -500,8 +578,14 @@ function desenharEditor() {
           .map(k => campoD(ROT_NUM[k], inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`))).join('')}
       </div>
     </details>`}
+    <p class="amb-sec">Onde fica no ambiente</p>
+    <div class="amb-campos">
+      ${cartoes('Parede', D, 'parede', { fundo: 'Do fundo', E: 'Da esquerda', D: 'Da direita' }, m.parede || 'fundo')}
+      ${campoD('Distância do canto', inp(D, 'pos', Number.isFinite(m.pos) ? m.pos : '', `${mm(S.posicoes(ambiente, sala)[sel].o)} (encostado no anterior)`))}
+      <p class="dica largo" style="grid-column:1/-1;margin:0">Ou arraste o módulo selecionado no 3D: ele corre na parede e encaixa nos vizinhos.</p>
+    </div>
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
-      <button id="ambEsq" class="pequeno" title="Mover para a esquerda">←</button><button id="ambDir" class="pequeno" title="Mover para a direita">→</button>
+      <button id="ambEsq" class="pequeno" title="Passar para antes na lista (e na parede, se estiver encostado)">←</button><button id="ambDir" class="pequeno" title="Passar para depois na lista (e na parede, se estiver encostado)">→</button>
       <button id="ambDup" class="pequeno">Duplicar</button><button id="ambMeu" class="pequeno" title="Guarda este módulo para usar de novo em outros ambientes">Salvar em meus modelos</button><button id="ambDel" class="pequeno perigo">Remover</button>
     </div>
     <div id="ambVao" class="amb-vao"></div>
@@ -513,7 +597,8 @@ function desenharEditor() {
       m.over = { ...(m.over || {}) }; const c = k.slice(2), n = num(el.value);
       if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
-    else if (['cego', 'reg'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
+    else if (['cego', 'reg', 'pos'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
+    else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
     else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     if (simples) {
@@ -535,7 +620,7 @@ function desenharEditor() {
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);
-  $('ambDup').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.vao = M.clonarVao(c.vao); ambiente.splice(sel + 1, 0, c); sel++; selVao = c.vao.id; tudo(); };
+  $('ambDup').onclick = () => { const c = JSON.parse(JSON.stringify(m)); c.vao = M.clonarVao(c.vao); if (Number.isFinite(c.pos)) c.pos += c.L; ambiente.splice(sel + 1, 0, c); sel++; selVao = c.vao.id; tudo(); };
   $('ambMeu').onclick = () => salvarMeuModelo(m);
   $('ambDel').onclick = () => { ambiente.splice(sel, 1); sel = Math.max(0, sel - 1); selVao = ambiente[sel]?.vao?.id; tudo(); };
   desenharVao();
@@ -843,6 +928,7 @@ async function preparar() {
     s.dispatchEvent(new Event('change'));
   });
   desenharPadrao();
+  desenharSala();
   iniciar3d();
   tudo();
   enquadrar();

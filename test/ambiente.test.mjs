@@ -666,3 +666,32 @@ test('porta de correr: suspensa, trilho embutido com canal e descontos do kit', 
   assert.ok(M.ferragens(g).some(t => /porta de correr suspensa 2 folhas: trilho superior embutido/.test(t)));
   assert.ok(M.problemas({ ...g, over: {} }).some(t => /trilho embutido .* é para frentes embutidas/.test(t)));
 });
+
+test('sala: posição nas paredes, colisão entre módulos e encaixe ao arrastar', async () => {
+  const S = await import('../docs/ambiente/sala.js');
+  const a = M.novoModulo('balcao'), b = M.novoModulo('balcao'), c = { ...M.novoModulo('aereo'), parede: 'E' };
+  let ps = S.posicoes([a, b, c]);
+  assert.deepStrictEqual(ps.map(p => p.o), [0, 800, 550]);   // na esquerda, começa depois da fundura do fundo
+  // girado na parede da esquerda: a profundidade vira x e a largura vira z
+  const w = ps[2].caixa({ x0: 0, x1: c.L, z0: 0, z1: c.P });
+  assert.deepStrictEqual([w.x0, w.x1, w.z0, w.z1], [0, c.P, 550, 550 + c.L]);
+  assert.deepStrictEqual(S.conflitos([a, b, c]).flat(), []);
+  // um em cima do outro: os dois avisam
+  const out = S.conflitos([a, { ...b, pos: 400 }]);
+  assert.match(out[0][0], /Bate no módulo 2/);
+  assert.match(out[1][0], /Bate no módulo 1/);
+  // aéreo acima do balcão, na mesma posição: não bate
+  assert.deepStrictEqual(S.conflitos([a, { ...M.novoModulo('aereo'), pos: 0 }]).flat(), []);
+  // sala: passa da parede e do teto; parede que não existe
+  const sala = { W: 1500, prof: 2000, H: 2000, E: false, D: false };
+  const r = S.conflitos([a, b, { ...c, A: 700, chao: 1500 }], sala);
+  assert.match(r[1][0], /Passa 100 mm do fim da parede/);
+  assert.ok(r[2].some(t => /parede esquerda, que não existe/.test(t)) && r[2].some(t => /Passa 200 mm do teto/.test(t)));
+  // arrastar: perto do vizinho encaixa nele; longe fica onde soltou
+  assert.strictEqual(S.encaixar([a, b], 1, 830), 800);
+  assert.strictEqual(S.encaixar([a, b], 1, 1000), 1000);
+  assert.strictEqual(S.encaixar([a, { ...b, L: 600 }], 1, 880, sala), 1500 - 600);
+  // canto em L na parede do fundo + balcão na esquerda depois dele: não bate
+  const l = M.novoModulo('cantoL');
+  assert.deepStrictEqual(S.conflitos([{ ...l, ladoL: 'E' }, { ...b, parede: 'E' }]).flat(), []);
+});

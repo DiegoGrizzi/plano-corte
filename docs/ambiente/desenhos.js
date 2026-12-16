@@ -371,3 +371,18 @@ Object.assign(DESENHOS, {
   'med:dCima': med(`<path d="M6 6 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 6, 8, 4, false, '#888') + r(24, 14, 8, 30, true) + seta(40, 6, 40, 14), 'de lado'),
   'med:dBaixo': med(`<path d="M6 44 h48" stroke="${LINHA}" stroke-width="2"/>` + r(24, 6, 8, 30, true) + `<circle cx="28" cy="40" r="3" fill="${AZL}"/>` + seta(40, 36, 40, 44), 'de lado'),
 });
+// sala: paredes e posição do módulo (vista de cima: parede do fundo em cima)
+const planta = (e, d) => `<path d="M${e ? 6 : 10} ${e ? 44 : 6} ${e ? 'V6' : ''} M6 6 H54 ${d ? 'M54 6 V44' : ''}" fill="none" stroke="${LINHA}" stroke-width="3"/>`;
+Object.assign(DESENHOS, {
+  'parede:fundo': svg(planta(true, true) + r(20, 7, 20, 10, true), 'de cima'),
+  'parede:E': svg(planta(true, true) + r(7, 20, 10, 20, true), 'de cima'),
+  'parede:D': svg(planta(true, true) + r(43, 20, 10, 20, true), 'de cima'),
+  'salaE:nao': svg(planta(false, true), 'de cima'),
+  'salaE:sim': svg(planta(true, true), 'de cima'),
+  'salaD:nao': svg(planta(true, false), 'de cima'),
+  'salaD:sim': svg(planta(true, true), 'de cima'),
+  'med:W': med(planta(true, true) + seta(6, 14, 54, 14), 'de cima'),
+  'med:prof': med(planta(true, true) + seta(14, 6, 14, 44), 'de cima'),
+  'med:H': med(`<path d="M6 44 H54 M6 4 H54" stroke="${LINHA}" stroke-width="3"/>` + seta(30, 4, 30, 44), 'de frente'),
+  'med:pos': med(planta(true, true) + r(28, 7, 16, 10, true) + seta(6, 22, 28, 22), 'de cima'),
+});
