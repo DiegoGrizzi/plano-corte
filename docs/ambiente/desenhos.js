@@ -338,3 +338,27 @@ Object.assign(DESENHOS, {
   'med:eP': med(r(8, 8, 36, 30, false, CLARO) + `<rect x="12" y="14" width="30" height="20" fill="#3a3a3a"/>` + seta(12, 44, 42, 44), 'de lado'),
   'med:gIntAlt': med(caixaF() + r(16, 28, 28, 8, true) + seta(52, 28, 52, 36), 'de frente'),
 });
+// partes avulsas: painel, prateleira, mesa, cama
+Object.assign(DESENHOS, {
+  'ripado:liso': svg(r(8, 4, 44, 38, false, CLARO), 'de frente'),
+  'ripado:v': svg(r(8, 4, 44, 38, false, CLARO) + [10, 16, 22, 28, 34, 40, 46].map(x => r(x, 4, 4, 38, true)).join(''), 'de frente'),
+  'ripado:h': svg(r(8, 4, 44, 38, false, CLARO) + [6, 13, 20, 27, 34].map(y => r(8, y, 44, 4, true)).join(''), 'de frente'),
+  'suporte:oculto': svg(`<line x1="8" y1="4" x2="8" y2="44" stroke="${LINHA}" stroke-width="2"/>` + r(8, 20, 44, 6, false, CLARO) + `<path d="M8 23 h30" stroke="${AZL}" stroke-width="2" stroke-dasharray="3 2"/>`, 'de lado'),
+  'suporte:maoFrancesa': svg(`<line x1="8" y1="4" x2="8" y2="44" stroke="${LINHA}" stroke-width="2"/>` + r(8, 16, 44, 4, false, CLARO) + `<path d="M8 20 h30 L8 40" fill="none" stroke="${AZL}" stroke-width="2"/>`, 'de lado'),
+  'suporte:cantoneira': svg(`<line x1="8" y1="4" x2="8" y2="44" stroke="${LINHA}" stroke-width="2"/>` + r(8, 16, 44, 4, false, CLARO) + `<path d="M8 20 h10 M8 20 v10" stroke="${AZL}" stroke-width="3"/>`, 'de lado'),
+  'pes:painel': svg(r(6, 10, 48, 4, false, CLARO) + r(10, 14, 3, 28) + r(47, 14, 3, 28) + r(13, 14, 34, 5), 'de frente'),
+  'pes:metal': svg(r(6, 10, 48, 4, false, CLARO) + `<path d="M12 14 v28 M48 14 v28" stroke="#555" stroke-width="3"/>`, 'de frente'),
+  'colchao:solteiro': svg(r(20, 6, 20, 38, false, CLARO) + r(22, 8, 16, 34, false, '#fff'), 'de cima'),
+  'colchao:solteirao': svg(r(19, 4, 22, 41, false, CLARO) + r(21, 6, 18, 37, false, '#fff'), 'de cima'),
+  'colchao:casal': svg(r(13, 6, 34, 38, false, CLARO) + r(15, 8, 30, 34, false, '#fff'), 'de cima'),
+  'colchao:queen': svg(r(11, 5, 38, 40, false, CLARO) + r(13, 7, 34, 36, false, '#fff'), 'de cima'),
+  'colchao:king': svg(r(7, 4, 46, 41, false, CLARO) + r(9, 6, 42, 37, false, '#fff'), 'de cima'),
+  'colchao:outro': svg(r(11, 5, 38, 40, false, CLARO) + r(13, 7, 34, 36, false, '#fff') + `<text x="30" y="29" font-size="12" text-anchor="middle" fill="${AZL}">?</text>`, 'de cima'),
+  'med:ripaL': med(r(8, 4, 44, 38, false, CLARO) + [12, 24, 36].map(x => r(x, 4, 6, 38, true)).join('') + seta(12, 46, 18, 46), 'de frente'),
+  'med:ripaVao': med(r(8, 4, 44, 38, false, CLARO) + [12, 24, 36].map(x => r(x, 4, 6, 38, true)).join('') + seta(18, 46, 24, 46), 'de frente'),
+  'med:ripaEsp': med(r(20, 4, 4, 40, false, CLARO) + r(24, 4, 5, 40, true) + seta(24, 46, 29, 46), 'de lado'),
+  'med:engrossa': med(r(6, 16, 48, 4, false, CLARO) + r(48, 20, 6, 10, true) + seta(57, 16, 57, 30), 'de lado'),
+  'med:cab': med(r(6, 4, 6, 40, true) + r(12, 28, 42, 12, false, CLARO) + seta(3, 4, 3, 44), 'de lado'),
+  'med:cL': med(r(11, 5, 38, 40, false, CLARO) + r(13, 7, 34, 36, false, '#fff') + seta(13, 47, 47, 47), 'de cima'),
+  'med:cC': med(r(11, 5, 38, 40, false, CLARO) + r(13, 7, 34, 36, false, '#fff') + seta(53, 7, 53, 43), 'de cima'),
+});

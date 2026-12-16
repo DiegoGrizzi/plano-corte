@@ -632,3 +632,24 @@ test('dentro do vão: colmeia, adega, forno, porta-tempero, lixeira, porta-pano,
   assert.strictEqual(ps.length, 4);
   assert.ok(ps.every(p => p.y1 - p.y0 <= 70));
 });
+
+test('partes avulsas: painel ripado, prateleira, mesa e cama', () => {
+  const pa = M.novoModulo('painel', 15);
+  assert.deepStrictEqual(M.problemas(pa), []);
+  const ripas = M.montar(pa).pecas.filter(p => p.nome === 'Ripa');
+  assert.strictEqual(ripas.length, Math.floor((pa.L + 15) / 45));
+  assert.ok(ripas[0].x0 > 0 && Math.abs(ripas[0].x0 - (pa.L - ripas.at(-1).x1)) < 0.01, 'ripas centralizadas');
+  assert.ok(M.problemas({ ...pa, L: 3000 }).some(t => /não cabe numa chapa/.test(t)));
+  const pr = M.novoModulo('prateleira', 15);
+  assert.deepStrictEqual(M.problemas(pr), []);
+  assert.ok(M.ferragens(pr).some(t => /suportes ocultos/.test(t)));
+  assert.ok(M.problemas({ ...pr, engrossa: 0, A: 15 }).some(t => /Suporte oculto/.test(t)));
+  const me = M.novoModulo('mesa', 15);
+  assert.deepStrictEqual(M.problemas(me), []);
+  assert.strictEqual(M.montar(me).pecas.filter(p => p.nome === 'Pé lateral').length, 2);
+  const ca = M.novoModulo('cama', 15);
+  assert.deepStrictEqual(M.problemas(ca), []);
+  assert.strictEqual(ca.L, 1580 + 2 * (20 + 15));
+  const king = M.normalizar({ ...ca, colchao: 'king' });
+  assert.strictEqual(M.montar(king).pecas.filter(p => p.nome === 'Estrado').length, 2);
+});

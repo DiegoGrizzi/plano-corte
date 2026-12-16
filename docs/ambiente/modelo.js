@@ -156,12 +156,32 @@ export const MODELOS = {
       div('v', [folha({ frente: 'porta', interno: 'cabideiro' }), folha({ prat: 4, frente: 'porta', ladoDob: 'D' })])], [400]) },
   comoda: { nome: 'Cômoda / gaveteiro', dica: 'baixo, tampo inteiro aparente', L: 900, A: 900, P: 450, chao: 0, rodape: 100, tampo: 'inteiro', vao: () => folha({ frente: 'gavetas', gav: 4 }) },
   nicho: { nome: 'Nicho / estante', dica: 'caixa aberta, sem frente', L: 600, A: 300, P: 300, chao: 1500, rodape: 0, tampo: 'inteiro', vao: () => folha({}) },
+  // partes avulsas e outros móveis (não são caixa com vão)
+  painel: { grupo: 'avulso', nome: 'Painel', dica: 'liso ou ripado (TV, cabeceira, parede)', forma: 'painel', L: 1800, A: 1200, P: 15, chao: 500, rodape: 0, tampo: 'inteiro', ripado: 'v', vao: () => folha({}) },
+  prateleira: { grupo: 'avulso', nome: 'Prateleira avulsa', dica: 'na parede, com suporte oculto ou mão francesa', forma: 'prateleira', L: 800, A: 15, P: 250, chao: 1500, rodape: 0, tampo: 'inteiro', suporte: 'oculto', engrossa: 30, vao: () => folha({}) },
+  mesa: { grupo: 'avulso', nome: 'Mesa', dica: 'tampo com pés em painel ou de metal', forma: 'mesa', L: 1200, A: 750, P: 600, chao: 0, rodape: 0, tampo: 'inteiro', pes: 'painel', vao: () => folha({}) },
+  cama: { grupo: 'avulso', nome: 'Cama', dica: 'pela medida do colchão, com cabeceira', forma: 'cama', L: 1640, A: 350, P: 2050, chao: 0, rodape: 0, tampo: 'inteiro', colchao: 'queen', cab: 1000, vao: () => folha({}) },
 };
+// colchão (NBR 13579): largura × comprimento
+export const COLCHOES = { solteiro: [880, 1880], solteirao: [960, 2030], casal: [1380, 1880], queen: [1580, 1980], king: [1930, 2030] };
+export const SIMPLES = ['painel', 'prateleira', 'mesa', 'cama'];
+const FOLGA_CAMA = 20;
+// medidas que saem de outras: cama (pelo colchão), painel (fundura = painel + ripa), prateleira (altura = espessura vista)
+export function normalizar(m) {
+  if (m.forma === 'cama') {
+    const c = COLCHOES[m.colchao];
+    if (c) { m.cL = c[0]; m.cC = c[1]; }
+    if (m.cL > 0 && m.cC > 0) { m.L = m.cL + 2 * (FOLGA_CAMA + m.esp); m.P = m.cC + 2 * (FOLGA_CAMA + m.esp); }
+  } else if (m.forma === 'painel') m.P = m.esp + (m.ripado === 'v' || m.ripado === 'h' ? (m.ripaEsp > 0 ? m.ripaEsp : m.esp) : 0);
+  else if (m.forma === 'prateleira') m.A = m.engrossa > m.esp ? m.engrossa : m.esp;
+  return m;
+}
 export function novoModulo(chave, esp = 15) {
   const t = MODELOS[chave];
-  const m = { modelo: chave, nome: t.nome, L: t.L, A: t.A, P: t.P, chao: t.chao, esp, rodape: t.rodape, tampo: t.tampo, over: {}, vao: t.vao() };
-  if (t.forma === 'L') Object.assign(m, { forma: 'L', L2: t.L2, ladoL: 'D' });
-  return m;
+  const { nome, dica, grupo, vao, ...resto } = t;
+  const m = { modelo: chave, nome, ...resto, esp, over: {}, vao: vao() };
+  if (t.forma === 'L') m.ladoL = 'D';
+  return normalizar(m);
 }
 // módulos salvos na versão 1 (prateleiras/portas/gavetas soltos no módulo) viram um vão só
 export function migrarV1(m) {
@@ -226,6 +246,7 @@ export function montar(m, padrao = {}) {
 }
 function montarSemPes(m, padrao = {}) {
   if (m.forma === 'L') return montarL(m, padrao);
+  if (SIMPLES.includes(m.forma)) return montarSimples(m, padrao);
   const t = m.esp > 0 ? (m.espTamp > 0 ? m.espTamp : m.esp) : 0;
   const te = m.tampE === 'sim' ? t : 0, td = m.tampD === 'sim' ? t : 0, tt = m.tampT === 'sim' ? t : 0;
   if (!te && !td && !tt) return montarCaixa(m, padrao);
@@ -340,6 +361,89 @@ function montarL(m, padrao = {}) {
     for (const p of pecas) if (p.lado) p.lado = p.lado === 'E' ? 'D' : 'E';
   }
   return { pecas, regioes, avisos, erros, ferr, furos };
+}
+
+// ---------- Partes avulsas e outros móveis ----------
+const CHAPA = [2750, 1840];
+const cabeNaChapa = (a, b) => (a <= CHAPA[0] && b <= CHAPA[1]) || (a <= CHAPA[1] && b <= CHAPA[0]);
+function montarSimples(m, padrao = {}) {
+  const q = cfg(m, padrao), { L, A, P } = m, e = m.esp, id = m.vao?.id;
+  const pecas = [], avisos = [], erros = [];
+  const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, esp = e) => { const p = { nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao: id }; pecas.push(p); return p; };
+  const met = (nome, x0, x1, y0, y1, z0, z1, ferr) => { const p = add(nome, 'metal', x0, x1, y0, y1, z0, z1, '', 1); p.so3d = true; p.ferr = ferr; return p; };
+  const avisar = (t) => { if (!avisos.includes(t)) avisos.push(t); if (id && !erros.includes(id)) erros.push(id); };
+  const regiao = { id, x0: 0, x1: L, y0: 0, y1: A, z0: 0, z1: P, folha: true, cam: [], alturas: [] };
+  if (m.forma === 'painel') {
+    if (!cabeNaChapa(L, A)) avisar(`Painel de ${fmt(L)} × ${fmt(A)} não cabe numa chapa (${CHAPA.join(' × ')}): divida em partes.`);
+    add('Painel', 'tamp', 0, L, 0, A, 0, e, '4 lados');
+    if (m.ripado === 'v' || m.ripado === 'h') {
+      // ripas por cima do painel: largura, vão entre elas e espessura; centralizadas (sobra igual nas pontas)
+      const rl = m.ripaL > 0 ? m.ripaL : 30, rv = m.ripaVao >= 0 && m.ripaVao !== undefined && m.ripaVao !== '' ? m.ripaVao : 15, er = m.ripaEsp > 0 ? m.ripaEsp : e;
+      const v = m.ripado === 'v', tot = v ? L : A, n = Math.max(1, Math.floor((tot + rv) / (rl + rv))), ini = (tot - (n * rl + (n - 1) * rv)) / 2;
+      for (let k = 0; k < n; k++) {
+        const a = ini + k * (rl + rv);
+        if (v) add('Ripa', 'porta', a, a + rl, 0, A, e, e + er, '2 comprimentos', er);
+        else add('Ripa', 'porta', 0, L, a, a + rl, e, e + er, '2 comprimentos', er);
+      }
+      regiao.ripas = n;
+    }
+  } else if (m.forma === 'prateleira') {
+    // prateleira na parede; engrossada: faixa na frente e nos lados embaixo dela (fica com a altura digitada)
+    const H = m.engrossa > e ? m.engrossa : e;
+    add('Prateleira', 'caixa', 0, L, H - e, H, 0, P, m.engrossa > e ? '' : '1 comprimento');
+    if (m.engrossa > e) {
+      add('Engrossamento · frente', 'caixa', 0, L, 0, H - e, P - e, P, '1 comprimento');
+      add('Engrossamento · lado', 'caixa', 0, e, 0, H - e, 0, P - e, '1 comprimento');
+      add('Engrossamento · lado', 'caixa', L - e, L, 0, H - e, 0, P - e, '1 comprimento');
+    }
+    const n = Math.max(2, Math.ceil(L / 600) + 1), passo = (L - 100) / (n - 1);
+    for (let k = 0; k < n; k++) {
+      const x = 50 + k * passo;
+      if (m.suporte === 'maoFrancesa') met('Mão francesa', x - 10, x + 10, -Math.min(200, P * 0.8), 0, 0, Math.min(P - 20, 200), `mãos francesas ${Math.min(200, Math.floor((P - 20) / 50) * 50)} mm`);
+      else if (m.suporte === 'cantoneira') met('Cantoneira', x - 15, x + 15, -40, 0, 0, 40, 'cantoneiras de prateleira');
+      else met('Suporte oculto', x - 5, x + 5, H - e / 2 - 5, H - e / 2 + 5, -40, Math.min(P - 50, 200), `suportes ocultos para prateleira (pino ${Math.min(200, Math.floor((P - 50) / 10) * 10)} mm)`);
+    }
+    if (m.suporte === 'oculto' || !m.suporte) { if (H < 25) avisar('Suporte oculto pede prateleira de pelo menos 25 de altura: engrosse a prateleira ou troque o suporte.'); }
+    if (L > 900 && m.suporte !== 'maoFrancesa') avisar(`Prateleira de ${fmt(L)}: acima de 900 pode envergar; engrosse ou use mão francesa.`);
+  } else if (m.forma === 'mesa') {
+    const h = m.engrossa > e ? m.engrossa : e;   // tampo com borda engrossada
+    add('Tampo', 'caixa', 0, L, A - e, A, 0, P, '4 lados');
+    if (h > e) {
+      add('Engrossamento · frente', 'caixa', 0, L, A - h, A - e, P - e, P, '1 comprimento');
+      add('Engrossamento · trás', 'caixa', 0, L, A - h, A - e, 0, e, '1 comprimento');
+      add('Engrossamento · lado', 'caixa', 0, e, A - h, A - e, e, P - e, '1 comprimento');
+      add('Engrossamento · lado', 'caixa', L - e, L, A - h, A - e, e, P - e, '1 comprimento');
+    }
+    const xi = h > e ? e : 0;
+    if (m.pes === 'metal') {
+      for (const x of [xi + 30, L - xi - 80]) for (const z of [xi + 30, P - xi - 80]) met('Pé de mesa', x, x + 50, 0, A - h, z, z + 50, `pés de mesa ${fmt(A - h)} mm`);
+    } else {
+      // pés em painel (laterais de MDF) recuados 30 e saia atrás unindo os dois
+      const z0 = xi + 30, z1 = P - xi - 30;
+      add('Pé lateral', 'caixa', xi, xi + e, 0, A - h, z0, z1, '1 comprimento');
+      add('Pé lateral', 'caixa', L - xi - e, L - xi, 0, A - h, z0, z1, '1 comprimento');
+      add('Saia', 'caixa', xi + e, L - xi - e, A - h - 100, A - h, z0, z0 + e, '');
+    }
+    if (!cabeNaChapa(L, P)) avisar(`Tampo de ${fmt(L)} × ${fmt(P)} não cabe numa chapa: divida em partes.`);
+  } else if (m.forma === 'cama') {
+    // cama pela medida do colchão: cabeceira, peseira, 2 laterais, estrado em chapa apoiado em sarrafos, travessa no meio
+    const fg = FOLGA_CAMA, cab = m.cab > A ? m.cab : A;
+    add('Cabeceira', 'tamp', 0, L, 0, cab, 0, e, '4 lados');
+    add('Peseira', 'caixa', 0, L, 0, A, P - e, P, '1 comprimento');
+    add('Lateral da cama', 'caixa', 0, e, 0, A, e, P - e, '1 comprimento');
+    add('Lateral da cama', 'caixa', L - e, L, 0, A, e, P - e, '1 comprimento');
+    const ea = 50;   // sarrafo de apoio do estrado
+    add('Apoio do estrado', 'caixa', e, 2 * e, A - e - ea, A - e, e, P - e, '');
+    add('Apoio do estrado', 'caixa', L - 2 * e, L - e, A - e - ea, A - e, e, P - e, '');
+    const W = L - 2 * e, C = P - 2 * e, dois = !cabeNaChapa(W, C);
+    if (dois) { add('Estrado', 'caixa', e, e + W / 2, A - e, A, e, P - e, ''); add('Estrado', 'caixa', e + W / 2, L - e, A - e, A, e, P - e, ''); }
+    else add('Estrado', 'caixa', e, L - e, A - e, A, e, P - e, '');
+    if (W > 1000 || dois) add('Travessa central', 'caixa', L / 2 - e / 2, L / 2 + e / 2, 0, A - e, e, P - e, '');
+    const col = add('Colchão', 'colchao', e + fg, L - e - fg, A, A + (m.colAlt > 0 ? m.colAlt : 250), e + fg, P - e - fg, '', 1);
+    col.so3d = true;
+    regiao.colchao = `${fmt(m.cL)} × ${fmt(m.cC)}`;
+  }
+  return { pecas, regioes: [regiao], avisos, erros, ferr: [], furos: [] };
 }
 
 function montarCaixa(m, padrao = {}) {
@@ -1132,6 +1236,11 @@ export function largTrav(v, P) {
 export function problemas(m, padrao = {}) {
   const e = [], ok = (v) => Number.isFinite(v) && v > 0, q = cfg(m, padrao);
   if (!ok(m.L) || !ok(m.A) || !ok(m.P)) return ['Preencha largura, altura e profundidade.'];
+  if (SIMPLES.includes(m.forma)) {
+    if (m.forma === 'mesa' && m.A < 300) e.push('Mesa baixa demais.');
+    if (m.forma === 'cama' && !(m.cL > 0 && m.cC > 0)) e.push('Escolha o colchão ou digite a medida dele.');
+    return e.length ? e : montar(m, padrao).avisos;
+  }
   if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
   if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
   if (m.P < q.travessa + 50) e.push('Profundidade pequena demais.');
@@ -1156,6 +1265,16 @@ export function medidas(p) {
 // ferragens do módulo: um par de corrediça por gaveta
 export function ferragens(m, padrao = {}) {
   const q = cfg(m, padrao), { pecas } = montar(m, padrao), out = [];
+  if (SIMPLES.includes(m.forma)) {
+    const fr = {};
+    for (const p of pecas) if (p.ferr) fr[p.ferr] = (fr[p.ferr] || 0) + 1;
+    for (const [t, n] of Object.entries(fr)) out.push(`${n} ${t}`);
+    // fixação: mesa (2 pés + saia) e cama (laterais na cabeceira e na peseira, travessa central)
+    const pontos = m.forma === 'mesa' && m.pes !== 'metal' ? 8 : m.forma === 'cama' ? 8 + (pecas.some(p => p.nome === 'Travessa central') ? 4 : 0) : 0;
+    if (pontos && q.fixCaixa !== 'sem') out.push(`${pontos} ${q.fixCaixa === 'minifix' ? 'minifix' : 'parafusos 4,0 × 40'}`);
+    if (m.forma === 'painel') out.push('fixação do painel na parede (parafuso e bucha 8 ou cantoneira oculta)');
+    return out;
+  }
   const so = pecas.filter(p => !p.so3d), conta = (re) => so.filter(p => re.test(p.nome)).length;
   const frentes = conta(/^Frente de gaveta/), internas = conta(/^Gaveta interna · frente/);
   const lat = so.find(p => p.nome === 'Gaveta · lateral');

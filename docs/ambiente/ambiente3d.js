@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161343';
-import { DESENHOS } from './desenhos.js?v=202612161343';
+import * as M from './modelo.js?v=202612161347';
+import { DESENHOS } from './desenhos.js?v=202612161347';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -39,7 +39,7 @@ const problemas = (m) => M.problemas(m, padrao);
 
 // ---------- 3D ----------
 let renderer, cena, camera, controles, grupo, iniciado = false;
-const CORES = { tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
+const CORES = { colchao: 0xf2f2ee, tamp: 0xd8c3a0, metal: 0x9aa0a6, caixa: 0xeadfc8, fundo: 0xd9ccb0, rodape: 0xc9b48e, porta: 0xc7a06a, gaveta: 0xdcc9a6 };
 const AZUL = 0x1f6feb, VERMELHO = 0xd1242f;
 // dá para desenhar mesmo com aviso (o 3D não some; o problema fica em vermelho)
 const desenhavel = (m) => [m.L, m.A, m.P, m.esp].every(v => Number.isFinite(v) && v > 0) && m.L > 2 * m.esp && m.A > (m.rodape || 0) + 2 * m.esp;
@@ -435,8 +435,10 @@ function desenharEditor() {
   if (!m) { $('ambEditor').innerHTML = ''; return; }
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
   const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', lt = M.limTrav(m.P), eL = m.forma === 'L', cg = M.canto(m);
+  const simples = M.SIMPLES.includes(m.forma);
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
+    ${simples ? editorSimples(m, q, pq) : `
     <p class="amb-sec">Medidas (mm)</p>
     <div class="amb-campos">
       ${campoD(eL ? 'Largura na parede do fundo' : 'Largura', inp(D, 'L', m.L))}${eL ? campoD('Medida na outra parede', inp(D, 'L2', m.L2)) : ''}
@@ -497,7 +499,7 @@ function desenharEditor() {
         ${NUM_MOD.filter(k => q.frentes === 'embutida' ? !['folgaTopo', 'folgaBase', 'folgaLat'].includes(k) : k !== 'folgaEmb')
           .map(k => campoD(ROT_NUM[k], inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`))).join('')}
       </div>
-    </details>
+    </details>`}
     <div class="acoes" style="justify-content:flex-start;margin-bottom:6px">
       <button id="ambEsq" class="pequeno" title="Mover para a esquerda">←</button><button id="ambDir" class="pequeno" title="Mover para a direita">→</button>
       <button id="ambDup" class="pequeno">Duplicar</button><button id="ambMeu" class="pequeno" title="Guarda este módulo para usar de novo em outros ambientes">Salvar em meus modelos</button><button id="ambDel" class="pequeno perigo">Remover</button>
@@ -512,8 +514,15 @@ function desenharEditor() {
       if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName === 'SELECT' ? el.value : n; else delete m.over[c];
     }
     else if (['cego', 'reg'].includes(k) && String(el.value).trim() === '') delete m[k];   // vazio = padrão
-    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente'].includes(k) ? el.value : num(el.value);
+    else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'ripado', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
+    if (simples) {
+      // medidas que saem de outras (cama pelo colchão, painel pela ripa): recalcula e mostra
+      if (k === 'cL' || k === 'cC') m.colchao = 'outro';
+      M.normalizar(m);
+      if (['colchao', 'ripado', 'esp', 'ripaEsp', 'engrossa', 'suporte'].includes(k)) { tudo(true); return; }
+      for (const c of ['L', 'A', 'P', 'cL', 'cC']) { const i = $('ambEditor').querySelector(`[data-campo="${c}"]`); if (i && i !== el) i.value = m[c] ?? ''; }
+    }
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
   // largura das travessas: ao sair do campo, o número fica dentro do limite (50 a metade da profundidade − 50)
@@ -532,6 +541,36 @@ function desenharEditor() {
   desenharVao();
 }
 
+// editor das partes avulsas e outros móveis (painel, prateleira, mesa, cama): não têm vão
+function editorSimples(m, q, pq) {
+  const D = 'data-campo', f = m.forma, fixo = (rot, val) => `<div class="campo"><label>${rot}</label><input value="${mm(val)}" disabled></div>`;
+  let med = '', mais = '';
+  if (f === 'painel') {
+    med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Altura', inp(D, 'A', m.A)) + campoD('Altura do chão', inp(D, 'chao', m.chao));
+    mais = cartoes('Acabamento', D, 'ripado', { liso: 'Liso', v: 'Ripado em pé', h: 'Ripado deitado' }, m.ripado || 'liso')
+      + (m.ripado === 'v' || m.ripado === 'h' ? campoD('Largura da ripa', inp(D, 'ripaL', m.ripaL || '', '30 (padrão)')) + campoD('Vão entre ripas', inp(D, 'ripaVao', m.ripaVao ?? '', '15 (padrão)'))
+        + campoD('Espessura da ripa', sel_(D, 'ripaEsp', { 0: 'Igual ao painel', ...espOpc() }, m.ripaEsp || 0)) : '');
+  } else if (f === 'prateleira') {
+    med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Altura do chão', inp(D, 'chao', m.chao))
+      + campoD('Engrossada para (0 = sem)', inp(D, 'engrossa', m.engrossa || 0));
+    mais = cartoes('Suporte', D, 'suporte', { oculto: 'Suporte oculto', maoFrancesa: 'Mão francesa', cantoneira: 'Cantoneira' }, m.suporte || 'oculto');
+  } else if (f === 'mesa') {
+    med = campoD('Largura', inp(D, 'L', m.L)) + campoD('Altura', inp(D, 'A', m.A)) + campoD('Profundidade', inp(D, 'P', m.P)) + campoD('Tampo engrossado para (0 = sem)', inp(D, 'engrossa', m.engrossa || 0));
+    mais = cartoes('Pés', D, 'pes', { painel: 'Painel de MDF', metal: 'Pés de metal' }, m.pes || 'painel');
+  } else if (f === 'cama') {
+    med = cartoes('Colchão', D, 'colchao', { solteiro: 'Solteiro 88 × 188', solteirao: 'Solteirão 96 × 203', casal: 'Casal 138 × 188', queen: 'Queen 158 × 198', king: 'King 193 × 203', outro: 'Outra medida' }, m.colchao || 'queen')
+      + (m.colchao === 'outro' ? campoD('Largura do colchão', inp(D, 'cL', m.cL)) + campoD('Comprimento do colchão', inp(D, 'cC', m.cC)) : '')
+      + campoD('Altura da cama (sem colchão)', inp(D, 'A', m.A)) + campoD('Altura da cabeceira', inp(D, 'cab', m.cab || ''))
+      + fixo('Largura (por fora)', m.L) + fixo('Comprimento (por fora)', m.P);
+  }
+  return `<p class="amb-sec">Medidas (mm)</p><div class="amb-campos">${med}</div>
+    <p class="amb-sec">Material e acabamento</p><div class="amb-campos">
+      ${campoD(f === 'painel' ? 'Espessura do painel' : 'Espessura', sel_(D, 'esp', espOpc(), m.esp))}${mais}
+      ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
+      ${f === 'mesa' || f === 'cama' ? escolha('Fixação', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa) : ''}
+    </div>`;
+}
+
 // puxador de uma frente do vão: segue o módulo, ou troca só aqui (cada escolha mostra a do módulo como "padrão")
 function puxVao(m, v) {
   const qm = M.cfg(m, padrao), e = { ...qm };
@@ -543,6 +582,7 @@ function puxVao(m, v) {
 function desenharVao() {
   const m = modAtual(), box = $('ambVao');
   if (!m || !box) return;
+  if (M.SIMPLES.includes(m.forma)) { box.innerHTML = ''; return; }   // painel, prateleira, mesa, cama: sem vão
   let ach = M.acharVao(m.vao, selVao);
   if (!ach) { selVao = m.vao.id; ach = { no: m.vao, pai: null }; }
   const v = ach.no, raiz = v === m.vao;
@@ -712,10 +752,12 @@ const salvarMeus = () => localStorage.setItem(CHAVE_MEUS, JSON.stringify(meus));
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const cartaoMod = (attr, m, sub, extra = '') => `<div class="amb-mod">${extra}<button type="button" ${attr} title="Adicionar ${m.nome}">${miniatura(m)}<span>${m.nome}</span><small>${sub}</small></button></div>`;
 function desenharAdd() {
-  const base = Object.entries(M.MODELOS).map(([k, t]) => cartaoMod(`data-tipo="${k}"`, M.novoModulo(k, 15), t.dica)).join('');
+  const cart = (av) => Object.entries(M.MODELOS).filter(([, t]) => (t.grupo === 'avulso') === av).map(([k, t]) => cartaoMod(`data-tipo="${k}"`, M.novoModulo(k, 15), t.dica)).join('');
   $('ambAdd').innerHTML = `<p class="amb-sec" style="margin-top:8px">Modelos base</p>
     <p class="dica" style="margin:-4px 0 6px">Escolha a caixa; portas, gavetas e divisões você monta no módulo, do jeito que quiser.</p>
-    <div class="amb-mods">${base}</div>
+    <div class="amb-mods">${cart(false)}</div>
+    <p class="amb-sec" style="margin-top:12px">Partes avulsas e outros móveis</p>
+    <div class="amb-mods">${cart(true)}</div>
     <p class="amb-sec" style="margin-top:12px">Meus modelos${meus.length ? ` (${meus.length})` : ''}</p>
     ${meus.length > 6 ? `<input type="search" id="ambBusca" placeholder="Procurar nos meus modelos" value="${buscaAdd}">` : ''}
     <div class="amb-mods" id="ambMeus"></div>`;
