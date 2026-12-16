@@ -499,3 +499,14 @@ test('puxador em posição + modelo (como na Marcenaria Diferente); pega antiga 
   assert.ok(f.includes('1 puxador alça 160 mm') && f.includes('2 puxadores ponto'), f.join(' | '));
   assert.match(pp.find(p => p.nome === 'Porta').obs, /puxador ponto em pé, no lado de abrir/);
 });
+
+test('largura das travessas do tampo: digitada, de 50 até a metade da profundidade − 50', () => {
+  const m = { ...M.novoModulo('balcao'), tampo: 'travessas', P: 500 };
+  const larg = (mm) => { const t = M.montar({ ...m, over: { ...(m.over || {}), travessa: mm } }).pecas.filter(p => p.nome === 'Travessa'); return t.map(p => Math.round(p.z1 - p.z0)); };
+  assert.deepStrictEqual(M.limTrav(500), { min: 50, max: 200 });
+  assert.deepStrictEqual(larg(120), [120, 120]);
+  assert.deepStrictEqual(larg(30), [50, 50]);      // abaixo do mínimo
+  assert.deepStrictEqual(larg(260), [200, 200]);   // acima de 500/2 − 50
+  assert.ok(M.problemas({ ...m, P: 190 }).some(t => t.includes('mínimo 200 mm')));
+  assert.deepStrictEqual(M.problemas({ ...m, over: { ...(m.over || {}), travessa: 260 } }), []);
+});

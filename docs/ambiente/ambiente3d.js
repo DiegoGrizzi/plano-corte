@@ -3,8 +3,8 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612161020';
-import { DESENHOS } from './desenhos.js?v=202612161020';
+import * as M from './modelo.js?v=202612161124';
+import { DESENHOS } from './desenhos.js?v=202612161124';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -291,6 +291,7 @@ function desenharPadrao() {
       ${cartoes('Base', P, 'base', M.NOMES_PADRAO.base, q.base)}
       ${cartoes('Posição do tampo', P, 'topo', M.NOMES_PADRAO.topo, q.topo)}
       ${campoD('Largura das travessas do tampo', inp(P, 'travessa', q.travessa))}
+      <p class="dica largo" style="grid-column:1/-1;margin:0">Mínimo ${M.TRAV_MIN} mm; máximo: metade da profundidade do móvel − 50 mm (cada módulo ajusta ao próprio limite).</p>
     </div>
     <p class="amb-sec">Fundo do móvel</p>
     <div class="amb-campos">
@@ -397,6 +398,8 @@ function desenharPadrao() {
     if (el.tagName === 'SELECT') desenharPadrao();
     tudo();
   }));
+  const pt = $('ambPadrao').querySelector('[data-pcampo="travessa"]');
+  pt.addEventListener('change', () => { if (!(padrao.travessa >= M.TRAV_MIN)) { padrao.travessa = M.TRAV_MIN; pt.value = M.TRAV_MIN; tudo(); } });
   $('ambPadraoReset').onclick = async () => { if (await confirmar('Todas as medidas e opções do padrão da fábrica voltam para as originais. Os módulos que trocaram algo por conta própria continuam como estão.', { titulo: 'Voltar ao padrão original?', ok: 'Voltar ao original', perigo: true })) { padrao = {}; desenharPadrao(); tudo(); } };
 }
 
@@ -431,7 +434,7 @@ function desenharEditor() {
   const m = modAtual();
   if (!m) { $('ambEditor').innerHTML = ''; return; }
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
-  const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo';
+  const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', lt = M.limTrav(m.P);
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
     <p class="amb-sec">Medidas (mm)</p>
@@ -448,8 +451,9 @@ function desenharEditor() {
     </div>
     <p class="amb-sec">Caixa</p>
     <div class="amb-campos">
-      ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: `Travessas de ${q.travessa}` }, m.tampo)}
-      ${m.tampo === 'travessas' ? cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
+      ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: 'Travessas' }, m.tampo)}
+      ${m.tampo === 'travessas' ? campoD(`Largura das travessas (${lt.min} a ${lt.max} mm)`, inp(D, 'o_travessa', m.over?.travessa ?? '', `${mm(M.largTrav(pq.travessa, m.P))} (padrão)`))
+        + cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
         + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada') : ''}
       ${escolha('Posição do tampo', 'topo', m.over?.topo, pq.topo)}
       ${escolha('Base', 'base', m.over?.base, pq.base)}
@@ -503,6 +507,13 @@ function desenharEditor() {
     if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
+  // largura das travessas: ao sair do campo, o número fica dentro do limite (50 a metade da profundidade − 50)
+  const ct = $('ambEditor').querySelector('[data-campo="o_travessa"]');
+  if (ct) ct.addEventListener('change', () => {
+    if (m.over?.travessa === undefined) return;
+    const v = M.largTrav(m.over.travessa, m.P);
+    if (v !== m.over.travessa) { m.over.travessa = v; ct.value = v; tudo(); }
+  });
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
   $('ambEsq').onclick = () => mover(-1);
   $('ambDir').onclick = () => mover(1);

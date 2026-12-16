@@ -206,7 +206,7 @@ function montarCaixa(m, padrao = {}) {
 
   // caixa
   // travessas: cada uma deitada (horizontal) ou em pé (vertical, sempre por dentro, entre as laterais); a de trás pode não ter
-  const trav = m.tampo === 'travessas', tw = q.travessa;
+  const trav = m.tampo === 'travessas', tw = largTrav(q.travessa, P);
   const tF = trav ? (m.travF || 'deitada') : null, tT = trav ? (m.travT || 'deitada') : null;
   const temTopo = !trav || tF === 'deitada' || tT === 'deitada';          // tem peça deitada em cima
   const yl0 = baseDentro ? 0 : R + e, yl1 = topoDentro || !temTopo ? A : A - e;   // base por dentro: a lateral desce até o chão, com o rodapé por dentro
@@ -761,6 +761,15 @@ function gavetasInternas(v, rect, ni, ctx, cam) {
   return rect.y0 + ni * q.gIntAlt;
 }
 
+// largura das travessas do tampo: o usuário digita; vai de 50 até a metade da profundidade − 50
+export const TRAV_MIN = 50;
+export const limTrav = (P) => ({ min: TRAV_MIN, max: Math.floor(P / 2 - 50) });
+export function largTrav(v, P) {
+  const { min, max } = limTrav(P);
+  if (!(v > 0)) v = PADRAO.travessa;
+  return max < min ? min : Math.min(max, Math.max(min, v));
+}
+
 // avisos do módulo inteiro (medidas básicas + o que a montagem encontrou)
 export function problemas(m, padrao = {}) {
   const e = [], ok = (v) => Number.isFinite(v) && v > 0, q = cfg(m, padrao);
@@ -768,8 +777,8 @@ export function problemas(m, padrao = {}) {
   if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
   if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
   if (m.P < q.travessa + 50) e.push('Profundidade pequena demais.');
-  if (m.tampo === 'travessas' && (m.travF || 'deitada') === 'deitada' && (m.travT || 'deitada') === 'deitada' && m.P < 2 * q.travessa + 20) e.push('Profundidade pequena demais para 2 travessas.');
-  if (m.tampo === 'travessas' && m.travF === 'empe' && m.A < (m.rodape || 0) + m.esp + q.travessa + 50) e.push('Altura pequena demais para a travessa em pé.');
+  if (m.tampo === 'travessas' && limTrav(m.P).max < TRAV_MIN) e.push(`Profundidade pequena demais para tampo com travessas (mínimo ${4 * TRAV_MIN} mm).`);
+  if (m.tampo === 'travessas' && m.travF === 'empe' && m.A < (m.rodape || 0) + m.esp + largTrav(q.travessa, m.P) + 50) e.push('Altura pequena demais para a travessa em pé.');
   if (e.length) return e;
   return montar(m, padrao).avisos;
 }
