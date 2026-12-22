@@ -173,6 +173,30 @@ function mostrar(d) {
   $('infoPlano').textContent = `Retalho ${numInt(d.retalho.w)} × ${numInt(d.retalho.h)} · ${numInt(d.espessura)} mm · serra ${num(d.serra)} · refilo ${num(d.refilo)} · ${PlanoCorte.MARCAS[d.marca]}`;
 }
 
+// ---------- Plano repetido ----------
+// Cada registro soma cortes no histórico. Se o plano for igual ao último que este computador baixou hoje,
+// pergunta se é o mesmo arquivo de novo (não registra) ou outra chapa igual (registra).
+const CHAVE_ULTIMO = 'plano-corte:ultimo-plano';
+const chavePlano = (p) => JSON.stringify([maquina && maquina.codigo, p.marca, p.espessura, p.retalho.w, p.retalho.h, p.serra, p.refilo,
+  p.pecas.map(q => [q.x, q.y, q.w, q.h])]);
+function ultimoIgual(p) {
+  try {
+    const u = JSON.parse(localStorage.getItem(CHAVE_ULTIMO) || 'null');
+    return u && u.chave === chavePlano(p) && new Date(u.quando).toDateString() === new Date().toDateString() ? u : null;
+  } catch { return null; }
+}
+function guardarUltimo(p, id) {
+  try { localStorage.setItem(CHAVE_ULTIMO, JSON.stringify({ chave: chavePlano(p), id, quando: Date.now() })); } catch { /* sem espaço: só não pergunta */ }
+}
+function haQuanto(ms) {
+  const s = Math.max(1, Math.round(ms / 1000));
+  if (s < 60) return `há ${s} ${s === 1 ? 'segundo' : 'segundos'}`;
+  const min = Math.round(s / 60);
+  if (min < 60) return `há ${min} ${min === 1 ? 'minuto' : 'minutos'}`;
+  const h = Math.floor(min / 60);
+  return `há mais de ${h} ${h === 1 ? 'hora' : 'horas'}`;
+}
+
 async function baixar() {
   if (!planoAtual) return;
   const btn = $('btnBaixar'); btn.disabled = true;
@@ -183,13 +207,29 @@ async function baixar() {
     $('aviso').textContent = 'Baixado pelo ADM: este plano não entra no histórico (não é de uma seccionadora).';
     btn.disabled = false; return;
   }
+  const plano = planoAtual;
+  const comNumero = (id) => nome.replace(/(\.CUT|\.cutplanning)$/, `-${id}$1`);
+  const igual = ultimoIgual(plano);
+  if (igual) {
+    const r = await janela({
+      titulo: 'Este plano já foi baixado',
+      texto: `É igual ao plano nº ${igual.id}, baixado ${haQuanto(Date.now() - igual.quando)}. Você vai cortar outra chapa igual ou só precisa do arquivo de novo?`,
+      ok: 'Só o arquivo de novo', outro: 'É outra chapa igual', cancelar: 'Cancelar',
+    });
+    if (r === true) {
+      baixarArquivo(plano.xml, comNumero(igual.id));
+      $('aviso').textContent = `Arquivo do plano nº ${igual.id} baixado de novo. Não somou no histórico.`;
+    }
+    if (r !== 'outro') { btn.disabled = false; return; }
+  }
   try {
-    const id = await Banco.registrarPlano(planoAtual, maquina && maquina.codigo);
-    nome = nome.replace(/(\.CUT|\.cutplanning)$/, `-${id}$1`);
+    const id = await Banco.registrarPlano(plano, maquina && maquina.codigo);
+    guardarUltimo(plano, id);
+    nome = comNumero(id);
   } catch (e) {
     $('aviso').textContent = `Arquivo baixado, mas não ficou no histórico: ${e.message}`;
   }
-  baixarArquivo(planoAtual.xml, nome);
+  baixarArquivo(plano.xml, nome);
   btn.disabled = false;
 }
 

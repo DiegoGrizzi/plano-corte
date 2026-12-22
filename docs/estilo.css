@@ -111,6 +111,7 @@ input[type="checkbox"], input[type="radio"], label:has(> input[type="checkbox"])
 .janela-corpo { padding: 20px 22px; }
 .janela h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
 .janela p { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--texto2); white-space: pre-line; }
-.janela-botoes { display: flex; gap: 8px; justify-content: flex-end; }
+.janela-botoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.janela:has([data-r="2"]) { width: min(520px, 92vw); }
 button.perigo-cheio { background: var(--perigo); border-color: var(--perigo); color: #fff; }
 button.perigo-cheio:hover { filter: brightness(.92); }

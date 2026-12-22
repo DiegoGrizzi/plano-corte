@@ -17,17 +17,19 @@ function baixarArquivo(conteudo, nome, tipo = 'application/octet-stream') {
 
 // Janela de confirmação / aviso do próprio site (no lugar do confirm/alert do navegador).
 // confirmar(texto, { titulo, ok, perigo }) → Promise<boolean>; avisar(texto, titulo) → Promise
-function janela({ titulo, texto, ok = 'OK', cancelar = null, perigo = false }) {
+// Com `outro`, aparece um botão a mais, que devolve 'outro'.
+function janela({ titulo, texto, ok = 'OK', cancelar = null, outro = null, perigo = false }) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'janela';
     d.innerHTML = `<div class="janela-corpo"><h3>${esc(titulo)}</h3><p>${esc(texto)}</p><div class="janela-botoes">`
       + `${cancelar ? `<button type="button" data-r="0">${esc(cancelar)}</button>` : ''}`
+      + `${outro ? `<button type="button" data-r="2">${esc(outro)}</button>` : ''}`
       + `<button type="button" class="${perigo ? 'perigo-cheio' : 'primario'}" data-r="1">${esc(ok)}</button></div></div>`;
     const fim = (r) => { d.close(); d.remove(); resolve(r); };
     d.addEventListener('click', (ev) => {
       const b = ev.target.closest('button[data-r]');
-      if (b) fim(b.dataset.r === '1'); else if (ev.target === d) fim(false); // clicou fora da janela
+      if (b) fim(b.dataset.r === '2' ? 'outro' : b.dataset.r === '1'); else if (ev.target === d) fim(false); // clicou fora da janela
     });
     d.addEventListener('cancel', (ev) => { ev.preventDefault(); fim(false); }); // tecla Esc
     document.body.appendChild(d);
