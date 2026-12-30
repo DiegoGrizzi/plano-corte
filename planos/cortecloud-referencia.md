@@ -282,3 +282,16 @@ Não usar foto/trena: pegar do catálogo técnico do fabricante da ferragem que 
 - Nós: cômodo Largura × Profundidade × Pé-direito, que cresce sozinho se ninguém digitar; móvel encosta sozinho na
   parede mais perto ao arrastar (gira de frente para o cômodo) e encaixa nos vizinhos; mostra a distância até o
   vizinho/parede de cada lado.
+
+## Cores e texturas de MDF e fita (visto em 30/12/2026)
+- **Cortecloud** (módulo → Chapas e fitas): por grupo (Corpo, Prateleira, Fundo), 1 chapa + 1 fita, com foto. A lista abre com
+  espessura + busca por cor ou fabricante, "Recentes", foto, nome, "2F / marca". Trocar a chapa NÃO troca a fita (ficou branca).
+  A lista de fitas só mostra as que servem na espessura da chapa (chapa 25 → largura mínima 29). No 3D o veio segue o
+  comprimento da peça (lateral em pé, base deitada) e a fita aparece na borda. O ícone de ampliar na lista aplica a chapa.
+- **MD** (módulo → Cores e Ferragens): por grupo, com desenho que destaca as peças: Portas/Frentes, Caixa, Fundo, Base,
+  Acabamento Base, Acabamento Trilho (armário de correr). Lista com busca, cor atual, recentes, "Cadastrar Nova Chapa" e
+  categorias (Lacca, Madeirados...). Escolher a chapa JÁ troca a fita para a da mesma cor; dá para trocar depois.
+- **Imagens oficiais:** Arauco tem foto da chapa inteira (1850 × 2750, 1722 × 2560 px) na página de cada padrão e zips em
+  arauco.com.br/downloads. Guararapes: texturas com cadastro. Duratex: site bloqueou a leitura. Eucatex: não confirmado.
+- **Atenção no nosso modelo:** `medidas()` põe sempre o maior lado como comprimento. Com madeirado, a lista precisa levar o
+  sentido do veio (frente de gaveta com veio em pé), senão a peça sai girada no corte; e o lado atravessado ao veio não passa de 1850.
