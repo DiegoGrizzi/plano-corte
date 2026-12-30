@@ -402,7 +402,7 @@ function montarSemPes(m, padrao = {}) {
 // Monta com o canto na esquerda (x = 0) e espelha para a direita.
 function montarDiagonal(m, q, ctx) {
   const { pecas, avisos, erros, add, avisar, regiao } = ctx, { L, L2, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0;
-  const ef = m.espFrente > 0 ? m.espFrente : e, fe = q.fundoEsp > 0 ? q.fundoEsp : 6, id = m.vao?.id;
+  const ef = m.espFrente > 0 ? m.espFrente : e, fe = q.espFundo, id = m.vao?.id;
   regiao.z1 = L2;
   if (L < P + 150 || L2 < P + 150) { avisar('Canto em diagonal: cada lado precisa ter pelo menos 150 a mais que a profundidade.'); return { pecas, regioes: [regiao], avisos, erros, ferr: [], furos: [] }; }
   const cx = L - P - e, cz = L2 - P - e;   // tamanho do chanfro (o que sai do retângulo no canto da frente)
