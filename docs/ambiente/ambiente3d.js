@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612301544';
-import { DESENHOS } from './desenhos.js?v=202612301544';
-import * as S from './sala.js?v=202612301544';
-import { folha2d } from './vista2d.js?v=202612301544';
+import * as M from './modelo.js?v=202612301547';
+import { DESENHOS } from './desenhos.js?v=202612301547';
+import * as S from './sala.js?v=202612301547';
+import { folha2d } from './vista2d.js?v=202612301547';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -1238,12 +1238,13 @@ function blocoPrat(v, reg, gav) {
 }
 
 // ---------- Lista de peças ----------
+let pecasPdf = '';   // tabela completa, para a Vista 2D / PDF
 function desenharPecas() {
-  const linhas = [], area = {}, fita = {}, ferr = [];
+  const linhas = [], curtas = [], area = {}, fita = {}, ferr = [], ferrMod = [];
   ambiente.forEach((m, i) => {
     const nome = `${i + 1} · ${m.nome}`;
     const pr = problemas(m);
-    if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="6" class="erro">${pr.join(' ')}</td></tr>`); return; }
+    if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="6" class="erro">${pr.join(' ')}</td></tr>`); curtas.push(`<tr class="mod"><td colspan="4">${nome}</td></tr><tr><td colspan="4" class="erro">${pr.join(' ')}</td></tr>`); return; }
     const grupos = new Map();
     for (const p of M.montar(m, padrao).pecas.filter(p => !p.so3d)) {
       const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.cor, p.fita, p.fitaEsp, p.obs || ''].join('|');
@@ -1254,21 +1255,30 @@ function desenharPecas() {
       const mf = M.metrosFita(p, c, l);
       if (mf) { const kf = `${p.cor || '—'}|${p.fitaEsp}`; fita[kf] = (fita[kf] || 0) + mf; }
     }
-    M.ferragens(m, padrao).forEach(t => ferr.push(`${nome}: ${t}`));
+    const fm = M.ferragens(m, padrao);
+    fm.forEach(t => ferr.push(`${nome}: ${t}`));
+    if (fm.length) ferrMod.push(`<h4>${nome}</h4><ul>${fm.map(t => `<li>${t}</li>`).join('')}</ul>`);
+    curtas.push(`<tr class="mod"><td colspan="4">${nome}</td></tr>`, ...[...grupos.values()].map(g => `<tr><td>${g.nome}<small>${g.cor || '—'}${g.fita ? ` · fita ${g.fita}, ${String(g.fitaEsp).replace('.', ',')} mm` : ' · sem fita'}</small>${g.obs ? `<small>${g.obs}</small>` : ''}</td>
+      <td class="num">${g.qtd}</td><td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td></tr>`));
     [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : nome}</td><td>${g.nome}${g.obs ? `<br><span class="dica">${g.obs}</span>` : ''}</td><td class="num">${g.qtd}</td>
       <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.cor || '—'}</td><td>${g.fita ? `${g.fita} · ${String(g.fitaEsp).replace('.', ',')} mm` : '—'}</td></tr>`));
   });
   const m2 = (n) => n.toFixed(2).replace('.', ',');
   const porCor = (obj, un, fe) => Object.entries(obj).map(([k, n]) => { const [c, e] = k.split('|'); return { c, e: Number(e), n }; })
     .sort((a, b) => a.c.localeCompare(b.c, 'pt-BR') || a.e - b.e).map(x => `<tr><td>${x.c}</td><td class="num">${String(x.e).replace('.', ',')} mm</td><td class="num">${m2(x.n)} ${un}</td></tr>`).join('');
-  $('ambPecas').innerHTML = `<p class="dica" style="margin:8px 0">Esquerda e direita: sempre de quem olha o móvel de frente, como aparece no 3D. É assim que monta.</p><table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Cor</th><th>Fita de borda</th></tr></thead>
-    <tbody>${linhas.join('')}</tbody></table>
-    ${Object.keys(area).length ? `<h3 class="amb-tit" style="margin-top:14px">Chapa e fita por cor</h3>
+  const dicaLado = '<p class="dica" style="margin:0 0 8px">Esquerda e direita: sempre de quem olha o móvel de frente, como aparece no 3D. É assim que monta.</p>';
+  const resumo = Object.keys(area).length ? `<h3 class="amb-tit" style="margin-top:14px">Chapa e fita por cor</h3>
     <div style="display:flex;gap:28px;flex-wrap:wrap">
       <table><thead><tr><th>Chapa</th><th class="num">Esp.</th><th class="num">Área</th></tr></thead><tbody>${porCor(area, 'm²')}</tbody></table>
       ${Object.keys(fita).length ? `<table><thead><tr><th>Fita</th><th class="num">Esp.</th><th class="num">Metros</th></tr></thead><tbody>${porCor(fita, 'm')}</tbody></table>` : ''}
-    </div><p class="dica">Área e metros das peças, sem perda de corte nem sobra de fita.</p>` : ''}
+    </div><p class="dica">Área e metros das peças, sem perda de corte nem sobra de fita.</p>` : '';
+  pecasPdf = `${dicaLado}<table><thead><tr><th>Módulo</th><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th><th>Cor</th><th>Fita de borda</th></tr></thead>
+    <tbody>${linhas.join('')}</tbody></table>
+    ${resumo}
     ${ferr.length ? `<h3 class="amb-tit" style="margin-top:14px">Ferragens</h3><ul class="dica" style="margin:0;padding-left:18px">${ferr.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`;
+  const vazio = '<p class="dica" style="margin:0">Adicione um módulo para ver a lista.</p>';
+  $('ambPecas').innerHTML = curtas.length ? `${dicaLado}<table><thead><tr><th>Peça</th><th class="num">Qtd</th><th class="num">Medida (mm)</th><th class="num">Esp.</th></tr></thead><tbody>${curtas.join('')}</tbody></table>${resumo}` : vazio;
+  $('ambFerragens').innerHTML = ferrMod.join('') || (ambiente.length ? '<p class="dica" style="margin:0">Nenhuma ferragem nos móveis do ambiente.</p>' : vazio);
 }
 
 // sugestões de cor: as do padrão e as que já aparecem nos módulos e vãos
@@ -1394,7 +1404,7 @@ async function preparar() {
     else if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); refazer(); }
   });
   // vista 2D: planta, paredes e módulos com cotas; imprimir pelo navegador (lá dá para salvar em PDF)
-  const v2Pecas = () => { $('amb2dPecasBox').innerHTML = $('amb2dPecas').checked ? `<h2 style="font-size:16px">Lista de peças e ferragens</h2>${$('ambPecas').innerHTML}` : ''; };
+  const v2Pecas = () => { $('amb2dPecasBox').innerHTML = $('amb2dPecas').checked ? `<h2 style="font-size:16px">Lista de peças e ferragens</h2>${pecasPdf}` : ''; };
   $('amb2dBtn').onclick = () => {
     $('amb2dCorpo').innerHTML = ambiente.length ? folha2d(ambiente, sala, (m) => M.montar(m, padrao), (m) => (desenhavel(m) ? explodida(m) : '')) : '<p class="dica">Nenhum módulo no ambiente.</p>';
     v2Pecas();
@@ -1451,9 +1461,5 @@ window.Ambiente3D = { abrir, M };
   const teste = location.hostname === 'localhost' && /[?&]teste=1/.test(location.search);   // só para testar no computador
   if (!ok && !teste) { $('semLogin').classList.remove('oculto'); return; }
   $('ambTela').classList.remove('oculto');
-  $('ambPecasBtn').onclick = () => {
-    const box = $('ambPecasBox'), fechado = box.classList.toggle('fechado');
-    $('ambPecasSeta').textContent = fechado ? '▲' : '▼';
-  };
   abrir();
 })();
