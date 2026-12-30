@@ -1,6 +1,7 @@
 // Vista 2D do ambiente para imprimir ou salvar em PDF: planta (de cima), cada parede de frente com cotas,
 // e cada módulo de frente com as medidas. Desenho em SVG, com 1 unidade = 1 mm.
-import * as S from './sala.js?v=202612221111';
+import { frentesDe } from './modelo.js?v=202612301541';
+import * as S from './sala.js?v=202612301541';
 
 const COR = { porta: ['#e8d2b4', '#6b4a2b'], gaveta: ['#efe3cf', '#6b4a2b'], tamp: ['#efe6d6', '#6b4a2b'], colchao: ['#fafaf7', '#888'] };
 const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -74,7 +75,15 @@ function modulo(m, pecas, n) {
   const mc = { ...m, chao: 0 };
   let svg = frente(mc, pecas, 0, m.A);
   svg += cotaH(0, m.L, m.A + fs * 1.8, fs) + cotaV(-fs * 1.4, 0, m.A, fs);
-  return `<div class="v2-mod"><svg viewBox="${-fs * 3.4} ${-fs} ${m.L + fs * 4} ${m.A + fs * 3.4}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">${svg}</svg>
+  // largura × altura de cada frente (no meio dela) e altura do rodapé (na direita)
+  for (const f of frentesDe(m, pecas)) {
+    if (f.lado || f.p.diag) continue;   // virada de lado: não dá para ler de frente
+    const t = `${mm(f.larg)} × ${mm(f.alt)}`, ft = Math.min(fs * 1.4, f.larg * 0.9 / (t.length * 0.6), f.alt * 0.6), yt = m.A - f.y + ft * 0.35;
+    svg += `<text x="${f.x}" y="${yt}" font-size="${ft}" text-anchor="middle" fill="#7a4a12" stroke="#fff" stroke-width="${ft * 0.12}" paint-order="stroke">${t}</text>`;
+  }
+  const rod = pecas.find(p => p.nome === 'Rodapé · frente');
+  if (rod) svg += cotaV(m.L + fs * 1.6, m.A - rod.y1, m.A - rod.y0, fs, '#1f6b3b');
+  return `<div class="v2-mod"><svg viewBox="${-fs * 3.4} ${-fs} ${m.L + fs * 5.8} ${m.A + fs * 3.4}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">${svg}</svg>
     <p><b>${n} · ${m.nome}</b><br>${mm(m.L)} × ${mm(m.A)} × ${mm(S.fundura(m))} mm${m.chao ? ` · ${mm(yb - m.A)} do chão` : ''}</p></div>`;
 }
 

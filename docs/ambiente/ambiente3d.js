@@ -3,10 +3,10 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612221111';
-import { DESENHOS } from './desenhos.js?v=202612221111';
-import * as S from './sala.js?v=202612221111';
-import { folha2d } from './vista2d.js?v=202612221111';
+import * as M from './modelo.js?v=202612301541';
+import { DESENHOS } from './desenhos.js?v=202612301541';
+import * as S from './sala.js?v=202612301541';
+import { folha2d } from './vista2d.js?v=202612301541';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -16,7 +16,7 @@ const num = (t) => Number(String(t ?? '').trim().replace(',', '.'));
 let espLista = [15, 18, 25];
 let padrao = M.migrarMontagem(lerJson(CHAVE_PADRAO, {})) || {};
 if (padrao.fixPrat === 'queijinho') padrao.fixPrat = 'cantoneira';   // nome antigo
-padrao = M.migPega(padrao, 0);   // pega antiga → posição + modelo do puxador
+padrao = M.migLados(M.migPega(padrao, 0));   // pega antiga → posição + modelo do puxador; folga dos lados → esquerda e direita
 let ambiente = carregar();
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
 const CHAVE_SALA = 'ambiente3d.sala';
@@ -29,9 +29,9 @@ function carregar() {
   const v2 = lerJson(CHAVE, null);
   const migVao = (v, chao) => { const n = M.migPega(v, chao); if (n !== v) { delete v.abertura; Object.assign(v, n); } (v.filhos || []).forEach(f => migVao(f, chao)); };
   if (Array.isArray(v2)) return v2.map(m => {
-    if (m.over) m.over = M.migPega(M.migrarMontagem(m.over), m.chao);   // montagem antiga → base + topo; pega antiga → posição + modelo
+    if (m.over) m.over = M.migLados(M.migPega(M.migrarMontagem(m.over), m.chao));   // montagem antiga → base + topo; pega antiga → posição + modelo
     if (m.vao) migVao(m.vao, m.chao);
-    return m;
+    return M.migModulo(m);   // folga dos lados e espessura interna: um campo para cada
   });
   const v1 = lerJson(CHAVE_V1, null);
   if (Array.isArray(v1)) return v1.map(M.migrarV1);
@@ -301,6 +301,7 @@ function desenhar3d() {
       // vão selecionado: caixa azul transparente
       if (i === sel && selVao !== m.vao.id && !erros.includes(selVao)) for (const r of regioes.filter(g => g.id === selVao)) realcar(pos, m, r, AZUL, 0.16);
       if (mostrarInternas) internas(pos, m, regioes);
+      if (mostrarMedidas) medidasPecas(pos, m, pecas);
     }
   });
   if (mostrarMedidas) cotas(ps);
@@ -393,6 +394,7 @@ function internas(pos, m, regioes) {
 
 // ---------- Medidas (cotas) no 3D ----------
 let tamTexto = 64;
+const COR_FRENTE = '#7a4a12', COR_ROD = '#1f6b3b';
 function rotulo(texto, cor = '#1f3b5c') {
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), fs = 44, fonte = `600 ${fs}px system-ui, sans-serif`;
   ctx.font = fonte;
@@ -412,6 +414,26 @@ function cota(a, b, t, cor = '#1f3b5c') {
   const sp = rotulo(mm(A.distanceTo(B)), cor);
   sp.position.copy(A).add(B).multiplyScalar(0.5);
   grupo.add(linha, sp);
+}
+// altura do rodapé (na esquerda do móvel) e largura × altura de cada frente (no meio dela)
+function medidasPecas(pos, m, pecas) {
+  const t = tamTexto;
+  tamTexto = Math.max(26, t * 0.62);
+  const rod = pecas.find(p => p.nome === 'Rodapé · frente');
+  if (rod) {
+    const x = Math.min(70, m.L / 4), z = m.forma ? 30 : m.P + 30;
+    cota(ptM(pos, x, m.chao + rod.y0, z), ptM(pos, x, m.chao + rod.y1, z), eixoL(pos, 20), COR_ROD);
+  }
+  if (mostrarPortas) for (const f of M.frentesDe(m, pecas)) {
+    const sp = rotulo(`${mm(f.larg)} × ${mm(f.alt)}`, COR_FRENTE);
+    // cabe dentro da frente e fica fora do meio, onde passa a cota da altura total
+    const k = Math.min(1, f.larg * 0.62 / sp.scale.x, f.alt * 0.7 / sp.scale.y);
+    sp.scale.set(sp.scale.x * k, sp.scale.y * k, 1);
+    const reta = !f.lado && !f.p.diag, x = reta ? f.p.x0 + f.larg * 0.38 : f.x, y = f.alt > 400 ? f.p.y0 + f.alt * 0.74 : f.y;
+    sp.position.set(...ptM(pos, x, m.chao + y, f.z));
+    grupo.add(sp);
+  }
+  tamTexto = t;
 }
 function cotas(ps) {
   let topo = 0, x0 = Infinity, x1 = -Infinity;
@@ -530,7 +552,7 @@ function desenharPadrao() {
       ${cartoes('Frentes', P, 'frentes', M.NOMES_PADRAO.frentes, q.frentes)}
       ${campoD('Folga entre frentes', inp(P, 'folgaPorta', q.folgaPorta))}
       ${q.frentes === 'embutida' ? campoD('Folga da caixa (embutida)', inp(P, 'folgaEmb', q.folgaEmb))
-        : campoD('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campoD('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campoD('Para dentro dos lados', inp(P, 'folgaLat', q.folgaLat))}
+        : campoD('Abaixo do topo', inp(P, 'folgaTopo', q.folgaTopo)) + campoD('Acima da base', inp(P, 'folgaBase', q.folgaBase)) + campoD('Lado esquerdo', inp(P, 'folgaLatE', q.folgaLatE)) + campoD('Lado direito', inp(P, 'folgaLatD', q.folgaLatD))}
     </div>
     <p class="amb-sec">Puxadores</p>
     <div class="amb-campos">
@@ -634,7 +656,7 @@ function tabelaPistao() {
 }
 
 // folgas e recuos que cada módulo pode trocar
-const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima da base', folgaLat: 'Frentes para dentro dos lados',
+const ROT_NUM = { folgaTopo: 'Frentes abaixo do topo', folgaBase: 'Frentes acima da base', folgaLatE: 'Folga da frente: lado esquerdo', folgaLatD: 'Folga da frente: lado direito',
   folgaEmb: 'Folga da caixa (embutida)', reguaAlt: 'Largura da travessa de reforço', folgaPorta: 'Folga entre frentes', recuoDiv: 'Recuo da divisória', recuoPratFixa: 'Recuo da prateleira fixa', recuoPrat: 'Recuo da prateleira solta' };
 const NUM_MOD = Object.keys(ROT_NUM);
 
@@ -714,8 +736,9 @@ function desenharEditor() {
   botaoTrava();
   const m = modAtual();
   if (!m) { $('ambEditor').innerHTML = ambiente.length ? '<p class="dica">Nenhum móvel selecionado. Clique num móvel no 3D (ou na lista acima) para editar.</p>' : ''; return; }
+  M.migModulo(m);   // modelo salvo antes (Meus modelos)
   if (!espLista.includes(m.esp)) { m.esp = espPadrao(); salvar(); }
-  const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', lt = M.limTrav(m.P), eL = m.forma === 'L', cg = M.canto(m);
+  const q = M.cfg(m, padrao), pq = { ...M.PADRAO, ...padrao }, D = 'data-campo', Pc = M.profCaixa(m, padrao), lt = M.limTrav(Pc), eL = m.forma === 'L', cg = M.canto(m);
   const simples = M.SIMPLES.includes(m.forma);
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
@@ -725,6 +748,7 @@ function desenharEditor() {
       ${campoD(eL ? 'Largura na parede do fundo' : 'Largura', inp(D, 'L', m.L))}${eL ? campoD('Medida na outra parede', inp(D, 'L2', m.L2)) : ''}
       ${campoD('Altura', inp(D, 'A', m.A))}
       ${campoD(eL ? 'Profundidade (dos dois lados)' : 'Profundidade', inp(D, 'P', m.P))}${campoD('Altura do chão', inp(D, 'chao', m.chao))}
+      <p class="dica largo" id="ambProfInfo" style="grid-column:1/-1;margin:0">${profTexto(m)}</p>
       ${campoD('Rodapé (0 = sem)', inp(D, 'rodape', m.rodape))}
       ${m.rodizio > 0 ? campoD('Rodízio: altura (0 = sem)', inp(D, 'rodizio', m.rodizio)) : campoD('Sapata niveladora (0 = sem)', inp(D, 'sapata', m.sapata || 0))}
       ${campoD('Roda-teto (0 = sem)', inp(D, 'rodaTeto', m.rodaTeto || 0))}
@@ -735,13 +759,14 @@ function desenharEditor() {
     <p class="amb-sec">Espessuras</p>
     <div class="amb-campos">
       ${campoD('Caixa', sel_(D, 'esp', espOpc(), m.esp))}
-      ${campoD('Divisões e prateleiras', sel_(D, 'espInt', { 0: 'Igual à caixa', ...espOpc() }, m.espInt || 0))}
+      ${eL ? '' : campoD('Divisões', sel_(D, 'espDiv', { 0: 'Igual à caixa', ...espOpc() }, m.espDiv || 0))}
+      ${campoD('Prateleiras', sel_(D, 'espPrat', { 0: 'Igual à caixa', ...espOpc() }, m.espPrat || 0))}
       ${campoD('Frentes', sel_(D, 'espFrente', { 0: 'Igual à caixa', ...espOpc() }, m.espFrente || 0))}
     </div>
     <p class="amb-sec">Caixa</p>
     <div class="amb-campos">
       ${cartoes('Tampo', D, 'tampo', { inteiro: 'Inteiro', travessas: 'Travessas' }, m.tampo)}
-      ${m.tampo === 'travessas' ? campoD(`Largura das travessas (${lt.min} a ${lt.max} mm)`, inp(D, 'o_travessa', m.over?.travessa ?? '', `${mm(M.largTrav(pq.travessa, m.P))} (padrão)`))
+      ${m.tampo === 'travessas' ? campoD(`Largura das travessas (${lt.min} a ${lt.max} mm)`, inp(D, 'o_travessa', m.over?.travessa ?? '', `${mm(M.largTrav(pq.travessa, Pc))} (padrão)`))
         + (eL ? '' : cartoes('Travessa da frente', D, 'travF', { deitada: 'Deitada', empe: 'Em pé (por dentro)' }, m.travF || 'deitada')
         + cartoes('Travessa de trás', D, 'travT', { deitada: 'Deitada', empe: 'Em pé (por dentro)', sem: 'Sem' }, m.travT || 'deitada')) : ''}
       ${eL ? '' : escolha('Posição do tampo', 'topo', m.over?.topo, pq.topo)}
@@ -784,7 +809,7 @@ function desenharEditor() {
     </div>
     <details class="amb-mais"${Object.keys(m.over || {}).some(k => NUM_MOD.includes(k)) ? ' open' : ''}><summary>Folgas e recuos deste módulo</summary>
       <div class="amb-campos">
-        ${NUM_MOD.filter(k => q.frentes === 'embutida' ? !['folgaTopo', 'folgaBase', 'folgaLat'].includes(k) : k !== 'folgaEmb')
+        ${NUM_MOD.filter(k => q.frentes === 'embutida' ? !['folgaTopo', 'folgaBase', 'folgaLatE', 'folgaLatD'].includes(k) : k !== 'folgaEmb')
           .map(k => campoD(ROT_NUM[k], inp(D, 'o_' + k, m.over?.[k] ?? '', `${mm(pq[k])} (padrão)`))).join('')}
       </div>
     </details>`}
@@ -814,7 +839,7 @@ function desenharEditor() {
     else if (k === 'parede') { m.parede = el.value; delete m.pos; }   // trocou de parede: encosta no último dela
     else if (['piaL', 'piaA', 'cubaL', 'cubaP', 'cubaF', 'cubaX'].includes(k) && String(el.value).trim() === '') delete m[k];
     else m[k] = ['tampo', 'travF', 'travT', 'latE', 'latD', 'tampE', 'tampD', 'tampT', 'canto', 'ladoL', 'rodFrente', 'rtLados', 'sistema', 'trilho', 'pia', 'gaveteiro', 'ripado', 'ripaModo', 'suporte', 'pes', 'colchao'].includes(k) ? el.value : num(el.value);
-    if (['espInt', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
+    if (['espDiv', 'espPrat', 'espFrente', 'espTamp'].includes(k) && !m[k]) delete m[k];
     if (simples) {
       // medidas que saem de outras (cama pelo colchão, painel pela ripa): recalcula e mostra
       if (k === 'cL' || k === 'cC') m.colchao = 'outro';
@@ -823,6 +848,7 @@ function desenharEditor() {
       for (const c of ['L', 'A', 'P', 'cL', 'cC']) { const i = $('ambEditor').querySelector(`[data-campo="${c}"]`); if (i && i !== el) i.value = m[c] ?? ''; }
       if ($('ambRipaInfo')) $('ambRipaInfo').innerHTML = ripaTexto(M.montar(m, padrao).regioes[0]?.ripaInfo);
     }
+    if ($('ambProfInfo')) $('ambProfInfo').textContent = profTexto(m);
     tudo(el.tagName === 'SELECT');   // select pode mostrar/esconder campos
   }));
   // ao terminar de digitar a medida: confere com a chapa e divide/ajusta portas do móvel largo
@@ -831,7 +857,7 @@ function desenharEditor() {
   const ct = $('ambEditor').querySelector('[data-campo="o_travessa"]');
   if (ct) ct.addEventListener('change', () => {
     if (m.over?.travessa === undefined) return;
-    const v = M.largTrav(m.over.travessa, m.P);
+    const v = M.largTrav(m.over.travessa, M.profCaixa(m, padrao));
     if (v !== m.over.travessa) { m.over.travessa = v; ct.value = v; tudo(); }
   });
   const mover = (d) => { const j = sel + d; if (j < 0 || j >= ambiente.length) return; [ambiente[sel], ambiente[j]] = [ambiente[j], ambiente[sel]]; sel = j; tudo(); };
@@ -842,6 +868,12 @@ function desenharEditor() {
   $('ambMeu').onclick = () => salvarMeuModelo(m);
   $('ambDel').onclick = () => { ambiente.splice(sel, 1); sel = Math.max(0, sel - 1); selVao = ambiente[sel]?.vao?.id; tudo(); };
   desenharVao();
+}
+
+// a profundidade digitada é a total: mostra quanto fica para a caixa quando a frente é por fora
+function profTexto(m) {
+  const Pc = M.profCaixa(m, padrao);
+  return Pc < m.P ? `Profundidade total, já com a frente: caixa ${mm(Pc)} + frente ${mm(m.P - Pc)} = ${mm(m.P)} mm.` : 'A profundidade é a total do móvel.';
 }
 
 // cores deste módulo: vazio = segue o padrão da fábrica (mostrado em cinza)
@@ -1003,7 +1035,7 @@ function desenharVao() {
   } else if (v.div) {
     const alt = v.div === 'h', n = v.filhos.length;
     const total = reg ? (alt ? reg.y1 - reg.y0 : reg.x1 - reg.x0) : 0;
-    const { lens } = M.dividir(total, n, v.tam, m.esp);
+    const { lens } = M.dividir(total, n, v.tam, v.div === 'h' ? M.espPratDe(m) : M.espDivDe(m));
     const nomeParte = (k) => alt ? (k === 0 ? '1º (em cima)' : k === n - 1 ? `${k + 1}º (embaixo)` : `${k + 1}º`) : (k === 0 ? '1º (esquerda)' : k === n - 1 ? `${k + 1}º (direita)` : `${k + 1}º`);
     corpo = `<p class="dica" style="margin-top:0">Dividido na ${alt ? 'altura (prateleira fixa entre as partes)' : 'largura (divisória entre as partes)'}.
       Digite só as medidas que importam; as vazias dividem o resto (número cinza).</p>

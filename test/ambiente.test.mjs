@@ -11,11 +11,11 @@ test('balcão 800: caixa, rodapé em quadro com reforço, 2 portas e 1 prateleir
   const m = M.novoModulo('balcao');
   const { pecas, avisos } = M.montar(m);
   assert.deepStrictEqual(avisos, []);
-  assert.deepStrictEqual(medidasDe(pecas, 'Lateral'), ['720x550', '720x550']);
+  assert.deepStrictEqual(medidasDe(pecas, 'Lateral'), ['720x535', '720x535']);   // 550 é a total: caixa 535 + porta 15
   assert.strictEqual(pecas.filter(p => p.nome.startsWith('Rodapé')).length, 5);   // frente, traseira, 2 lados, 1 reforço
   assert.strictEqual(M.montar(gaveteiro()).pecas.filter(p => p.nome === 'Rodapé · reforço').length, 0);   // 500: vão interno < 600, sem reforço
   assert.deepStrictEqual(medidasDe(pecas, 'Porta'), ['616x398', '616x398']);   // topo 3 abaixo do móvel
-  assert.deepStrictEqual(medidasDe(pecas, 'Prateleira'), ['768x514']);
+  assert.deepStrictEqual(medidasDe(pecas, 'Prateleira'), ['768x499']);
 });
 
 test('dividir: medidas digitadas ficam fixas, as vazias dividem o resto', () => {
@@ -134,10 +134,10 @@ test('travessa da frente em pé: divisória sobe até o topo com recorte; só a 
   assert.deepStrictEqual(avisos, []);
   const tr = pecas.filter(p => p.nome.startsWith('Travessa'));
   assert.strictEqual(tr.length, 1);
-  assert.deepStrictEqual([tr[0].nome, tr[0].x0, tr[0].x1, tr[0].y0, tr[0].y1, tr[0].z0, tr[0].z1], ['Travessa em pé', 15, 785, 620, 720, 535, 550]);
+  assert.deepStrictEqual([tr[0].nome, tr[0].x0, tr[0].x1, tr[0].y0, tr[0].y1, tr[0].z0, tr[0].z1], ['Travessa em pé', 15, 785, 620, 720, 520, 535]);
   const d = pecas.find(p => p.nome === 'Divisória com recorte');
   assert.strictEqual(d.y1, 720);   // sem peça deitada em cima: vai até o topo
-  assert.deepStrictEqual(d.recortes, [{ y0: 620, y1: 720, z0: 535, z1: 550 }]);
+  assert.deepStrictEqual(d.recortes, [{ y0: 620, y1: 720, z0: 520, z1: 535 }]);
   // gaveta de cima fica abaixo da travessa
   const lat = pecas.filter(p => p.nome === 'Gaveta · lateral');
   assert.ok(Math.max(...lat.map(p => p.y1)) <= 620);
@@ -148,7 +148,8 @@ test('lateral que passa das frentes: avança a espessura da porta e a porta fica
   m.latE = 'frente';
   const { pecas } = M.montar(m);
   const le = pecas.filter(p => p.nome === 'Lateral').sort((a, b) => a.x0 - b.x0)[0];
-  assert.strictEqual(le.z1, 550 + 15);
+  assert.strictEqual(le.z1, 550);   // até a face da frente, na profundidade total
+  assert.strictEqual(pecas.find(p => p.nome === 'Base').z1, 535);
   const pe = pecas.filter(p => p.nome === 'Porta').sort((a, b) => a.x0 - b.x0)[0];
   assert.strictEqual(pe.x0, 15 + 2);   // folga cheia contra a lateral
 });
@@ -204,7 +205,7 @@ test('fundo no rebaixo, recuo da divisória e folgas das frentes', () => {
   const f = pecas.find(x => x.nome === 'Fundo');
   assert.deepStrictEqual([f.z0, f.z1], [0, 6]);
   const d = pecas.find(x => x.nome === 'Divisória');
-  assert.deepStrictEqual([d.z0, d.z1], [6, 520]);
+  assert.deepStrictEqual([d.z0, d.z1], [6, 505]);
   const portas = pecas.filter(x => x.nome === 'Porta').sort((a, b) => a.x0 - b.x0);
   assert.strictEqual(portas[0].x0, 3); assert.strictEqual(portas[1].x1, 797); assert.strictEqual(portas[0].y0, 105);
 });
@@ -503,13 +504,13 @@ test('puxador em posição + modelo (como na Marcenaria Diferente); pega antiga 
 });
 
 test('largura das travessas do tampo: digitada, de 50 até a metade da profundidade − 50', () => {
-  const m = { ...M.novoModulo('balcao'), tampo: 'travessas', P: 500 };
+  const m = { ...M.novoModulo('balcao'), tampo: 'travessas', P: 515 };   // caixa 500 + porta 15
   const larg = (mm) => { const t = M.montar({ ...m, over: { ...(m.over || {}), travessa: mm } }).pecas.filter(p => p.nome === 'Travessa'); return t.map(p => Math.round(p.z1 - p.z0)); };
   assert.deepStrictEqual(M.limTrav(500), { min: 50, max: 200 });
   assert.deepStrictEqual(larg(120), [120, 120]);
   assert.deepStrictEqual(larg(30), [50, 50]);      // abaixo do mínimo
   assert.deepStrictEqual(larg(260), [200, 200]);   // acima de 500/2 − 50
-  assert.ok(M.problemas({ ...m, P: 190 }).some(t => t.includes('mínimo 200 mm')));
+  assert.ok(M.problemas({ ...m, P: 190 }).some(t => t.includes('mínimo 215 mm')));
   assert.deepStrictEqual(M.problemas({ ...m, over: { ...(m.over || {}), travessa: 260 } }), []);
 });
 
@@ -744,7 +745,7 @@ test('gabinete de pia: fundo com recorte, sem fundo, recorte da cuba no tampo', 
   assert.ok(f && f.vazado && /recorte .* × 300 embaixo/.test(f.obs));
   const b0 = M.novoModulo('gabBanheiro');
   assert.strictEqual(b0.tampo, 'travessas'); assert.strictEqual(b0.pia, 'sem');
-  const b = { ...b0, tampo: 'inteiro', cubaL: 460, cubaP: 300 };
+  const b = { ...b0, tampo: 'inteiro', P: 465, cubaL: 460, cubaP: 300 };   // caixa 450 + porta 15
   assert.deepStrictEqual(M.problemas(b), []);
   const t = M.montar(b).pecas.find(p => p.nome === 'Tampo com recorte');
   assert.strictEqual(t.vazado.x1 - t.vazado.x0, 460);
@@ -753,16 +754,16 @@ test('gabinete de pia: fundo com recorte, sem fundo, recorte da cuba no tampo', 
   assert.ok(M.problemas({ ...g, cubaL: 400, cubaP: 300 }).some(x => /só com tampo inteiro/.test(x)));
 });
 
-test('medida final: rodapé, sapata, roda-teto e tamponamento entram dentro da medida digitada; frente sobreposta soma na profundidade', () => {
+test('medida final: rodapé, sapata, roda-teto e tamponamento e frente entram dentro da medida digitada', () => {
   const g = { ...M.novoModulo('roupeiro'), rodape: 100, sapata: 15, rodaTeto: 50, tampE: 'sim', tampD: 'sim', tampT: 'sim' };
   const ps = M.montar(g).pecas.filter(p => !p.so3d || p.nome === 'Sapata');
   const max = (k) => Math.max(...ps.map(p => p[k])), min = (k) => Math.min(...ps.map(p => p[k]));
   assert.deepStrictEqual([min('x0'), max('x1'), min('y0'), max('y1')], [0, g.L, 0, g.A]);
-  // profundidade: sem as frentes de fora; sobreposta soma a espessura, embutida fica dentro
+  // profundidade: a digitada é a total; sobreposta tira a espessura da caixa, embutida fica dentro
   const caixa = M.montar(g).pecas.filter(p => p.cls === 'caixa');
-  assert.strictEqual(Math.max(...caixa.map(p => p.z1)), g.P);
   const ef = M.montar(g).pecas.find(p => p.nome === 'Porta').esp;
-  assert.strictEqual(Math.max(...M.montar(g).pecas.filter(p => p.cls === 'porta').map(p => p.z1)), g.P + ef);
+  assert.strictEqual(Math.max(...M.montar(g).pecas.filter(p => p.cls === 'porta').map(p => p.z1)), g.P);
+  assert.strictEqual(Math.max(...caixa.map(p => p.z1)), g.P - ef);
   const emb = M.montar(g, { frentes: 'embutida' }).pecas;
   assert.ok(Math.max(...emb.filter(p => p.cls === 'porta').map(p => p.z1)) <= g.P);
 });
@@ -790,13 +791,13 @@ test('canto em diagonal: base/tampo chanfrados, porta a 45°, espelha para a dir
   assert.deepStrictEqual(M.problemas(d), []);
   const ps = M.montar(d).pecas;
   const base = ps.find(p => p.nome === 'Base');
-  assert.ok(base.poli.length === 5 && /chanfrada: tira 335 × 335/.test(base.obs));
+  assert.ok(base.poli.length === 5 && /chanfrada: tira 350 × 350/.test(base.obs));
   const porta = ps.find(p => p.nome === 'Porta');
-  assert.ok(porta.diag && Math.abs(porta.x1 - porta.x0 - Math.hypot(350 - M.cfg(d).folgaLat, 350 - M.cfg(d).folgaLat)) < 0.01);
+  assert.ok(porta.diag && Math.abs(porta.x1 - porta.x0 - Math.hypot(365 - M.cfg(d).folgaLatE, 365 - M.cfg(d).folgaLatD)) < 0.01);
   // canto na direita (padrão): a lateral do lado da parede E fica em x = L - P .. L
-  assert.ok(ps.some(p => p.nome === 'Lateral' && p.x0 === d.L - d.P && p.x1 === d.L));
+  assert.ok(ps.some(p => p.nome === 'Lateral' && p.x0 === d.L - (d.P - 15) && p.x1 === d.L));
   const e = M.montar({ ...d, ladoL: 'E' }).pecas;
-  assert.ok(e.some(p => p.nome === 'Lateral' && p.x0 === 0 && p.x1 === d.P));
+  assert.ok(e.some(p => p.nome === 'Lateral' && p.x0 === 0 && p.x1 === d.P - 15));
   assert.ok(M.ferragens(d).some(t => /2 dobradiças para porta em ângulo de 45°/.test(t)));
   assert.ok(M.problemas({ ...d, L: 600 }).some(t => /150 a mais/.test(t)));
 });
@@ -973,4 +974,56 @@ test('painel ripado: largura da ripa (mínimo 30), vão fixo ou ripas rentes nas
   assert.strictEqual(r.sobra, 0); assert.ok(Math.abs(r.n * 100 + (r.n - 1) * r.vao - m.L) < 0.01);
   m.ripaL = 20; assert.strictEqual(ri().larg, 30);
   assert.ok(M.montar(m).avisos.some(t => /mínima é 30/.test(t)));
+});
+
+test('folga das frentes por lado: esquerda e direita separadas (e a antiga, de um campo só, vale para os dois)', () => {
+  const lados = (over, extra = {}) => { const m = { ...M.novoModulo('balcao'), ...extra, over }; const ps = M.montar(m).pecas.filter(p => p.nome === 'Porta'); return [Math.min(...ps.map(p => p.x0)), m.L - Math.max(...ps.map(p => p.x1))]; };
+  assert.deepStrictEqual(lados({ folgaLatE: 5, folgaLatD: 12 }), [5, 12]);
+  assert.deepStrictEqual(lados({ folgaLat: 3 }), [3, 3]);
+  assert.deepStrictEqual(M.migLados({ folgaLat: 2, folgaTopo: 3 }), { folgaTopo: 3, folgaLatE: 2, folgaLatD: 2 });
+  // canto em L: esquerda e direita como quem olha para o canto, nos dois espelhos
+  for (const [ladoL, x, z] of [['D', 5, 12], ['E', 12, 5]]) {
+    const m = { ...M.novoModulo('cantoL' in M.MODELOS ? 'cantoL' : Object.keys(M.MODELOS).find(k => M.MODELOS[k].forma === 'L')), ladoL, over: { folgaLatE: 5, folgaLatD: 12 } };
+    const ps = M.montar(m).pecas.filter(p => p.nome === 'Porta');
+    assert.strictEqual(ladoL === 'D' ? Math.min(...ps.map(p => p.x0)) : m.L - Math.max(...ps.map(p => p.x1)), x);
+    assert.strictEqual(m.L2 - Math.max(...ps.map(p => p.z1)), z);
+  }
+});
+
+test('profundidade digitada é a total em todos os modelos: nada passa dela, nem com frente de outra espessura', () => {
+  for (const k of Object.keys(M.MODELOS)) for (const espFrente of [0, 18, 25]) {
+    const m = M.novoModulo(k); if (espFrente) m.espFrente = espFrente;
+    if (['L', 'diagonal', 'cama', 'mesa'].includes(m.forma)) continue;   // mesa: o gaveteiro recua embaixo do tampo
+    const z = Math.max(...M.montar(m).pecas.filter(p => p.cls === 'porta' || !p.so3d).map(p => p.z1));
+    assert.ok(Math.abs(z - m.P) < 0.01, `${k} ${espFrente}: ${z} de ${m.P}`);
+  }
+  const semFrente = M.novoModulo('nicho');
+  assert.strictEqual(M.profCaixa(semFrente), semFrente.P);
+});
+
+test('medidas das frentes: largura × altura de cada frente, também a virada de lado no canto em L', () => {
+  const m = M.novoModulo('balcao'), fs = M.frentesDe(m, M.montar(m).pecas);
+  assert.strictEqual(fs.length, 2);
+  assert.deepStrictEqual([fs[0].larg, fs[0].alt], [398, 616]);
+  const l = M.novoModulo(Object.keys(M.MODELOS).find(k => M.MODELOS[k].forma === 'L'));
+  const fl = M.frentesDe(l, M.montar(l).pecas);
+  assert.ok(fl.length === 2 && fl.some(f => f.lado) && fl.every(f => f.larg > 100));
+});
+
+test('espessura de divisórias e de prateleiras separadas (a antiga, uma para as duas, continua valendo)', () => {
+  const base = () => ({ ...M.novoModulo('balcao'), vao: M.novoVao({ div: 'v', filhos: [M.novoVao({ prat: 2 }), M.novoVao({ div: 'h', filhos: [M.novoVao(), M.novoVao()] })] }) });
+  const esp = (extra) => { const m = { ...base(), ...extra }, ps = M.montar(m).pecas, e = (n) => ps.find(p => p.nome === n); assert.deepStrictEqual(M.problemas(m), []);
+    const d = e('Divisória'), p = e('Prateleira'), f = e('Prateleira fixa'); return [d.x1 - d.x0, p.y1 - p.y0, f.y1 - f.y0].map(Math.round); };
+  assert.deepStrictEqual(esp({}), [15, 15, 15]);
+  assert.deepStrictEqual(esp({ espDiv: 25 }), [25, 15, 15]);
+  assert.deepStrictEqual(esp({ espPrat: 18 }), [15, 18, 18]);
+  assert.deepStrictEqual(esp({ espDiv: 18, espPrat: 25 }), [18, 25, 25]);
+  assert.deepStrictEqual(esp({ espInt: 18 }), [18, 18, 18]);
+  const mg = M.migModulo({ espInt: 18, over: { folgaLat: 2 } });
+  assert.deepStrictEqual(mg, { espDiv: 18, espPrat: 18, over: { folgaLatE: 2, folgaLatD: 2 } });
+  // colmeia: cada direção com a sua, sem sobrar nem faltar no vão
+  const c = { ...M.novoModulo('nicho'), L: 900, A: 700, espDiv: 25, espPrat: 18, vao: M.novoVao({ interno: 'colmeia', colX: 3, colY: 3 }) };
+  const ps = M.montar(c).pecas;
+  assert.ok(ps.filter(p => p.nome === 'Colmeia · divisória').every(p => Math.round(p.x1 - p.x0) === 25));
+  assert.ok(ps.filter(p => p.nome === 'Colmeia · prateleira').every(p => Math.round(p.y1 - p.y0) === 18));
 });

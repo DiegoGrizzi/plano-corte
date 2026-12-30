@@ -19,7 +19,7 @@ export const PADRAO = {
   espFundo: 6, fundoDist: 10, fundoProf: 8, folgaFundo: 1,
   frentes: 'sobrepor',       // sobrepor (na frente da caixa) | embutida (por dentro da caixa)
   folgaEmb: 3,               // embutida: folga entre a frente e a caixa
-  folgaBase: 1, folgaLat: 1, // sobreposta: frentes acima da borda de baixo e para dentro das bordas dos lados
+  folgaBase: 1, folgaLatE: 1, folgaLatD: 1, // sobreposta: frentes acima da borda de baixo e para dentro das bordas dos lados (esquerdo e direito)
   recuoDiv: 0, recuoPratFixa: 0,   // divisória e prateleira fixa recuadas da frente
   reguas: 'sem',             // travessas de reforço atrás, por fora (atrás do fundo): sem | cima | baixo | paralelas (cima e baixo) | verticais
   reguaAlt: 85,              // largura da régua
@@ -108,8 +108,23 @@ export function migPega(o, chao = 0) {
   else { c.puxBorda = 'sem'; c.toque = a === 'pulsador' ? 'sim' : 'nao'; }
   return c;
 }
+// folga dos lados antiga (um campo só) vale para os dois lados
+export function migLados(o) {
+  if (!o || o.folgaLat === undefined) return o;
+  const { folgaLat, ...c } = o;
+  return { ...c, folgaLatE: o.folgaLatE ?? folgaLat, folgaLatD: o.folgaLatD ?? folgaLat };
+}
+// espessura das divisórias e das prateleiras (cada uma a sua; vazio = igual à caixa). espInt = campo antigo, valia para as duas
+export const espDivDe = (m) => m.espDiv > 0 ? m.espDiv : m.espInt > 0 ? m.espInt : m.esp;
+export const espPratDe = (m) => m.espPrat > 0 ? m.espPrat : m.espInt > 0 ? m.espInt : m.esp;
+// módulo salvo com os campos antigos (um para os dois) → um campo para cada
+export function migModulo(m) {
+  if (m.espInt !== undefined) { if (m.espInt > 0) { m.espDiv ??= m.espInt; m.espPrat ??= m.espInt; } delete m.espInt; }
+  if (m.over?.folgaLat !== undefined) m.over = migLados(m.over);
+  return m;
+}
 export const cfg = (m, padrao = {}) => {
-  const q = { ...PADRAO, ...migPega(conv(padrao), m.chao), ...migPega(conv(m.over || {}), m.chao) };
+  const q = { ...PADRAO, ...migLados(migPega(conv(padrao), m.chao)), ...migLados(migPega(conv(m.over || {}), m.chao)) };
   if (q.fixPrat === 'queijinho') q.fixPrat = 'cantoneira';   // nome antigo
   return q;
 };
@@ -283,7 +298,20 @@ function led(m, r) {
     r.pecas.push(fita);
   }
 }
-export function montar(m, padrao = {}) {
+// A profundidade digitada é a TOTAL do móvel, com a frente: quando a frente fica por fora (sobreposta), a caixa diminui
+// o que ela avança. Devolve a profundidade da caixa (sem frente por fora = a própria medida digitada).
+export function profCaixa(m, padrao = {}) {
+  if (!(m.P > 0) || (SIMPLES.includes(m.forma) && m.forma !== 'diagonal')) return m.P;
+  const ef = m.espFrente > 0 ? m.espFrente : m.esp;
+  if (m.forma === 'diagonal') return m.P - ef;
+  if (m.forma === 'L') return m.vao?.frente === '2portas' || m.rodaTeto > 0 ? m.P - ef : m.P;
+  try {
+    const fora = Math.max(0, ...montarPes(m, padrao).pecas.filter(p => p.cls === 'porta' || !p.so3d).map(p => p.z1 - m.P));
+    return m.P - Math.round(fora * 100) / 100;
+  } catch { return m.P; }
+}
+export function montar(m0, padrao = {}) {
+  const Pc = profCaixa(m0, padrao), m = Pc === m0.P ? m0 : { ...m0, P: Pc, ...(canto(m0) ? { cego: canto(m0).cego } : {}) };
   const r = montarPes(m, padrao), q = cfg(m, padrao), corVao = {};
   if (!m.forma || m.forma === 'L') { pia(m, r); led(m, r); }
   const acharCor = (id) => {
@@ -393,8 +421,10 @@ function montarDiagonal(m, q, ctx) {
   const n = Math.max(0, Math.floor(m.prat || 0)), passo = (A - R - 2 * e - n * e) / (n + 1);
   for (let k = 0; k < n; k++) { const y0 = R + e + passo * (k + 1) + e * k; chapa('Prateleira', y0, y0 + e, 20); }
   // porta: da frente de uma lateral à da outra (por fora das laterais)
-  const a = [L - q.folgaLat, P], b = [P, L2 - q.folgaLat], larg = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const y0p = R + q.folgaLat, y1p = A - q.folgaLat;
+  // (montada com o canto na esquerda: a ponta em L é a da direita; espelhada, vira a da esquerda)
+  const [fa, fb] = m.ladoL === 'E' ? [q.folgaLatD, q.folgaLatE] : [q.folgaLatE, q.folgaLatD];
+  const a = [L - fa, P], b = [P, L2 - fb], larg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const y0p = R + q.folgaBase, y1p = A - q.folgaTopo;
   const porta = add('Porta', 'porta', 0, larg, y0p, y1p, 0, ef, '4 lados', ef);
   porta.diag = { a, b };
   porta.obs = 'porta em diagonal (45°)';
@@ -421,7 +451,7 @@ function montarDiagonal(m, q, ctx) {
 // braço (retângulos: cabem na chapa e saem na seccionadora). Calculado com o braço à direita; espelha se for à esquerda.
 function montarL(m, padrao = {}) {
   const q = cfg(m, padrao), { L, A, P } = m, L2 = m.L2, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
-  const ef = m.espFrente > 0 ? m.espFrente : e, ei = m.espInt > 0 ? m.espInt : e;
+  const ef = m.espFrente > 0 ? m.espFrente : e, ei = espPratDe(m);
   const pecas = [], regioes = [], avisos = [], erros = [], ferr = [], furos = [];
   const raiz = m.vao || novoVao(), id = raiz.id;
   const add = (nome, cls, x0, x1, y0, y1, z0, z1, fita, esp = e) => { const p = { nome, cls, x0, x1, y0, y1, z0, z1, fita, esp, vao: id }; pecas.push(p); return p; };
@@ -498,8 +528,9 @@ function montarL(m, padrao = {}) {
     const f = q.folgaPorta, y0 = R + q.folgaBase, y1 = A - q.folgaTopo, h = y1 - y0;
     const { aber, borda } = pegaDe(q, m, raiz, { h, tipo: '2portas' });
     const nDob = h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2100 ? 4 : 5;
-    const pa = add('Porta', 'porta', q.folgaLat, xc - ef - f, y0, y1, P, P + ef, '4 lados', ef);
-    const pb = add('Porta', 'porta', xc - ef, xc, y0, y1, P, L2 - q.folgaLat, '4 lados', ef);
+    const [fa, fb] = m.ladoL === 'E' ? [q.folgaLatD, q.folgaLatE] : [q.folgaLatE, q.folgaLatD];   // braço à esquerda: espelha no fim
+    const pa = add('Porta', 'porta', fa, xc - ef - f, y0, y1, P, P + ef, '4 lados', ef);
+    const pb = add('Porta', 'porta', xc - ef, xc, y0, y1, P, L2 - fb, '4 lados', ef);
     for (const [p, lado] of [[pa, 'E'], [pb, 'D']]) {
       Object.assign(p, { dob: 'reta', nDob, lado, obs: 'dobradiça na lateral, abre para fora do canto' });
       marcarPega(p, aber, borda === 'lado' ? 'lado' : borda, q);
@@ -679,7 +710,7 @@ function montarCaixa(m, padrao = {}) {
   // (peças com so3d: true só aparecem no 3D; quem lista peças deve filtrar)
   const q = cfg(m, padrao);
   const { L, A, P } = m, e = m.esp, R = m.rodape > 0 ? m.rodape : 0, fe = q.espFundo;
-  const ef = m.espFrente > 0 ? m.espFrente : e, ei = m.espInt > 0 ? m.espInt : e;   // espessura das frentes e das peças internas
+  const ef = m.espFrente > 0 ? m.espFrente : e, ei = espPratDe(m), ed = espDivDe(m);   // espessura das frentes, das prateleiras e das divisórias
   const emb = q.frentes === 'embutida', Pf = emb ? P - ef : P;                     // embutida: o que está dentro recua a espessura da frente
   const pecas = [], regioes = [], avisos = [], erros = [];
   const raiz = m.vao || novoVao();
@@ -759,7 +790,7 @@ function montarCaixa(m, padrao = {}) {
   const zc = temReg && !regFora ? zf + e : zf;      // fundo pregado: a travessa fica por dentro, o conteúdo na frente dela
   const rect0 = { x0: xi0, x1: xi1, y0: yi0, y1: yi1 };
   const capa0 = emb ? capaEmb(rect0) : {
-    x0: passaE ? el + f / 2 : q.folgaLat - f / 2, x1: passaD ? L - el - f / 2 : L - q.folgaLat + f / 2,
+    x0: passaE ? el + f / 2 : q.folgaLatE - f / 2, x1: passaD ? L - el - f / 2 : L - q.folgaLatD + f / 2,
     y0: R + q.folgaBase - f / 2, y1: A - q.folgaTopo + f / 2 };
   // canto cego (canto reto): a parte do lado do canto fica atrás do módulo vizinho, coberta por uma frente cega fixa;
   // o regulador (tira na frente, junto da porta) afasta a porta do vizinho para ela abrir sem bater. Por dentro o vão
@@ -781,7 +812,7 @@ function montarCaixa(m, padrao = {}) {
   const ferr = [], furos = [];
   // móvel de correr: o sistema (2 folhas + trilhos) ocupa a frente; tudo o que fica dentro recua essa profundidade
   const Zc = cor ? Math.max(q.correrProf, 2 * ef + q.correrGap) : 0;
-  const ctx = { m, q, e, ei, ef, emb, P, Pf: cor ? P - Zc : Pf, zf, zc, add, pecas, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [],
+  const ctx = { m, q, e, ei, ed, ef, emb, P, Pf: cor ? P - Zc : Pf, zf, zc, add, pecas, regioes, avisar, capaEmb, capa0, ferr, furos, canais: [],
     ...(cor ? { semFrente: true, zFrente: P - Zc } : {}) };
   vao(raiz, rect0, capa0, ctx, []);
   if (cor) correrModulo(m, { x0: xi0, x1: xi1, y0: yi0, y1: yi1 }, ctx, raiz.id);
@@ -982,7 +1013,7 @@ function vao(v, rect, capa, ctx, cam) {
   if (w < LIMITES.vaoMin || h < LIMITES.vaoMin) { avisar(`O ${nomeVao(cam)} ficou pequeno demais (${Math.round(w)} × ${Math.round(h)}).`, v.id); return; }
 
   if (v.div === 'h' || v.div === 'v') {
-    const n = v.filhos.length, alt = v.div === 'h';
+    const n = v.filhos.length, alt = v.div === 'h', e = alt ? ctx.ei : ctx.ed;   // prateleira fixa ou divisória
     const { lens, livre, soma } = dividir(alt ? h : w, n, v.tam, e);
     if (Math.abs(soma - livre) > 0.5) avisar(`As medidas do ${nomeVao(cam)} somam ${fmt(soma)}; precisam somar ${fmt(livre)} (deixe algum em branco para o sistema calcular).`, v.id);
     if (lens.some(l => l <= 0)) return;
@@ -1215,7 +1246,7 @@ const copiaFolha = (v) => { const { id, div, filhos, tam, auto, inteira, ...rest
 export function autoDividir(m, padrao = {}) {
   // gabinete de pia/banheiro: sem divisória automática (a hidráulica e a cuba precisam do vão livre; o fundo fica inteiro)
   if (!m.vao || m.forma || (m.pia && m.pia !== 'nao')) return;
-  const e = m.espInt > 0 ? m.espInt : m.esp, w = larguras(m, padrao);
+  const e = espDivDe(m), w = larguras(m, padrao);
   const partes = (W) => Math.max(1, Math.ceil((W + e) / (VAO_MAX + e)));
   // portas das partes criadas: 1 porta se couber (dobradiça para o lado de fora), senão 2
   const portasPartes = (fs, W, n) => {
@@ -1447,18 +1478,18 @@ function internos(v, rect, yb, ctx, reg) {
   } else if (v.interno === 'colmeia' || v.interno === 'adega') {
     // colmeia: grade de nichos. Divisória repartida = prateleiras inteiras e divisórias cortadas entre elas;
     // prateleira repartida = divisórias inteiras e prateleiras cortadas. Adega: grade de nichos de garrafa (cela quadrada).
-    const e = ctx.ei, H = rect.y1 - yb, adega = v.interno === 'adega', cel = v.cel > 0 ? v.cel : 100;
-    const nx = adega ? Math.max(1, Math.floor((w + e) / (cel + e))) : Math.max(1, Math.floor(v.colX || 3));
+    const e = ctx.ei, ed = ctx.ed, H = rect.y1 - yb, adega = v.interno === 'adega', cel = v.cel > 0 ? v.cel : 100;
+    const nx = adega ? Math.max(1, Math.floor((w + ed) / (cel + ed))) : Math.max(1, Math.floor(v.colX || 3));
     const ny = adega ? Math.max(1, Math.floor((H + e) / (cel + e))) : Math.max(1, Math.floor(v.colY || 3));
-    const cw = (w - (nx - 1) * e) / nx, ch = (H - (ny - 1) * e) / ny;
+    const cw = (w - (nx - 1) * ed) / nx, ch = (H - (ny - 1) * e) / ny;
     if (cw < 60 || ch < 60) { ctx.avisar(`${adega ? 'Adega' : 'Colmeia'}: nichos pequenos demais (${fmt(cw)} × ${fmt(ch)}).`, v.id); return; }
     const z1 = (ctx.zFrente ?? Pf) - q.recuoDiv, nome = adega ? 'Adega' : 'Colmeia', tipo = adega ? 'prat' : (v.colTipo || 'div');
-    const xs = (c) => rect.x0 + c * (cw + e), ys = (l) => yb + l * (ch + e);
+    const xs = (c) => rect.x0 + c * (cw + ed), ys = (l) => yb + l * (ch + e);
     if (tipo === 'div') {
       for (let l = 1; l < ny; l++) add(`${nome} · prateleira`, 'caixa', rect.x0, rect.x1, ys(l) - e, ys(l), zc, z1, '1 comprimento', v.id, e);
-      for (let l = 0; l < ny; l++) for (let c = 1; c < nx; c++) add(`${nome} · divisória`, 'caixa', xs(c) - e, xs(c), ys(l), ys(l) + ch, zc, z1, '1 comprimento', v.id, e);
+      for (let l = 0; l < ny; l++) for (let c = 1; c < nx; c++) add(`${nome} · divisória`, 'caixa', xs(c) - ed, xs(c), ys(l), ys(l) + ch, zc, z1, '1 comprimento', v.id, ed);
     } else {
-      for (let c = 1; c < nx; c++) add(`${nome} · divisória`, 'caixa', xs(c) - e, xs(c), yb, rect.y1, zc, z1, '1 comprimento', v.id, e);
+      for (let c = 1; c < nx; c++) add(`${nome} · divisória`, 'caixa', xs(c) - ed, xs(c), yb, rect.y1, zc, z1, '1 comprimento', v.id, ed);
       for (let c = 0; c < nx; c++) for (let l = 1; l < ny; l++) add(`${nome} · prateleira`, 'caixa', xs(c), xs(c) + cw, ys(l) - e, ys(l), zc, z1, '1 comprimento', v.id, e);
     }
     reg.alturas = Array.from({ length: ny }, (_, l) => [ys(l), ys(l) + ch]);
@@ -1640,9 +1671,10 @@ export function problemas(m, padrao = {}) {
   }
   if (m.L < 2 * m.esp + 50) e.push('Largura pequena demais para as laterais.');
   if (m.A < (m.rodape || 0) + 2 * m.esp + 50) e.push('Altura pequena demais (rodapé + base + tampo).');
-  if (m.P < q.travessa + 50) e.push('Profundidade pequena demais.');
-  if (m.tampo === 'travessas' && limTrav(m.P).max < TRAV_MIN) e.push(`Profundidade pequena demais para tampo com travessas (mínimo ${4 * TRAV_MIN} mm).`);
-  if (m.tampo === 'travessas' && m.travF === 'empe' && m.A < (m.rodape || 0) + m.esp + largTrav(q.travessa, m.P) + 50) e.push('Altura pequena demais para a travessa em pé.');
+  const Pc = profCaixa(m, padrao);   // caixa, sem a frente
+  if (Pc < q.travessa + 50) e.push('Profundidade pequena demais.');
+  if (m.tampo === 'travessas' && limTrav(Pc).max < TRAV_MIN) e.push(`Profundidade pequena demais para tampo com travessas (mínimo ${fmt(4 * TRAV_MIN + m.P - Pc)} mm).`);
+  if (m.tampo === 'travessas' && m.travF === 'empe' && m.A < (m.rodape || 0) + m.esp + largTrav(q.travessa, Pc) + 50) e.push('Altura pequena demais para a travessa em pé.');
   if (m.forma === 'L') {
     if (!ok(m.L2)) e.push('Preencha a medida na outra parede.');
     else if (m.L < m.P + 150 || m.L2 < m.P + 150) e.push('Canto em L: cada lado precisa ter pelo menos 150 a mais que a profundidade.');
@@ -1657,6 +1689,17 @@ export function medidas(p) {
   const i = d.findIndex(v => Math.abs(v - p.esp) < 0.01);
   const [c, l] = d.filter((_, j) => j !== i).sort((a, b) => b - a);
   return { c, l };
+}
+
+// frentes à vista (portas, frentes de gaveta, frente cega): largura, altura e o meio da face, para mostrar as medidas
+export function frentesDe(m, pecas) {
+  return pecas.filter(p => p.cls === 'porta' && p.nome !== 'Ripa').map(p => {
+    const alt = p.y1 - p.y0, y = (p.y0 + p.y1) / 2;
+    if (p.diag) { const { a, b } = p.diag; return { p, larg: p.x1 - p.x0, alt, y, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 + p.esp }; }
+    const lado = p.x1 - p.x0 <= p.esp + 0.01 && p.z1 - p.z0 > p.esp;   // porta virada para o lado (canto em L)
+    return lado ? { p, lado, larg: p.z1 - p.z0, alt, y, x: m.ladoL === 'E' ? p.x1 + 2 : p.x0 - 2, z: (p.z0 + p.z1) / 2 }
+      : { p, larg: p.x1 - p.x0, alt, y, x: (p.x0 + p.x1) / 2, z: p.z1 + 2 };
+  });
 }
 
 // ferragens do módulo: um par de corrediça por gaveta
