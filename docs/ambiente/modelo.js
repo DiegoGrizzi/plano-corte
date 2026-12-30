@@ -12,7 +12,7 @@
 // Validado com a fábrica (15/12/2026): rodapé em quadro fechado por dentro das laterais, reforço a cada 600 (mín. 1);
 // gaveta com laterais por fora, contra frente e contra fundo por dentro, frente sobreposta (folga 2), telescópica com
 // 12,5 por lado, corrediças de 50 em 50. Corrediça oculta pela regra Blum/Salice (abaixo).
-import { acharCor } from './cores.js?v=202612301740';
+import { acharCor } from './cores.js?v=202612301759';
 export const PADRAO = {
   base: 'dentro',            // base por dentro das laterais (lateral desce até o chão) | baixo: por baixo das laterais
   topo: 'dentro',            // tampo/travessas por dentro das laterais | cima: por cima das laterais

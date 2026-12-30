@@ -97,6 +97,42 @@
       const { error } = await sb.from('modelos_ambiente').delete().eq('nome', nome);
       falha(error, 'Não foi possível tirar o modelo.');
     },
+    // ---------- Ambiente 3D: projetos (supabase/19-projetos-ambiente.sql) ----------
+    // false = a atualização 19 ainda não foi rodada no Supabase
+    async temProjetos() {
+      const { error } = await sb.from('projetos_ambiente').select('numero').limit(1);
+      return !(error && /PGRST205|42P01/.test(error.code || ''));
+    },
+    async projetos() {
+      const tudo = [];
+      for (let i = 0; ; i += 500) {
+        const { data, error } = await sb.from('projetos_ambiente').select('numero,nome,cliente,modulos,imagem,atualizado_em').order('atualizado_em', { ascending: false }).order('numero').range(i, i + 499);
+        falha(error, 'Não foi possível carregar os projetos.');
+        tudo.push(...data);
+        if (data.length < 500) return tudo;
+      }
+    },
+    async projeto(numero) {
+      const { data, error } = await sb.from('projetos_ambiente').select('*').eq('numero', numero).maybeSingle();
+      falha(error, 'Não foi possível abrir o projeto.');
+      return data;
+    },
+    async criarProjeto(p) {
+      const { data, error } = await sb.from('projetos_ambiente').upsert({ ...p, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' }).select('numero,rev').single();
+      falha(error, 'Não foi possível salvar o projeto.');
+      return data;
+    },
+    // só grava se ninguém gravou depois da versão que está aberta aqui; senão devolve null
+    async gravarProjeto(numero, rev, p) {
+      const { chave, ...campos } = p;
+      const { data, error } = await sb.from('projetos_ambiente').update({ ...campos, rev: rev + 1, atualizado_em: new Date().toISOString() }).eq('numero', numero).eq('rev', rev).select('numero,rev');
+      falha(error, 'Não foi possível salvar o projeto.');
+      return data[0] || null;
+    },
+    async excluirProjeto(numero) {
+      const { error } = await sb.from('projetos_ambiente').delete().eq('numero', numero);
+      falha(error, 'Não foi possível excluir o projeto.');
+    },
     async sessao() { const { data } = await sb.auth.getSession(); return data.session; },
     async entrar(email, senha) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha }); falha(error); },
     async sair() { await sb.auth.signOut(); },

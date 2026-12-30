@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612301740">
+  <link rel="stylesheet" href="../estilo.css?v=202612301759">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu (módulos, peças, ferragens) à esquerda, 3D no resto */
     html, body { height: 100%; }
@@ -20,6 +20,26 @@
     .amb-3d { flex: 1; min-height: 0; position: relative; }
     #amb3d { position: absolute; inset: 0; background: #f4f2ee; }
     /* vista 2D (para imprimir ou salvar em PDF) */
+    #ambProjetos { position: fixed; inset: 0; z-index: 49; background: #fff; overflow: auto; }
+    #ambProjetos.oculto { display: none; }
+    .proj-topo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+    .proj-topo b { flex: 1; }
+    .proj-topo small { color: var(--texto2); }
+    .proj-topo small.ruim { color: var(--perigo); }
+    .proj-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .proj-campos input { width: 100%; box-sizing: border-box; }
+    .proj-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .proj-filtros { display: flex; gap: 10px; margin-bottom: 16px; }
+    .proj-filtros input { flex: 1; min-width: 0; }
+    .proj-filtros select { width: auto; }
+    .proj-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .proj-card { border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .proj-card.aberto { border: 2px solid #1f6feb; }
+    .proj-card .proj-img { display: block; width: 100%; height: 150px; padding: 0; border: none; border-radius: 0; background: #f4f2ee center/cover no-repeat; }
+    .proj-card .proj-info { padding: 10px 12px; flex: 1; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+    .proj-card .proj-info b { font-size: 15px; display: block; }
+    .proj-card .proj-info span { color: var(--texto2); }
+    .proj-card .proj-bts { padding: 0 12px 12px; }
     #amb2d { position: fixed; inset: 0; z-index: 50; background: #fff; overflow: auto; }
     #amb2d.oculto { display: none; }
     .v2-barra { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--borda); }
@@ -61,14 +81,14 @@
     .cor-bt { display: flex; align-items: center; justify-content: flex-start; gap: 8px; height: auto !important; min-height: 40px; padding: 4px 8px !important; background: #fff; text-align: left; font-size: 12.5px; line-height: 1.2; white-space: normal; font-weight: 400; }
     .cor-bt small { display: block; color: var(--texto2); font-size: 11px; }
     .cor-bt:hover { border-color: #1f6feb; }
-    .cor-am { flex: none; width: 34px; height: 30px; border: 1px solid var(--borda); border-radius: 5px; background-size: 500% auto; background-position: 30% 40%; }
+    .cor-am { flex: none; width: 34px; height: 30px; border: 1px solid var(--borda); border-radius: 5px; background-size: cover; background-position: center; }
     .cor-am.sem { background: repeating-linear-gradient(45deg, #fff 0 5px, #e6e0d4 5px 7px); }
     .cor-grupos { display: grid; gap: 8px; margin-bottom: 8px; }
     .cor-grupo { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 6px; align-items: center; }
     .cor-grupo > div svg { width: 52px; display: block; }
     .cor-grupo > div span { display: block; font-size: 11.5px; font-weight: 600; text-align: center; }
     .cor-lista { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 10px 0 14px; }
-    .cor-lista .cor-am { width: 72px; height: 46px; background-size: 300% auto; }
+    .cor-lista .cor-am { width: 72px; height: 46px; }
     .cor-lista .cor-bt.ativo { border: 2px solid #1f6feb; background: #f1f6ff; }
     .janela input.cor-busca { width: 100%; box-sizing: border-box; }
     .amb-ajuda { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--texto2); background: rgba(255,255,255,.85); border-radius: 6px; padding: 3px 8px; pointer-events: none; }
@@ -173,6 +193,7 @@
 
   <div class="amb oculto" id="ambTela">
     <aside class="amb-lado">
+      <div class="amb-grupo" id="ambProjeto"></div>
       <details class="amb-grupo amb-padrao" data-grupo="padrao"><summary>Padrão da fábrica</summary><div id="ambPadrao"></div></details>
       <details class="amb-grupo" data-grupo="add" open><summary>Adicionar módulo</summary><div class="amb-add" id="ambAdd"></div></details>
       <details class="amb-grupo" data-grupo="sala"><summary>Cômodo (paredes)</summary><div id="ambSala"></div></details>
@@ -204,6 +225,15 @@
     </section>
   </div>
 
+  <div id="ambProjetos" class="oculto">
+    <div class="v2-barra"><h1>Meus projetos</h1><button id="projNovo2" class="primario">Novo projeto</button><button id="projFechar">Fechar</button></div>
+    <div class="v2-corpo">
+      <div class="proj-filtros"><input type="search" id="projBusca" placeholder="Buscar por nome, cliente ou número" aria-label="Buscar projeto">
+        <select id="projOrdem" aria-label="Ordenar"><option value="novo">Mais recentes</option><option value="velho">Mais antigos</option><option value="az">Nome, de A a Z</option></select></div>
+      <div id="projLista" class="proj-lista"></div>
+    </div>
+  </div>
+
   <div id="amb2d" class="oculto">
     <div class="v2-barra"><h1 id="amb2dTit">Vista 2D</h1>
       <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="amb2dPecas" checked style="width:15px;height:15px;margin:0"> Com a lista de peças</label>
@@ -212,9 +242,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612301740"></script>
-  <script src="../js/banco.js?v=202612301740"></script>
+  <script src="../js/util.js?v=202612301759"></script>
+  <script src="../js/banco.js?v=202612301759"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612301740"></script>
+  <script type="module" src="ambiente3d.js?v=202612301759"></script>
 </body>
 </html>

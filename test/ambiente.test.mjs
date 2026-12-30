@@ -1061,3 +1061,35 @@ test('fita: metros pela borda que leva a fita (base mais funda que larga conta a
   assert.strictEqual(M.metrosFita(b, c, l), (b.x1 - b.x0) / 1000);
   assert.strictEqual(M.textoFita(b), '1 largura');
 });
+
+test('projetos: número único, resposta perdida não duplica, dois computadores não se apagam', async () => {
+  const J = await import('../docs/ambiente/projetos.js');
+  const ls = []; let perder = false;
+  const banco = {
+    criarProjeto: async (p) => { let l = ls.find(x => x.chave === p.chave); if (!l) ls.push(l = { numero: ls.length + 1, rev: 1 }); Object.assign(l, p); if (perder) throw new Error('Sem conexão'); return { ...l }; },
+    gravarProjeto: async (n, rev, p) => { const l = ls.find(x => x.numero === n && x.rev === rev); if (!l) return null; Object.assign(l, p, { rev: rev + 1 }); if (perder) throw new Error('Sem conexão'); return { ...l }; },
+    projeto: async (n) => ls.find(x => x.numero === n) || null,
+  };
+  const a = J.novoMeta('Cozinha', 'Ana');
+  perder = true; await assert.rejects(J.gravar(banco, a, { dados: 1 }));
+  perder = false; await J.gravar(banco, a, { dados: 2 });
+  assert.strictEqual(ls.length, 1); assert.strictEqual(a.numero, 1); assert.strictEqual(ls[0].dados, 2);
+  perder = true; await assert.rejects(J.gravar(banco, a, { dados: 3 }));
+  perder = false; assert.strictEqual((await J.gravar(banco, a, { dados: 4 })).estado, 'salvo'); assert.strictEqual(ls[0].dados, 4);
+  // outro computador salvou depois
+  const b = { ...a }; await J.gravar(banco, b, { dados: 5 });
+  assert.strictEqual((await J.gravar(banco, a, { dados: 6 })).estado, 'conflito'); assert.strictEqual(ls[0].dados, 5);
+  ls.length = 0; assert.strictEqual((await J.gravar(banco, b, { dados: 7 })).estado, 'sumiu');
+  // mexer no padrão com um projeto antigo aberto leva para a fábrica só o que mudou
+  assert.deepStrictEqual(J.levarMudancas({ x: 1, y: 2 }, { x: 9, z: 1 }, { x: 9, y: 5 }), { x: 1, y: 5 });
+  assert.ok(J.mesmoPadrao({ a: 1, b: 2 }, { b: 2, a: 1 }));
+});
+
+test('catálogo de cores: nomes únicos, fotos existem, busca por nome sem acento', async () => {
+  const { CORES_MDF, buscarCor, acharCor } = await import('../docs/ambiente/cores.js'), fs = await import('node:fs');
+  assert.strictEqual(new Set(CORES_MDF.map(c => c.nome.toLowerCase())).size, CORES_MDF.length);
+  for (const c of CORES_MDF) { assert.match(c.tom, /^#[0-9a-f]{6}$/); for (const f of [c.foto, c.amostra]) if (f) assert.ok(fs.existsSync(new URL('../docs/ambiente/' + f, import.meta.url)), f); }
+  assert.ok(acharCor('Carvalho Poro').veio && !acharCor('Branco Texturizado').veio);
+  assert.ok(buscarCor('freijo poro').some(c => c.nome === 'Louro Freijó Poro'));
+  assert.strictEqual(buscarCor('arauco').length, 0);
+});

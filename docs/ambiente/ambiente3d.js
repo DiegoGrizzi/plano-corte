@@ -3,11 +3,12 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612301740';
-import { DESENHOS } from './desenhos.js?v=202612301740';
-import { acharCor, buscarCor, semAcento } from './cores.js?v=202612301740';
-import * as S from './sala.js?v=202612301740';
-import { folha2d } from './vista2d.js?v=202612301740';
+import * as M from './modelo.js?v=202612301759';
+import { DESENHOS } from './desenhos.js?v=202612301759';
+import { acharCor, buscarCor, semAcento } from './cores.js?v=202612301759';
+import * as J from './projetos.js?v=202612301759';
+import * as S from './sala.js?v=202612301759';
+import { folha2d } from './vista2d.js?v=202612301759';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -15,10 +16,21 @@ const mm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const num = (t) => Number(String(t ?? '').trim().replace(',', '.'));
 
 let espLista = [15, 18, 25];
-let padrao = M.migrarMontagem(lerJson(CHAVE_PADRAO, {})) || {};
-if (padrao.fixPrat === 'queijinho') padrao.fixPrat = 'cantoneira';   // nome antigo
-padrao = M.migLados(M.migPega(padrao, 0));   // pega antiga → posição + modelo do puxador; folga dos lados → esquerda e direita
-for (const k of Object.keys(padrao)) if (/^(cor|fc)[A-Z]/.test(k) && k !== 'correrGap' && k !== 'correrProf') delete padrao[k];   // cor não é mais do padrão: escolhe em cada móvel
+const copia = (o) => JSON.parse(JSON.stringify(o));
+function lerPadrao(bruto) {
+  let p = M.migrarMontagem(bruto || {}) || {};
+  if (p.fixPrat === 'queijinho') p.fixPrat = 'cantoneira';   // nome antigo
+  p = M.migLados(M.migPega(p, 0));   // pega antiga → posição + modelo do puxador; folga dos lados → esquerda e direita
+  for (const k of Object.keys(p)) if (/^(cor|fc)[A-Z]/.test(k)) delete p[k];   // cor não é mais do padrão: escolhe em cada móvel
+  return p;
+}
+// fabrica = o padrão de hoje (vale para projeto novo). padrao = o do projeto aberto: um projeto antigo continua com as
+// medidas de quando foi feito, mesmo que a fábrica mude depois. Mexer no painel muda os dois.
+const CHAVE_PROJ = 'ambiente3d.projeto';
+let fabrica = lerPadrao(lerJson(CHAVE_PADRAO, {}));
+let proj = lerJson(CHAVE_PROJ, null) || J.novoMeta();
+let padrao = proj.padrao ? lerPadrao(proj.padrao) : copia(fabrica);
+let padraoAntes = copia(padrao);
 let ambiente = carregar();
 let selPeca = null;   // peça clicada no 3D (chave dela), para trocar a cor só dela
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
@@ -28,19 +40,34 @@ const salaAgora = () => S.salaDe(ambiente, sala);   // o cômodo de verdade (no 
 let mostrarPortas = true, mostrarMedidas = true, mostrarInternas = false, raioX = false;
 
 function lerJson(k, padraoVal) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padraoVal; } catch { return padraoVal; } }
-function carregar() {
-  const v2 = lerJson(CHAVE, null);
+function migrarModulos(v2) {
   const migVao = (v, chao) => { const n = M.migPega(v, chao); if (n !== v) { delete v.abertura; Object.assign(v, n); } (v.filhos || []).forEach(f => migVao(f, chao)); };
-  if (Array.isArray(v2)) return v2.map(m => {
+  return v2.map(m => {
     if (m.over) m.over = M.migLados(M.migPega(M.migrarMontagem(m.over), m.chao));   // montagem antiga → base + topo; pega antiga → posição + modelo
     if (m.vao) migVao(m.vao, m.chao);
     return M.migModulo(m);   // folga dos lados e espessura interna: um campo para cada
   });
+}
+function carregar() {
+  const v2 = lerJson(CHAVE, null);
+  if (Array.isArray(v2)) return migrarModulos(v2);
   const v1 = lerJson(CHAVE_V1, null);
   if (Array.isArray(v1)) return v1.map(M.migrarV1);
   return [];   // primeira vez: cômodo vazio, o usuário adiciona os módulos
 }
-const salvar = () => { localStorage.setItem(CHAVE, JSON.stringify(ambiente)); localStorage.setItem(CHAVE_PADRAO, JSON.stringify(padrao)); localStorage.setItem(CHAVE_SALA, JSON.stringify(sala)); guardarPasso(); };
+// a cópia deste navegador é na hora; o banco vem logo depois (ver "Projetos")
+const guardarAqui = () => {
+  localStorage.setItem(CHAVE, JSON.stringify(ambiente)); localStorage.setItem(CHAVE_SALA, JSON.stringify(sala));
+  localStorage.setItem(CHAVE_PADRAO, JSON.stringify(fabrica)); localStorage.setItem(CHAVE_PROJ, JSON.stringify({ ...proj, padrao }));
+};
+let fotoSalva = null;
+const salvar = () => {
+  if (JSON.stringify(padrao) !== JSON.stringify(padraoAntes)) { fabrica = J.levarMudancas(fabrica, padraoAntes, padrao); padraoAntes = copia(padrao); }
+  guardarPasso();
+  const f = fotoEstado(), mudou = fotoSalva !== null && f !== fotoSalva;   // vale também para desfazer e refazer
+  fotoSalva = f;
+  if (mudou) mudouProjeto(); else guardarAqui();
+};
 // desfazer / refazer: cada mudança guarda como estava antes (digitação seguida conta como uma mudança só)
 const historico = [], refazerLista = [];
 let estadoAtual = null, ultimaMudanca = 0;
@@ -988,7 +1015,7 @@ function profTexto(m) {
 // A fita acompanha a chapa sozinha. Clicando numa peça no 3D dá para trocar a cor só dela (m.pecasCor).
 const nomeCor = (c) => (c && c !== '—' ? escH(c) : 'sem cor');
 const escH = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const amostra = (cor) => { const c = acharCor(cor); return `<span class="cor-am${c ? '' : ' sem'}"${c ? ` style="background-color:${c.tom}${c.foto ? `;background-image:url(${c.foto})` : ''}"` : ''}></span>`; };
+const amostra = (cor) => { const c = acharCor(cor); return `<span class="cor-am${c ? '' : ' sem'}"${c ? ` style="background-color:${c.tom}${c.amostra ? `;background-image:url(${c.amostra})` : ''}"` : ''}></span>`; };
 const botaoCor = (alvo, rot, cor, nota = '') => `<button type="button" class="cor-bt" data-cor="${alvo}">${amostra(cor)}<span><small>${rot}</small>${nomeCor(cor)}${nota ? `<small>${nota}</small>` : ''}</span></button>`;
 const GRUPOS_COR = { corCaixa: ['Caixa', 'caixa'], corFrente: ['Frentes', 'frente'], corPrat: ['Prateleiras', 'prat'], corFundo: ['Fundo', 'fundo'], corGaveta: ['Gavetas', 'gaveta'] };
 const pecasDe = (m) => { try { return M.montar(m, padrao).pecas.filter(p => p.chave); } catch { return []; } };
@@ -1020,9 +1047,11 @@ function escolherCor(titulo, atual, vazio) {
     d.innerHTML = `<div class="janela-corpo"><h3>${escH(titulo)}</h3><input class="cor-busca" type="search" placeholder="Buscar pelo nome da cor" aria-label="Buscar pelo nome da cor">
       <div class="cor-lista"></div><div class="janela-botoes">${vazio ? `<button type="button" data-v="">${vazio}</button>` : ''}<button type="button" data-fechar>Fechar</button></div></div>`;
     const busca = d.querySelector('input'), lista = d.querySelector('.cor-lista');
+    const usadas = new Set(ambiente.flatMap(m => pecasDe(m).flatMap(p => [p.cor, p.fitaCor])).map(n => acharCor(n)?.nome).filter(Boolean));
     const mostrar = () => {
-      const cs = buscarCor(busca.value), t = busca.value.trim();
-      lista.innerHTML = cs.map(c => `<button type="button" class="cor-bt${semAcento(atual) === semAcento(c.nome) ? ' ativo' : ''}" data-v="${escH(c.nome)}">${amostra(c.nome)}<span>${c.nome}<small>${c.marca}</small></span></button>`).join('')
+      // sem busca, as cores que o projeto já usa vêm primeiro
+      const t = busca.value.trim(), achou = buscarCor(t), cs = t ? achou : [...achou.filter(c => usadas.has(c.nome)), ...achou.filter(c => !usadas.has(c.nome))];
+      lista.innerHTML = cs.map(c => `<button type="button" class="cor-bt${semAcento(atual) === semAcento(c.nome) ? ' ativo' : ''}" data-v="${escH(c.nome)}">${amostra(c.nome)}<span>${c.nome}<small>${c.marca}${usadas.has(c.nome) ? ' · já usada neste projeto' : ''}</small></span></button>`).join('')
         || `<p class="dica" style="margin:0">Nenhuma cor com esse nome.</p>${t ? `<button type="button" class="cor-bt" data-v="${escH(t)}">${amostra('')}<span>Usar "${escH(t)}"<small>só o nome na lista de peças, sem imagem</small></span></button>` : ''}`;
     };
     const sair = (v) => { d.close(); d.remove(); fim(v); };
@@ -1517,6 +1546,223 @@ async function salvarMeuModelo(m) {
   avisar(`"${mod.nome}" está em meus modelos, no Adicionar módulo${meusNoBanco ? ' (em qualquer computador)' : ' (só neste navegador: o banco não respondeu)'}.`, 'Modelo salvo');
 }
 
+// ---------- Projetos: número único, salvos no banco (supabase/19-projetos-ambiente.sql) ----------
+// Salva sozinho. O projeto ganha número quando entra o primeiro móvel. Sem conexão, fica neste navegador e sobe depois.
+let projBanco = null, projEstado = '', projErro = '', projEspera = 0, gravando = null, projParado = false;
+const dadosProjeto = () => ({ versao: 1, ambiente, sala, padrao });
+function mudouProjeto() {
+  proj.sujo = true;
+  guardarAqui();
+  agendarGravacao();
+  if ($('projSt')) barraProjeto();
+}
+function agendarGravacao(ms = 1500) {
+  clearTimeout(projEspera);
+  if (!projBanco || projParado || (!proj.numero && !ambiente.length)) return;
+  projEspera = setTimeout(gravarProjeto, ms);
+}
+// imagem do cartão: o ambiente visto de frente, sem cotas e sem seleção
+function fotoProjeto() {
+  if (!iniciado || !ambiente.length || !renderer.domElement.width) return null;
+  const antes = [sel, selVao, selPeca, mostrarMedidas, mostrarInternas, raioX, mostrarPortas], cam = camera.position.clone(), alvo = controles.target.clone();
+  try {
+    sel = -1; selVao = selPeca = null; mostrarMedidas = mostrarInternas = raioX = false; mostrarPortas = true;
+    desenhar3d(); enquadrar(); camera.position.sub(controles.target).multiplyScalar(1.35).add(controles.target); camera.updateMatrixWorld(); paredesVisiveis(); renderer.render(cena, camera);
+    const o = renderer.domElement, c = document.createElement('canvas'); c.width = 460; c.height = 300;
+    const k = Math.max(c.width / o.width, c.height / o.height), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(o, (c.width - o.width * k) / 2, (c.height - o.height * k) / 2, o.width * k, o.height * k);
+    return c.toDataURL('image/jpeg', 0.75);
+  } catch { return null; }
+  finally {
+    [sel, selVao, selPeca, mostrarMedidas, mostrarInternas, raioX, mostrarPortas] = antes;
+    camera.position.copy(cam); controles.target.copy(alvo); controles.update(); desenhar3d();
+  }
+}
+// uma gravação por vez; o que mudar no meio vai na próxima. Devolve true se ficou tudo no banco
+async function gravarProjeto() {
+  clearTimeout(projEspera);
+  if (gravando) { await gravando; if (!proj.sujo) return true; }
+  if (!projBanco || projParado) return false;
+  if (!proj.sujo || (!proj.numero && !ambiente.length)) return true;
+  if (!controles.enabled) { agendarGravacao(); return false; }   // está arrastando um móvel
+  const meta = proj;
+  const vez = (async () => {
+    projEstado = 'salvando'; barraProjeto();
+    const imagem = fotoProjeto(), conteudo = { dados: copia(dadosProjeto()), modulos: ambiente.length, ...(imagem || !ambiente.length ? { imagem } : {}) };
+    meta.sujo = false;
+    try {
+      const r = await J.gravar(projBanco, meta, conteudo);
+      if (r.estado === 'salvo') { projEstado = 'salvo'; projErro = ''; }
+      else { meta.sujo = true; projParado = true; projEstado = 'parado'; return r; }
+    } catch (e) { meta.sujo = true; projEstado = 'erro'; projErro = e.message; }
+    return null;
+  })();
+  gravando = vez;
+  const r = await vez; gravando = null;
+  if (meta !== proj) return !meta.sujo;
+  guardarAqui(); barraProjeto();
+  if (r) { resolverConflito(r); return false; }
+  if (proj.sujo) agendarGravacao(projEstado === 'erro' ? 20000 : 1500);
+  return !proj.sujo;
+}
+async function resolverConflito(r) {
+  if (r.estado === 'sumiu') {
+    const v = await confirmar(`O projeto nº ${proj.numero} foi excluído em outro lugar. O que está nesta tela pode ser salvo como um projeto novo, com outro número.`, { titulo: 'Projeto excluído', ok: 'Salvar como novo' });
+    if (v) { Object.assign(proj, { chave: J.novaChave(), numero: null, rev: 0, tentativa: null }); projParado = false; guardarAqui(); gravarProjeto(); }
+    return;
+  }
+  const v = await janela({ titulo: 'Projeto mudado em outro lugar', texto: `O projeto nº ${proj.numero} foi salvo em outro computador ou em outra aba enquanto estava aberto aqui.\nQual versão fica?`, ok: 'Abrir a do outro lugar', outro: 'Ficar com a desta tela', cancelar: 'Decidir depois' });
+  if (v === 'outro') { proj.rev = r.banco.rev; projParado = false; gravarProjeto(); }
+  else if (v) colocarProjeto(r.banco);
+}
+// põe um projeto do banco na tela
+function colocarProjeto(l) {
+  const d = l.dados || {};
+  proj = { chave: l.chave, numero: l.numero, rev: l.rev, nome: l.nome, cliente: l.cliente, sujo: false };
+  ambiente = migrarModulos(copia(d.ambiente || [])); sala = S.migrarSala(d.sala || null); padrao = lerPadrao(copia(d.padrao || fabrica));
+  projEstado = 'salvo';
+  trocouProjeto();
+}
+function trocouProjeto() {
+  clearTimeout(projEspera);
+  padraoAntes = copia(padrao); projParado = false; projErro = '';
+  historico.length = refazerLista.length = 0; estadoAtual = fotoSalva = null; ultimaMudanca = 0;   // desfazer não volta para o outro projeto
+  sel = 0; selVao = ambiente[0]?.vao?.id || null; selPeca = null;
+  desenharPadrao(); desenharSala(); desenharAdd(); tudo(); botoesDesfazer(); enquadrar(); barraProjeto();
+}
+// antes de sair do projeto aberto: garante que está no banco
+async function podeSair() {
+  if (gravando) await gravando;
+  if (!proj.sujo || (!proj.numero && !ambiente.length)) return true;
+  if (await gravarProjeto()) return true;
+  return confirmar(`"${J.nomeDe(proj)}" tem mudanças que ainda não foram para o banco${projErro ? ` (${projErro})` : ''}. Se sair agora, elas se perdem.`, { titulo: 'Sair sem salvar?', ok: 'Sair e perder', perigo: true });
+}
+async function novoProjeto() {
+  if (!await podeSair()) return;
+  proj = J.novoMeta(); ambiente = []; sala = S.migrarSala(null); padrao = copia(fabrica); projEstado = '';
+  trocouProjeto();
+  $('ambProjetos').classList.add('oculto');
+  document.querySelector('[data-grupo=add]').open = true;
+  $('projNome')?.focus();
+}
+async function abrirProjeto(numero) {
+  if (numero === proj.numero && !projParado) { $('ambProjetos').classList.add('oculto'); return; }
+  if (!await podeSair()) return;
+  try {
+    const l = await projBanco.projeto(numero);
+    if (!l) { avisar('Esse projeto foi excluído em outro lugar.', 'Projeto não encontrado'); mostrarProjetos(); return; }
+    colocarProjeto(l);
+    $('ambProjetos').classList.add('oculto');
+  } catch (e) { avisar(e.message, 'Não deu para abrir'); }
+}
+async function duplicarProjeto(numero) {
+  if (numero === proj.numero) await gravarProjeto();
+  try {
+    const l = await projBanco.projeto(numero);
+    if (!l) { mostrarProjetos(); return; }
+    await projBanco.criarProjeto({ chave: J.novaChave(), gravacao: J.novaChave(), nome: `${l.nome} (cópia)`, cliente: l.cliente, modulos: l.modulos, imagem: l.imagem, dados: l.dados });
+  } catch (e) { avisar(e.message, 'Não deu para duplicar'); }
+  mostrarProjetos();
+}
+async function excluirProjeto(l) {
+  if (!await confirmar(`O projeto nº ${l.numero}, "${l.nome}"${l.cliente ? `, de ${l.cliente}` : ''}, com ${l.modulos} ${l.modulos === 1 ? 'módulo' : 'módulos'}, é apagado de vez. Não dá para recuperar.`, { titulo: 'Excluir o projeto?', ok: 'Excluir', perigo: true })) return;
+  const daTela = l.numero === proj.numero;
+  if (daTela) { clearTimeout(projEspera); projParado = true; if (gravando) await gravando; }
+  try { await projBanco.excluirProjeto(l.numero); }
+  catch (e) { if (daTela) projParado = false; avisar(e.message, 'Não deu para excluir'); return; }
+  if (daTela) { proj = J.novoMeta(); ambiente = []; sala = S.migrarSala(null); padrao = copia(fabrica); projEstado = ''; trocouProjeto(); }
+  mostrarProjetos();
+}
+let listaProj = [];
+const dataHora = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+async function mostrarProjetos() {
+  $('ambProjetos').classList.remove('oculto');
+  if (!listaProj.length) $('projLista').innerHTML = '<p class="dica">Carregando…</p>';
+  try { listaProj = await projBanco.projetos(); listarProjetos(); }
+  catch (e) { $('projLista').innerHTML = `<p class="erro">${escH(e.message)}</p>`; }
+}
+function listarProjetos() {
+  const b = semAcento($('projBusca').value).split(/\s+/).filter(Boolean), o = $('projOrdem').value;
+  const ls = listaProj.filter(l => b.every(t => semAcento(`${l.numero} ${l.nome} ${l.cliente}`).includes(t)))
+    .sort((x, y) => (o === 'az' ? x.nome.localeCompare(y.nome, 'pt-BR', { numeric: true }) : (o === 'velho' ? 1 : -1) * (new Date(x.atualizado_em) - new Date(y.atualizado_em))));
+  $('projLista').innerHTML = ls.map(l => `<div class="proj-card${l.numero === proj.numero ? ' aberto' : ''}">
+      <button type="button" class="proj-img" data-abrir="${l.numero}" aria-label="Abrir ${escH(l.nome)}"${/^data:image\/jpeg;base64,[\w+/=]+$/.test(l.imagem || '') ? ` style="background-image:url(${l.imagem})"` : ''}></button>
+      <div class="proj-info"><b>${escH(l.nome)}</b>nº ${l.numero} · ${l.cliente ? escH(l.cliente) : 'sem cliente'}<br><span>${l.modulos} ${l.modulos === 1 ? 'módulo' : 'módulos'} · ${dataHora(l.atualizado_em)}${l.numero === proj.numero ? ' · aberto agora' : ''}</span></div>
+      <div class="proj-bts"><button type="button" class="pequeno primario" data-abrir="${l.numero}">Abrir</button><button type="button" class="pequeno" data-dup="${l.numero}">Duplicar</button><button type="button" class="pequeno perigo" data-exc="${l.numero}">Excluir</button></div></div>`).join('')
+    || `<p class="dica">${listaProj.length ? 'Nenhum projeto com essa busca.' : 'Nenhum projeto salvo ainda. Ele é salvo sozinho quando entra o primeiro móvel.'}</p>`;
+}
+// quadro do projeto no topo do menu
+function barraProjeto() {
+  const el = $('ambProjeto'), foco = el.contains(document.activeElement) ? document.activeElement.id : null;
+  const t = !projBanco ? 'só neste navegador' : projEstado === 'salvando' ? 'Salvando…' : projEstado === 'erro' ? 'Não salvou no banco' : projEstado === 'parado' ? 'Parou de salvar' : proj.sujo && (proj.numero || ambiente.length) ? 'Salvando…' : proj.numero ? 'Salvo' : 'Salva quando entrar um móvel';
+  const ruim = ['erro', 'parado'].includes(projEstado);
+  if (!$('projNome')) {
+    el.innerHTML = `<div class="proj-topo"><b id="projNum"></b><small id="projSt" role="status"></small></div>
+      <div class="proj-campos"><div class="campo"><label for="projNome">Nome do projeto</label><input id="projNome" maxlength="120" placeholder="Projeto sem nome"></div>
+      <div class="campo"><label for="projCli">Cliente</label><input id="projCli" maxlength="120" placeholder="Sem cliente"></div></div>
+      <div id="projAviso"></div><div class="proj-bts"><button type="button" class="pequeno" id="projAbrir">Meus projetos</button><button type="button" class="pequeno" id="projNovo">Novo projeto</button></div>`;
+    $('projNome').oninput = (ev) => { proj.nome = ev.target.value; mudouProjeto(); barraProjeto(); };
+    $('projCli').oninput = (ev) => { proj.cliente = ev.target.value; mudouProjeto(); barraProjeto(); };
+    $('projAbrir').onclick = mostrarProjetos;
+    $('projNovo').onclick = $('projNovo2').onclick = novoProjeto;
+    $('projFechar').onclick = () => $('ambProjetos').classList.add('oculto');
+    $('projBusca').oninput = $('projOrdem').onchange = listarProjetos;
+    $('projLista').onclick = (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.abrir) abrirProjeto(Number(b.dataset.abrir));
+      else if (b.dataset.dup) { b.disabled = true; duplicarProjeto(Number(b.dataset.dup)); }
+      else if (b.dataset.exc) excluirProjeto(listaProj.find(l => l.numero === Number(b.dataset.exc)));
+    };
+  }
+  $('projNum').textContent = proj.numero ? `Projeto nº ${proj.numero}` : 'Projeto novo';
+  $('projSt').textContent = t; $('projSt').classList.toggle('ruim', ruim); $('projSt').title = projErro;
+  if (foco !== 'projNome') $('projNome').value = proj.nome === 'Projeto sem nome' ? '' : proj.nome || '';
+  if (foco !== 'projCli') $('projCli').value = proj.cliente || '';
+  $('projAbrir').disabled = !projBanco;
+  const dif = !J.mesmoPadrao(padrao, fabrica);
+  $('projAviso').innerHTML = (projEstado === 'erro' ? `<p class="erro" style="margin:0 0 8px">${escH(projErro)} O projeto está guardado neste navegador. <button type="button" class="pequeno" id="projTenta">Tentar agora</button></p>` : '')
+    + (projEstado === 'parado' ? '<p class="erro" style="margin:0 0 8px">Este projeto mudou ou foi excluído em outro lugar. <button type="button" class="pequeno" id="projResolve">Resolver</button></p>' : '')
+    + (dif ? '<p class="dica" style="margin:0 0 8px">Este projeto usa o padrão da fábrica de quando foi feito, diferente do atual. <button type="button" class="pequeno" id="projPadrao">Usar o padrão atual</button></p>' : '');
+  if ($('projTenta')) $('projTenta').onclick = gravarProjeto;
+  if ($('projResolve')) $('projResolve').onclick = () => { projParado = false; proj.sujo = true; gravarProjeto(); };
+  if ($('projPadrao')) $('projPadrao').onclick = async () => {
+    if (!await confirmar('As medidas e opções do padrão da fábrica de hoje passam a valer neste projeto. Os móveis podem mudar de medida. Dá para voltar com Desfazer.', { titulo: 'Usar o padrão atual?', ok: 'Usar o atual' })) return;
+    padrao = copia(fabrica); padraoAntes = copia(padrao); desenharPadrao(); tudo(); barraProjeto();
+  };
+}
+async function iniciarProjetos() {
+  barraProjeto();
+  window.addEventListener('online', () => { if (proj.sujo) gravarProjeto(); });
+  window.addEventListener('beforeunload', (ev) => { if (projBanco && !projParado && (gravando || proj.sujo) && (proj.numero || ambiente.length)) ev.preventDefault(); });
+  if (projBanco?.temProjetos && !(await projBanco.temProjetos().catch(() => true))) { projBanco = null; clearTimeout(projEspera); barraProjeto(); }   // sem a tabela: só neste navegador
+  if (!projBanco) return;
+  if (!proj.numero) {   // o que já estava montado neste navegador vira projeto
+    if (ambiente.length) { proj.sujo = true; agendarGravacao(300); }
+    else { try { listaProj = await projBanco.projetos(); if (listaProj.length && !ambiente.length) { listarProjetos(); $('ambProjetos').classList.remove('oculto'); } } catch { /* sem conexão: começa vazio */ } }
+    return;
+  }
+  if (proj.sujo) { agendarGravacao(300); return; }
+  // o projeto pode ter mudado em outro computador desde a última vez
+  try {
+    const l = await projBanco.projeto(proj.numero);
+    if (proj.sujo) return;
+    if (!l) { projParado = true; projEstado = 'parado'; proj.sujo = true; barraProjeto(); resolverConflito({ estado: 'sumiu' }); }
+    else if (l.rev !== proj.rev) colocarProjeto(l);
+  } catch (e) { projEstado = 'erro'; projErro = e.message; barraProjeto(); }
+}
+// banco de mentira para ?teste=1: guarda só neste navegador
+function bancoDeTeste() {
+  const K = 'ambiente3d.testeProjetos', ler = () => lerJson(K, []), por = (l) => localStorage.setItem(K, JSON.stringify(l)), agora = () => new Date().toISOString();
+  return {
+    projetos: async () => ler().map(({ dados, ...l }) => l).sort((a, b) => (a.atualizado_em < b.atualizado_em ? 1 : -1)),
+    projeto: async (n) => ler().find(l => l.numero === n) || null,
+    criarProjeto: async (p) => { const ls = ler(), l = ls.find(x => x.chave === p.chave) || { numero: Number(lerJson(K + '.n', 0)) + 1, rev: 1 }; if (!ls.includes(l)) { ls.push(l); localStorage.setItem(K + '.n', l.numero); } Object.assign(l, p, { atualizado_em: agora() }); por(ls); return { numero: l.numero, rev: l.rev }; },
+    gravarProjeto: async (n, rev, p) => { const ls = ler(), l = ls.find(x => x.numero === n && x.rev === rev); if (!l) return null; Object.assign(l, p, { rev: rev + 1, atualizado_em: agora() }); por(ls); return { numero: n, rev: l.rev }; },
+    excluirProjeto: async (n) => por(ler().filter(l => l.numero !== n)),
+  };
+}
+
 let preparando = null;
 function abrir() {
   if (!preparando) preparando = preparar();
@@ -1570,7 +1816,7 @@ async function preparar() {
     }, { once: true });
   });
   const abertos = lerJson('ambiente3d.grupos', {});
-  document.querySelectorAll('.amb-grupo').forEach(d => {
+  document.querySelectorAll('details.amb-grupo').forEach(d => {
     if (d.dataset.grupo in abertos) d.open = abertos[d.dataset.grupo];
     if (!ambiente.length && d.dataset.grupo === 'add') d.open = true;   // cômodo vazio: começa adicionando (sem gravar)
     // grava só o que o usuário abriu/fechou no título (abrir sozinho, como no cômodo vazio, não conta)
@@ -1590,6 +1836,7 @@ async function preparar() {
   iniciar3d();
   tudo();
   enquadrar();
+  iniciarProjetos();
 }
 
 window.Ambiente3D = { abrir, M };
@@ -1599,6 +1846,8 @@ window.Ambiente3D = { abrir, M };
   let ok = false;
   try { ok = !!(await window.Banco?.sessao?.()); } catch { /* sem conexão: trata como sem login */ }
   const teste = location.hostname === 'localhost' && /[?&]teste=1/.test(location.search);   // só para testar no computador
+  if (teste) projBanco = bancoDeTeste();   // teste no computador nunca grava no banco de verdade
+  else if (ok) projBanco = window.Banco;
   if (!ok && !teste) { $('semLogin').classList.remove('oculto'); return; }
   $('ambTela').classList.remove('oculto');
   abrir();
