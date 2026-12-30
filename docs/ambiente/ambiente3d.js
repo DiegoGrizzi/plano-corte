@@ -3,12 +3,12 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612301759';
-import { DESENHOS } from './desenhos.js?v=202612301759';
-import { acharCor, buscarCor, semAcento } from './cores.js?v=202612301759';
-import * as J from './projetos.js?v=202612301759';
-import * as S from './sala.js?v=202612301759';
-import { folha2d } from './vista2d.js?v=202612301759';
+import * as M from './modelo.js?v=202612301939';
+import { DESENHOS } from './desenhos.js?v=202612301939';
+import { acharCor, buscarCor, semAcento } from './cores.js?v=202612301939';
+import * as J from './projetos.js?v=202612301939';
+import * as S from './sala.js?v=202612301939';
+import { folha2d } from './vista2d.js?v=202612301939';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
