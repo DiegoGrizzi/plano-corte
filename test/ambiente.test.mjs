@@ -1027,3 +1027,37 @@ test('espessura de divisórias e de prateleiras separadas (a antiga, uma para as
   assert.ok(ps.filter(p => p.nome === 'Colmeia · divisória').every(p => Math.round(p.x1 - p.x0) === 25));
   assert.ok(ps.filter(p => p.nome === 'Colmeia · prateleira').every(p => Math.round(p.y1 - p.y0) === 18));
 });
+
+test('cor: sem cor de fábrica, veio, fita acompanha o MDF, peça com cor própria', () => {
+  const b = M.novoModulo('balcao'), C = 'Carvalho Poro', B = 'Branco Texturizado', de = (m, re) => M.montar(m).pecas.filter(p => p.chave && re.test(p.nome));
+  assert.ok(M.montar(b).pecas.filter(p => p.chave).every(p => p.cor === '—' && !p.veio));
+  // madeirado: a 1ª medida é no sentido do veio (porta e gaveta em pé ou deitadas)
+  const g = { ...gaveteiro(), over: { corCaixa: B, corFrente: C } };
+  let f = de(g, /^Frente de gaveta/)[0];
+  assert.strictEqual(f.veio, 'y'); assert.ok(M.medidas(f).c < M.medidas(f).l);
+  assert.strictEqual(M.textoFita(f), '4 lados');
+  f = de({ ...g, over: { ...g.over, veioFrente: 'h' } }, /^Frente de gaveta/)[0];
+  assert.strictEqual(f.veio, 'x'); assert.ok(M.medidas(f).c > M.medidas(f).l);
+  // a fita acompanha a chapa; dá para trocar; frente sem cor segue a caixa (e a fita da caixa)
+  assert.strictEqual(f.fitaCor, C);
+  assert.strictEqual(de({ ...g, over: { ...g.over, fcFrente: B } }, /^Frente de gaveta/)[0].fitaCor, B);
+  assert.strictEqual(de({ ...b, over: { corCaixa: C, fcCaixa: B } }, /^Porta/)[0].fitaCor, B);
+  // prateleira com cor dela
+  assert.strictEqual(de({ ...b, over: { corCaixa: C, corPrat: B } }, /^Prateleira/)[0].cor, B);
+  // uma lateral de outra cor: só ela muda, e continua ao duplicar o móvel
+  const lat = de(g, /^Lateral/)[1], m = { ...g, pecasCor: { [lat.chave]: { cor: C } } };
+  assert.deepStrictEqual(de(m, /^Lateral/).map(p => p.cor), [B, C]);
+  assert.deepStrictEqual(de({ ...m, vao: M.clonarVao(m.vao) }, /^Lateral/).map(p => p.cor), [B, C]);
+  assert.strictEqual(de(m, /^Lateral/)[1].fitaCor, C);
+  // no sentido do veio cabe até 2735; atravessado, só 1835
+  const p = { ...M.novoModulo('painel'), L: 1000, A: 2500, over: { corFrente: C } }, pc = M.montar(p).pecas.find(x => x.nome === 'Painel');
+  assert.strictEqual(pc.veio, 'y'); assert.deepStrictEqual(M.montar(p).avisos, []);
+  assert.ok(M.montar({ ...p, pecasCor: { [pc.chave]: { veio: 'x' } } }).avisos.some(t => /sentido do veio/.test(t)));
+});
+
+test('fita: metros pela borda que leva a fita (base mais funda que larga conta a frente)', () => {
+  const m = { ...M.novoModulo('balcao'), L: 400, vao: M.novoVao({ frente: 'porta' }) }, b = M.montar(m).pecas.find(p => p.nome === 'Base'), { c, l } = M.medidas(b);
+  assert.deepStrictEqual(b.fitas, ['z1']);
+  assert.strictEqual(M.metrosFita(b, c, l), (b.x1 - b.x0) / 1000);
+  assert.strictEqual(M.textoFita(b), '1 largura');
+});

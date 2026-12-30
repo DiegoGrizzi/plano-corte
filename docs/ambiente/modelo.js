@@ -12,6 +12,7 @@
 // Validado com a fábrica (15/12/2026): rodapé em quadro fechado por dentro das laterais, reforço a cada 600 (mín. 1);
 // gaveta com laterais por fora, contra frente e contra fundo por dentro, frente sobreposta (folga 2), telescópica com
 // 12,5 por lado, corrediças de 50 em 50. Corrediça oculta pela regra Blum/Salice (abaixo).
+import { acharCor } from './cores.js?v=202612301740';
 export const PADRAO = {
   base: 'dentro',            // base por dentro das laterais (lateral desce até o chão) | baixo: por baixo das laterais
   topo: 'dentro',            // tampo/travessas por dentro das laterais | cima: por cima das laterais
@@ -25,9 +26,10 @@ export const PADRAO = {
   reguaAlt: 85,              // largura da régua
   reguaDiv: 'rasgo',         // só com fundo pregado atrás (a travessa fica por dentro), com divisória: rasgo (régua inteira, divisória com recorte) | porVao (uma régua em cada vão)
   fita: 'padrao',            // padrao (só lados que aparecem) | premium (todos os lados)
-  // cor da chapa por grupo de peça (texto livre: o nome da cor/padrão do MDF); gavetas e fundo vazios = cor da caixa
-  corCaixa: 'Branco', corFrente: 'Branco', corFundo: '', corGaveta: '',
-  fitaCaixa: 0.45, fitaFrente: 1,   // espessura da fita de borda (mm); a cor da fita é a da peça
+  // cor da chapa por grupo de peça (nome da cor, ver cores.js). O móvel começa SEM cor: não existe cor de fábrica.
+  // Vazio = segue a da caixa. fc... = cor da fita (vazio = a cor da chapa). veioFrente: v (em pé) | h (deitado)
+  corCaixa: '', corFrente: '', corFundo: '', corGaveta: '', corPrat: '', fcCaixa: '', fcFrente: '', fcGaveta: '', fcPrat: '', veioFrente: 'v',
+  fitaCaixa: 0.45, fitaFrente: 1,   // espessura da fita de borda (mm)
   fixCaixa: 'minifix',       // minifix (minifix + cavilha) | parafuso | parafusoCav | cavilha | vb | sem
   fixPrat: 'pino',           // suporte da prateleira solta: pino | cantoneira | vb | cadeirinha | parafuso
   travessa: 100, recuoRodape: 50, vaoReforco: 600,
@@ -252,7 +254,56 @@ export const ladoDobDe = (v, m) => v.ladoDob === 'D' || v.ladoDob === 'E' ? v.la
 export const GRUPO_COR = { caixa: 'caixa', rodape: 'caixa', fundo: 'fundo', gaveta: 'gaveta', porta: 'frente', tamp: 'frente' };
 export function corDe(q, grupo) {
   const c = (k) => String(q[k] ?? '').trim();
-  return grupo === 'frente' ? c('corFrente') || c('corCaixa') : grupo === 'fundo' ? c('corFundo') || c('corCaixa') : grupo === 'gaveta' ? c('corGaveta') || c('corCaixa') : c('corCaixa');
+  return grupo === 'frente' ? c('corFrente') || c('corCaixa') : grupo === 'fundo' ? c('corFundo') || c('corCaixa') : grupo === 'gaveta' ? c('corGaveta') || c('corCaixa') : grupo === 'prat' ? c('corPrat') || c('corCaixa') : c('corCaixa');
+}
+// grupo da peça para a cor (as prateleiras têm a cor delas)
+export const grupoDe = (p) => (GRUPO_COR[p.cls] === 'caixa' && /^Prateleira/.test(p.nome) ? 'prat' : GRUPO_COR[p.cls]);
+const CHAVE_COR = { caixa: 'Caixa', frente: 'Frente', fundo: 'Fundo', gaveta: 'Gaveta', prat: 'Prat' };
+// cor da fita do grupo: a escolhida para ele; se a chapa vem da caixa, a fita da caixa; senão a cor da chapa
+export function fitaDe(q, grupo) {
+  const k = CHAVE_COR[grupo], c = (x) => String(q[x] ?? '').trim();
+  return c('fc' + k) || (!c('cor' + k) && c('fcCaixa')) || corDe(q, grupo);
+}
+const finaDe = (p) => {   // eixo da espessura
+  const d = { x: p.x1 - p.x0, y: p.y1 - p.y0, z: p.z1 - p.z0 }, e = Object.keys(d);
+  return e.find(k => Math.abs(d[k] - p.esp) < 0.01) || e.sort((a, b) => d[a] - d[b])[0];
+};
+// os 2 eixos da face da peça (sem o da espessura)
+export const eixosFace = (p) => { const t = finaDe(p); return ['x', 'y', 'z'].filter(k => k !== t); };
+// sentido do veio da peça (eixo ao longo dele): laterais, divisórias, fundo e portas em pé; bases, tampos e prateleiras na
+// largura; frentes pelo "sentido do veio" do móvel; o resto no comprimento
+function eixoVeio(p, q) {
+  const [a, b] = eixosFace(p), t = finaDe(p), n = (k) => p[k + '1'] - p[k + '0'], maior = n(a) >= n(b) ? a : b;
+  if (t === 'y') return p.cls === 'gaveta' || /braço do lado/.test(p.nome) || p.cls === 'tamp' && !/^Tamponamento/.test(p.nome) ? maior : n('z') > CHAPA_UTIL[1] ? 'z' : 'x';   // fundo demais para atravessar a chapa: veio na profundidade
+  if ((p.cls === 'porta' && p.nome !== 'Ripa') || (p.cls === 'gaveta' && /frente$/.test(p.nome) && !/contra/.test(p.nome))) return q.veioFrente === 'h' ? (a === 'y' ? b : a) : 'y';
+  if (p.cls === 'fundo') { const h = a === 'y' ? b : a; return n(h) > CHAPA_UTIL[1] && n('y') <= CHAPA_UTIL[1] ? h : 'y'; }
+  return /^(Lateral|Divisória|Pé lateral|Tamponamento lateral)( |$)/.test(p.nome) && !/cama|de cima/.test(p.nome) ? 'y' : maior;
+}
+// bordas com fita: lista de faces (x0, x1, y0, y1, z0, z1). "1 comprimento" = a borda da frente (ou a que aparece)
+function bordasFita(p, m) {
+  const f = String(p.fita || ''), [a, b] = eixosFace(p), t = finaDe(p), n = (k) => p[k + '1'] - p[k + '0'];
+  if (!f || p.poli) return [];
+  if (f === '4 lados') return [a + '0', a + '1', b + '0', b + '1'];
+  if (f === '2 comprimentos') { const k = n(a) >= n(b) ? b : a; return [k + '0', k + '1']; }
+  const praDentro = m.ladoL === 'E' ? 'x1' : 'x0';   // braço do canto em L: a frente dele olha para o meio
+  const praFora = (p.x0 + p.x1) / 2 > m.L / 2 ? 'x1' : 'x0';
+  if (t === 'y') return [/braço do lado|complemento do canto/.test(p.nome) ? praDentro : /^Engrossamento/.test(p.nome) && n('x') < n('z') ? praFora : 'z1'];
+  if (/^(Rodapé|Roda-teto|Engrossamento|Travessa)/.test(p.nome)) return ['y0'];
+  if (p.cls === 'gaveta' || /cama|Cama|Saia|Peseira|de cima/.test(p.nome)) return ['y1'];
+  return [t === 'x' ? 'z1' : praDentro];
+}
+// texto da fita, contando em cima das medidas da lista (comprimento × largura)
+export function textoFita(p) {
+  if (!p.fita || !p.fitas?.length) return p.fita || '';
+  const { c } = eixosCorte(p), nC = p.fitas.filter(k => k[0] !== c).length, nL = p.fitas.length - nC;
+  if (nC === 2 && nL === 2) return '4 lados';
+  return [nC && `${nC} comprimento${nC > 1 ? 's' : ''}`, nL && `${nL} largura${nL > 1 ? 's' : ''}`].filter(Boolean).join(' + ');
+}
+// eixos do comprimento e da largura de corte: com veio, o comprimento é SEMPRE no sentido dele (2750 da chapa)
+function eixosCorte(p) {
+  const [a, b] = eixosFace(p), n = (k) => p[k + '1'] - p[k + '0'];
+  const c = p.veio || (n(a) >= n(b) ? a : b);
+  return { c, l: c === a ? b : a };
 }
 // vidro: prateleira de vidro (espessura) e moldura da porta de perfil de alumínio (só para o 3D)
 export const VIDRO_PRAT = 8, VIDRO_PORTA = 4, PERFIL_LARG = 20;
@@ -314,20 +365,36 @@ export function montar(m0, padrao = {}) {
   const Pc = profCaixa(m0, padrao), m = Pc === m0.P ? m0 : { ...m0, P: Pc, ...(canto(m0) ? { cego: canto(m0).cego } : {}) };
   const r = montarPes(m, padrao), q = cfg(m, padrao), corVao = {};
   if (!m.forma || m.forma === 'L') { pia(m, r); led(m, r); }
-  const acharCor = (id) => {
+  const corDoVao = (id) => {
     if (!(id in corVao)) { const a = id && m.vao ? acharVao(m.vao, id) : null; corVao[id] = String(a?.no?.corFrente ?? '').trim(); }
     return corVao[id];
   };
+  // endereço de cada peça (vão + nome + ordem), para trocar a cor de uma peça só; não muda ao duplicar o móvel
+  const caminho = {}, vez = {};
+  (function anda(v, t) { if (!v) return; caminho[v.id] = t; (v.filhos || []).forEach((f, i) => anda(f, `${t}.${i}`)); })(m.vao, '0');
   for (const p of r.pecas) {
-    const g = GRUPO_COR[p.cls];
+    const g = grupoDe(p);
     if (!g) continue;
-    p.cor = (g === 'frente' && acharCor(p.vao)) || corDe(q, g) || '—';
+    if (!p.so3d) { const b = `${caminho[p.vao] || '0'}|${p.nome.replace(/ com .*/, '')}`; vez[b] = (vez[b] || 0) + 1; p.chave = `${b}|${vez[b]}`; }
+    const sua = m.pecasCor?.[p.chave] || {};
+    p.cor = sua.cor || (g === 'frente' && corDoVao(p.vao)) || corDe(q, g) || '—';
+    p.fitaCor = sua.fita || sua.cor || (g === 'frente' && corDoVao(p.vao)) || fitaDe(q, g) || '—';
+    p.fitas = bordasFita(p, m);
+    if (acharCor(p.cor)?.veio) p.veio = eixosFace(p).includes(sua.veio) ? sua.veio : eixoVeio(p, q);
     if (p.fita) p.fitaEsp = g === 'frente' ? q.fitaFrente : q.fitaCaixa;
   }
   // peça que não sai de uma chapa (as 2 maiores medidas passam da área útil)
   if (!r.avisos.some(t => t.includes('não cabe numa chapa'))) for (const p of r.pecas) {
     if (p.so3d || !GRUPO_COR[p.cls]) continue;
     const d = [p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0].sort((a, b) => b - a);
+    if (p.veio && !p.poli) {
+      const { c, l } = medidas(p);
+      if (cabeNaChapa(d[0], d[1]) && (c > CHAPA_UTIL[0] || l > CHAPA_UTIL[1])) {
+        const t = `${p.nome}: ${fmt(c)} no sentido do veio × ${fmt(l)} não cabe na chapa (${CHAPA_UTIL[0]} no veio × ${CHAPA_UTIL[1]}). Vire o veio da peça ou divida.`;
+        if (!r.avisos.includes(t)) r.avisos.push(t);
+        continue;
+      }
+    }
     if (cabeNaChapa(d[0], d[1])) continue;
     const t = `${p.nome} de ${fmt(d[0])} × ${fmt(d[1])} não cabe numa chapa ${NOME_CHAPA}: diminua a medida ou divida o móvel em módulos.`;
     if (!r.avisos.includes(t)) r.avisos.push(t);
@@ -337,6 +404,7 @@ export function montar(m0, padrao = {}) {
 // metros de fita da peça (comprimento c e largura l, em mm)
 export function metrosFita(p, c, l) {
   const t = String(p.fita || '');
+  if (p.fitas?.length) return p.fitas.reduce((s, f) => s + (eixosCorte(p).c === f[0] ? l : c), 0) / 1000;
   return (t === '4 lados' ? 2 * (c + l) : t === '2 comprimentos' ? 2 * c : t === '1 comprimento' ? c : 0) / 1000;
 }
 function montarPes(m, padrao = {}) {
@@ -1683,12 +1751,10 @@ export function problemas(m, padrao = {}) {
   return montar(m, padrao).avisos;
 }
 
-// medidas de corte: os 2 lados que não são a espessura (comprimento = o maior)
+// medidas de corte: comprimento × largura. Madeirado: comprimento = no sentido do veio (2750 da chapa); cor lisa: o maior lado
 export function medidas(p) {
-  const d = [p.x1 - p.x0, p.y1 - p.y0, p.z1 - p.z0].map(v => Math.round(v * 10) / 10);
-  const i = d.findIndex(v => Math.abs(v - p.esp) < 0.01);
-  const [c, l] = d.filter((_, j) => j !== i).sort((a, b) => b - a);
-  return { c, l };
+  const n = (k) => Math.round((p[k + '1'] - p[k + '0']) * 10) / 10, e = eixosCorte(p);
+  return { c: n(e.c), l: n(e.l) };
 }
 
 // frentes à vista (portas, frentes de gaveta, frente cega): largura, altura e o meio da face, para mostrar as medidas

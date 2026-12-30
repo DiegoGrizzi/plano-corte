@@ -3,10 +3,11 @@
 // Para tirar: apague a pasta docs/ambiente e o link #linkAmb do ADM.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import * as M from './modelo.js?v=202612301547';
-import { DESENHOS } from './desenhos.js?v=202612301547';
-import * as S from './sala.js?v=202612301547';
-import { folha2d } from './vista2d.js?v=202612301547';
+import * as M from './modelo.js?v=202612301740';
+import { DESENHOS } from './desenhos.js?v=202612301740';
+import { acharCor, buscarCor, semAcento } from './cores.js?v=202612301740';
+import * as S from './sala.js?v=202612301740';
+import { folha2d } from './vista2d.js?v=202612301740';
 
 const $ = (id) => document.getElementById(id);
 const CHAVE = 'ambiente3d.v2', CHAVE_V1 = 'ambiente3d.v1', CHAVE_PADRAO = 'ambiente3d.padrao.v1';
@@ -17,7 +18,9 @@ let espLista = [15, 18, 25];
 let padrao = M.migrarMontagem(lerJson(CHAVE_PADRAO, {})) || {};
 if (padrao.fixPrat === 'queijinho') padrao.fixPrat = 'cantoneira';   // nome antigo
 padrao = M.migLados(M.migPega(padrao, 0));   // pega antiga → posição + modelo do puxador; folga dos lados → esquerda e direita
+for (const k of Object.keys(padrao)) if (/^(cor|fc)[A-Z]/.test(k) && k !== 'correrGap' && k !== 'correrProf') delete padrao[k];   // cor não é mais do padrão: escolhe em cada móvel
 let ambiente = carregar();
+let selPeca = null;   // peça clicada no 3D (chave dela), para trocar a cor só dela
 let sel = 0, selVao = ambiente[0]?.vao?.id || null;
 const CHAVE_SALA = 'ambiente3d.sala';
 let sala = S.migrarSala(lerJson(CHAVE_SALA, null));
@@ -146,8 +149,12 @@ function iniciar3d() {
       return;
     }
     const hit = ray.intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.mod !== undefined && !o.userData.fantasma))[0];
-    if (hit) { sel = hit.object.userData.mod; selVao = hit.object.userData.vao; tudo(); focarVao(); }
-    else if (sel >= 0) { sel = -1; selVao = null; tudo(); }   // clicou fora dos móveis: nenhum selecionado
+    if (hit) {
+      // a peça clicada (num vão vazio, a primeira peça atrás dele): dá para trocar a cor só dela
+      const pc = ray.intersectObjects(grupo.children.filter(o => o.isMesh && o.userData.peca && !o.userData.fantasma && o.userData.mod === hit.object.userData.mod))[0];
+      sel = hit.object.userData.mod; selVao = hit.object.userData.vao; selPeca = pc?.object.userData.peca || null; tudo(); focarVao();
+    }
+    else if (sel >= 0) { sel = -1; selVao = null; selPeca = null; tudo(); }   // clicou fora dos móveis: nenhum selecionado
   });
   (function loop() { requestAnimationFrame(loop); controles.update(); paredesVisiveis(); renderer.render(cena, camera); })();
   iniciado = true;
@@ -199,6 +206,7 @@ function explodida(m) {
         transparent: !!p.vidro, opacity: p.vidro ? 0.4 : 1 });
       for (const b of pedacos(p)) {
         const mesh = caixa3d(b.x0 + dx, b.x1 + dx, b.y0 + dy, b.y1 + dy, b.z0 + dz, b.z1 + dz, mat);
+        pintar(mesh, p, b, 1, null);
         const lin = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x6b5d45 }));
         lin.position.copy(mesh.position); cena2.add(mesh, lin); geos.push(mesh.geometry, lin.geometry, mat);
       }
@@ -211,6 +219,71 @@ function explodida(m) {
     geos.forEach(g => g.dispose());
     return url;
   } catch { return ''; }
+}
+// ---------- Pintura das peças: foto da chapa em tamanho real, veio no sentido certo, fita nas bordas fitadas ----------
+const LUZ = 1.34, CRU = 0xb08d62, texturas = {};   // borda sem fita: MDF cru
+function textura(c) {
+  if (!c.foto) return null;
+  if (!texturas[c.foto]) {
+    const t = new THREE.TextureLoader().load(c.foto, () => { t.pronta = true; if (iniciado) desenhar3d(); });
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    texturas[c.foto] = t;
+  }
+  return texturas[c.foto].pronta ? texturas[c.foto] : null;
+}
+function matCor(nome, opac) {
+  const c = acharCor(nome), map = c && textura(c);
+  // LUZ: a luz da cena escurece; com isso a frente do móvel fica no mesmo tom da foto da marca (medido na tela)
+  const cor = new THREE.Color(map ? 0xffffff : c ? c.tom : CORES.caixa); if (c) cor.multiplyScalar(LUZ);
+  return new THREE.MeshStandardMaterial({ color: cor, map: map || null, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    transparent: opac < 1, opacity: opac, depthWrite: opac === 1 });
+}
+// onde a peça cai na chapa: cada uma pega um pedaço diferente, sem passar do fim da chapa
+const [CH_VEIO, CH_LARG] = M.CHAPA;
+function sorteio(t) { let h = 7; for (const x of t) h = (h * 31 + x.charCodeAt(0)) >>> 0; return [(h % 997) / 997, (h % 787) / 787]; }
+// pinta uma caixa (peça p, pedaço b). pos = posição do módulo no cômodo (null = sem girar)
+function pintar(mesh, p, b, opac, pos) {
+  if (!acharCor(p.cor) || p.vidro || p.so3d) return;
+  const g = mesh.geometry, ps = g.attributes.position, uv = g.attributes.uv, s = g.parameters;
+  const o = pos ? ptM(pos, 0, 0, 0) : [0, 0, 0], ax = pos ? ptM(pos, 1, 0, 0) : [1, 0, 0], az = pos ? ptM(pos, 0, 0, 1) : [0, 0, 1];
+  // eixo do mundo → eixo do módulo (e se está ao contrário)
+  const dir = (w) => (w === 1 ? ['y', 1] : Math.abs(ax[w] - o[w]) > 0.5 ? ['x', Math.sign(ax[w] - o[w])] : ['z', Math.sign(az[w] - o[w])]);
+  const D = [dir(0), dir(1), dir(2)], meia = [s.width / 2, s.height / 2, s.depth / 2];
+  const face = M.eixosFace(p), t = ['x', 'y', 'z'].find(k => !face.includes(k)), n = (k) => p[k + '1'] - p[k + '0'];
+  const veio = p.veio || (n(face[0]) >= n(face[1]) ? face[0] : face[1]), cruz = face.find(k => k !== veio);
+  const [r1, r2] = sorteio(p.chave || p.nome), o1 = r1 * Math.max(0, CH_LARG - n(cruz)), o2 = r2 * Math.max(0, CH_VEIO - n(veio));
+  const chapa = matCor(p.cor, opac), fita = matCor(p.fitaCor, opac), cru = matCor('', opac); cru.color.set(CRU);
+  const mats = [];
+  for (let f = 0; f < 6; f++) {
+    const w = f >> 1, [eixo, sg] = D[w], lado = eixo + ((f % 2 === 0 ? 1 : -1) * sg > 0 ? '1' : '0');
+    const grande = eixo === t, comFita = !grande && (p.fitas || []).includes(lado) && Math.abs(b[lado] - p[lado]) < 0.1;
+    mats.push(grande ? chapa : comFita ? fita : cru);
+    const ao = grande ? veio : face.find(k => k !== eixo), atr = grande ? cruz : t;   // na borda o desenho corre no comprimento dela
+    for (let v = f * 4; v < f * 4 + 4; v++) {
+      const val = {};
+      [ps.getX(v), ps.getY(v), ps.getZ(v)].forEach((q, i) => { const [e, sinal] = D[i]; val[e] = b[e + '0'] + meia[i] + q * sinal; });
+      uv.setXY(v, (o1 + val[atr] - p[atr + '0']) / CH_LARG, (o2 + val[ao] - p[ao + '0']) / CH_VEIO);
+    }
+  }
+  uv.needsUpdate = true;
+  mesh.material = mats;
+}
+// peça fora do esquadro: porta inclinada (caixa local) ou chapa chanfrada
+function pintarTorta(mesh, p, opac) {
+  if (!acharCor(p.cor)) return;
+  if (p.diag) { pintar(mesh, { ...p, z0: 0, z1: p.esp, x1: p.x1 - p.x0, x0: 0 }, { y0: p.y0, y1: p.y1, x0: 0, x1: p.x1 - p.x0, z0: 0, z1: p.esp }, opac, null); return; }
+  const ps = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
+  for (let v = 0; v < ps.count; v++) uv.setXY(v, ps.getZ(v) / CH_LARG, ps.getX(v) / CH_VEIO);
+  mesh.material = [matCor(p.cor, opac), matCor(p.fitaCor, opac)];
+}
+// contorno laranja na peça clicada (aparece por cima de tudo)
+function contorno(pos, m, p) {
+  if (p.poli || p.diag) return;
+  const w = pos.caixa(p), g = new THREE.BoxGeometry(w.x1 - w.x0 + 4, p.y1 - p.y0 + 4, w.z1 - w.z0 + 4);
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0xe8750a, depthTest: false }));
+  g.dispose(); l.renderOrder = 5;
+  l.position.set((w.x0 + w.x1) / 2, m.chao + (p.y0 + p.y1) / 2, (w.z0 + w.z1) / 2);
+  grupo.add(l);
 }
 function caixa3d(x0, x1, y0, y1, z0, z1, mat) {
   const sx = Math.max(x1 - x0, 0.1), sy = Math.max(y1 - y0, 0.1), sz = Math.max(z1 - z0, 0.1), geo = new THREE.BoxGeometry(sx, sy, sz);
@@ -232,7 +305,7 @@ function vaosAbertos(raiz, id) {
   return set;
 }
 function desenhar3d() {
-  grupo.children.slice().forEach(o => { grupo.remove(o); if (!o.isSprite) o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+  grupo.children.slice().forEach(o => { grupo.remove(o); if (!o.isSprite) o.geometry?.dispose(); else o.material?.map?.dispose(); [o.material].flat().forEach(x => x?.dispose()); });   // a foto da chapa fica guardada
   const lim = limites();
   const maior = Math.max(lim.x1 - lim.x0, lim.y1);
   tamTexto = Math.min(220, Math.max(40, maior * 0.045));
@@ -254,7 +327,8 @@ function desenhar3d() {
         if (p.cls === 'led') { mat.emissive = new THREE.Color(0xffe680); mat.emissiveIntensity = 0.9; }
         if (p.poli || p.diag) {
           const mesh = malhaTorta(pos, m, p, mat);
-          mesh.userData = { mod: i, vao: p.vao, fantasma };
+          pintarTorta(mesh, p, opac);
+          mesh.userData = { mod: i, vao: p.vao, fantasma, peca: p.chave };
           const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
           linhas.position.copy(mesh.position); linhas.rotation.copy(mesh.rotation);
           grupo.add(mesh, linhas);
@@ -276,12 +350,14 @@ function desenhar3d() {
         for (const b of partes) {
           const w = pos.caixa(b);
           const mesh = caixa3d(w.x0, w.x1, m.chao + b.y0, m.chao + b.y1, w.z0, w.z1, mat);
-          mesh.userData = { mod: i, vao: p.vao, fantasma };
+          pintar(mesh, p, b, opac, pos);
+          mesh.userData = { mod: i, vao: p.vao, fantasma, peca: p.chave };
           const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: corBorda }));
           linhas.position.copy(mesh.position);
           grupo.add(mesh, linhas);
         }
       }
+      if (i === sel && selPeca) for (const p of pecas) if (p.chave === selPeca) contorno(pos, m, p);
       // áreas dos vãos finais: invisíveis, só para dar para clicar num vão vazio
       for (const r of regioes) {
         if (!r.folha) continue;
@@ -611,23 +687,15 @@ function desenharPadrao() {
       ${campoD('Sapateira: uma a cada', inp(P, 'sapPasso', q.sapPasso))}
       ${campoD('Cesto aramado: altura', inp(P, 'aramAlt', q.aramAlt))}
     </div>
-    <p class="amb-sec">Cores da chapa e fita de borda</p>
-    <p class="dica" style="margin-top:-4px">Escreva o nome da cor/padrão do MDF. A fita vai da cor da peça.</p>
-    <div class="amb-campos">
-      ${campo('Cor da caixa', txt(P, 'corCaixa', q.corCaixa))}
-      ${campo('Cor das frentes', txt(P, 'corFrente', q.corFrente))}
-      ${campo('Cor do fundo', txt(P, 'corFundo', q.corFundo, 'igual à caixa'))}
-      ${campo('Cor das gavetas (caixa da gaveta)', txt(P, 'corGaveta', q.corGaveta, 'igual à caixa'))}
-      ${campo('Fita da caixa (espessura)', sel_(P, 'fitaCaixa', FITAS, q.fitaCaixa))}
-      ${campo('Fita das frentes (espessura)', sel_(P, 'fitaFrente', FITAS, q.fitaFrente))}
-    </div>
     <p class="amb-sec">Fita e fixação</p>
     <div class="amb-campos">
+      ${campo('Fita da caixa (espessura)', sel_(P, 'fitaCaixa', FITAS, q.fitaCaixa))}
+      ${campo('Fita das frentes (espessura)', sel_(P, 'fitaFrente', FITAS, q.fitaFrente))}
       ${cartoes('Fita de borda', P, 'fita', M.NOMES_PADRAO.fita, q.fita)}
       ${cartoes('Fixação da caixa', P, 'fixCaixa', M.NOMES_PADRAO.fixCaixa, q.fixCaixa)}
     </div>
     <button id="ambPadraoReset" class="pequeno">Voltar ao padrão original</button>`;
-  const textos = ['puxBorda', 'toque', 'puxUn', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo', 'corCaixa', 'corFrente', 'corFundo', 'corGaveta'];
+  const textos = ['puxBorda', 'toque', 'puxUn', 'pistoes', 'lateral', 'abertura', 'dobAmort', 'base', 'topo', 'frentes', 'fundo', 'reguas', 'reguaDiv', 'fita', 'fixCaixa', 'fixPrat', 'gCorr', 'gAbertura', 'gTraseira', 'gFundo', 'veioFrente'];
   $('ambPadrao').querySelectorAll('[data-pcampo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.pcampo, v = textos.includes(k) ? el.value : num(el.value);
     if (!textos.includes(k) && !(v >= 0)) return;
@@ -635,7 +703,7 @@ function desenharPadrao() {
     // oculta: já deixa o recomendado pela Blum (fundo em rasgo a 13, contra fundo apoiado no fundo)
     if (k === 'gCorr' && v === 'oculta') Object.assign(padrao, { gFundo: 'rasgo', gFundoDist: M.OCULTA.fundoMin, gTraseira: 'sobre' });
     if (el.tagName === 'SELECT') desenharPadrao();
-    tudo(el.tagName === 'SELECT' || !/^cor/.test(k));   // texto da cor: não redesenha o módulo (não perde o foco)
+    tudo();
   }));
   const pt = $('ambPadrao').querySelector('[data-pcampo="travessa"]');
   pt.addEventListener('change', () => { if (!(padrao.travessa >= M.TRAV_MIN)) { padrao.travessa = M.TRAV_MIN; pt.value = M.TRAV_MIN; tudo(); } });
@@ -777,6 +845,8 @@ function desenharEditor() {
   $('ambEditor').innerHTML = `
     <div class="amb-cab"><input class="amb-nome" ${D}="nome" value="${m.nome.replace(/"/g, '&quot;')}" title="Nome do módulo"></div>
     <p class="dica" style="margin:0 0 6px">O que você mudar aqui vale só para este móvel; o padrão da fábrica não muda.</p>
+    <p class="amb-sec">Cores do MDF e da fita</p>
+    ${secaoCores(m, q)}
     ${simples ? editorSimples(m, q, pq) : `
     <p class="amb-sec">Medidas (mm)</p>
     <div class="amb-campos">
@@ -845,7 +915,6 @@ function desenharEditor() {
       ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
       ${dm.fita}
       ${escolha('Fixação da caixa', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa)}
-      ${camposCor(m, pq)}
     </div>`}
     <p class="amb-sec">Onde fica no ambiente</p>
     <div class="amb-campos">
@@ -861,13 +930,14 @@ function desenharEditor() {
     <div id="ambVao" class="amb-vao"></div>
     <p class="erro" id="ambErro"></p>`;
   secoes($('ambEditor'));
+  $('ambEditor').querySelectorAll('[data-cor]').forEach(b => b.onclick = () => trocarCor(b.dataset.cor));
+  if ($('ambCorLimpar')) $('ambCorLimpar').onclick = () => { delete m.pecasCor; tudo(); };
   $('ambEditor').querySelectorAll('[data-campo]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.campo;
     if (k === 'nome') { m.nome = el.value.trim() || 'Módulo'; salvar(); desenharLista(); return; }
     if (k.startsWith('o_')) {
       m.over = { ...(m.over || {}) }; const c = k.slice(2), n = num(el.value);
-      if (/^cor/.test(c)) { if (el.value.trim()) m.over[c] = el.value.trim(); else delete m.over[c]; }   // cor: texto
-      else if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName !== 'SELECT' ? n : typeof M.PADRAO[c] === 'number' ? n : el.value; else delete m.over[c];
+      if (el.tagName === 'SELECT' ? el.value : String(el.value).trim() !== '' && n >= 0) m.over[c] = el.tagName !== 'SELECT' ? n : typeof M.PADRAO[c] === 'number' ? n : el.value; else delete m.over[c];
       // corrediça oculta: já deixa o recomendado pela Blum; voltou para telescópica: solta o que tinha sido colocado
       const oc = { gFundo: 'rasgo', gFundoDist: M.OCULTA.fundoMin, gTraseira: 'sobre' };
       if (c === 'gCorr') { if (m.over.gCorr === 'oculta') Object.assign(m.over, oc); else for (const x in oc) if (m.over[x] === oc[x]) delete m.over[x]; }
@@ -913,11 +983,96 @@ function profTexto(m) {
   return Pc < m.P ? `Profundidade total, já com a frente: caixa ${mm(Pc)} + frente ${mm(m.P - Pc)} = ${mm(m.P)} mm.` : 'A profundidade é a total do móvel.';
 }
 
-// cores deste módulo: vazio = segue o padrão da fábrica (mostrado em cinza)
-function camposCor(m, pq) {
-  const D = 'data-campo', ph = (k) => M.corDe(pq, { corCaixa: 'caixa', corFrente: 'frente', corFundo: 'fundo', corGaveta: 'gaveta' }[k]) + ' (padrão)';
-  return campo('Cor da caixa', txt(D, 'o_corCaixa', m.over?.corCaixa, ph('corCaixa'))) + campo('Cor das frentes', txt(D, 'o_corFrente', m.over?.corFrente, ph('corFrente')))
-    + (m.forma && M.SIMPLES.includes(m.forma) ? '' : campo('Cor do fundo', txt(D, 'o_corFundo', m.over?.corFundo, ph('corFundo'))) + campo('Cor das gavetas', txt(D, 'o_corGaveta', m.over?.corGaveta, ph('corGaveta'))));
+// ---------- Cores do MDF e da fita ----------
+// O móvel começa sem cor. A cor da caixa vale para o móvel todo; frentes, prateleiras, fundo e gavetas podem ter a delas.
+// A fita acompanha a chapa sozinha. Clicando numa peça no 3D dá para trocar a cor só dela (m.pecasCor).
+const nomeCor = (c) => (c && c !== '—' ? escH(c) : 'sem cor');
+const escH = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const amostra = (cor) => { const c = acharCor(cor); return `<span class="cor-am${c ? '' : ' sem'}"${c ? ` style="background-color:${c.tom}${c.foto ? `;background-image:url(${c.foto})` : ''}"` : ''}></span>`; };
+const botaoCor = (alvo, rot, cor, nota = '') => `<button type="button" class="cor-bt" data-cor="${alvo}">${amostra(cor)}<span><small>${rot}</small>${nomeCor(cor)}${nota ? `<small>${nota}</small>` : ''}</span></button>`;
+const GRUPOS_COR = { corCaixa: ['Caixa', 'caixa'], corFrente: ['Frentes', 'frente'], corPrat: ['Prateleiras', 'prat'], corFundo: ['Fundo', 'fundo'], corGaveta: ['Gavetas', 'gaveta'] };
+const pecasDe = (m) => { try { return M.montar(m, padrao).pecas.filter(p => p.chave); } catch { return []; } };
+function secaoCores(m, q) {
+  const ps = pecasDe(m), tem = new Set(ps.map(M.grupoDe)), o = m.over || {}, n = ps.filter(p => m.pecasCor?.[p.chave]).length;
+  const temCaixa = tem.has('caixa');
+  const linhas = Object.entries(GRUPOS_COR).filter(([k, [, g]]) => tem.has(g) || (k === 'corCaixa' && !temCaixa && tem.size > 1)).map(([k, [rot, g]]) => {
+    const f = 'fc' + k.slice(3), segue = k !== 'corCaixa' && temCaixa && !o[k];
+    return `<div class="cor-grupo"><div>${DESENHOS['grupo:' + k]}<span>${rot}</span></div>${botaoCor(k, 'MDF', M.corDe(q, g), segue ? 'igual à caixa' : '')}
+      ${g === 'fundo' ? '<span></span>' : botaoCor(f, 'Fita', M.fitaDe(q, g), o[f] ? 'trocada' : 'acompanha o MDF')}</div>`;
+  }).join('');
+  const veio = ps.some(p => p.veio && p.cls === 'porta' && p.nome !== 'Ripa');
+  return `<div class="cor-grupos"><p class="dica" style="margin:0">Para trocar a cor de uma peça só, como uma lateral, clique nela no 3D.</p>${linhas}
+    ${n ? `<p class="dica" style="margin:0">${n} ${n > 1 ? 'peças têm cor própria' : 'peça tem cor própria'}. <button type="button" class="pequeno" id="ambCorLimpar">Voltar todas à cor do móvel</button></p>` : ''}</div>
+    ${veio ? `<div class="amb-campos">${cartoes('Sentido do veio das frentes', 'data-campo', 'o_veioFrente', { v: 'Vertical', h: 'Horizontal' }, q.veioFrente, 'veioFrente')}</div>` : ''}`;
+}
+// o módulo novo entra com o material do anterior (não com as peças trocadas uma a uma)
+function herdarCores(de, m) {
+  const cor = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => k in GRUPOS_COR || /^fc[A-Z]/.test(k) || k === 'veioFrente'));
+  if (!de || Object.keys(cor(m.over)).length) return;
+  const c = cor(de.over);
+  if (Object.keys(c).length) m.over = { ...(m.over || {}), ...c };
+}
+// janela com as cores: busca pelo nome. Devolve o nome, '' (tirar a escolha) ou null (fechou)
+function escolherCor(titulo, atual, vazio) {
+  return new Promise((fim) => {
+    const d = document.createElement('dialog');
+    d.className = 'janela';
+    d.innerHTML = `<div class="janela-corpo"><h3>${escH(titulo)}</h3><input class="cor-busca" type="search" placeholder="Buscar pelo nome da cor" aria-label="Buscar pelo nome da cor">
+      <div class="cor-lista"></div><div class="janela-botoes">${vazio ? `<button type="button" data-v="">${vazio}</button>` : ''}<button type="button" data-fechar>Fechar</button></div></div>`;
+    const busca = d.querySelector('input'), lista = d.querySelector('.cor-lista');
+    const mostrar = () => {
+      const cs = buscarCor(busca.value), t = busca.value.trim();
+      lista.innerHTML = cs.map(c => `<button type="button" class="cor-bt${semAcento(atual) === semAcento(c.nome) ? ' ativo' : ''}" data-v="${escH(c.nome)}">${amostra(c.nome)}<span>${c.nome}<small>${c.marca}</small></span></button>`).join('')
+        || `<p class="dica" style="margin:0">Nenhuma cor com esse nome.</p>${t ? `<button type="button" class="cor-bt" data-v="${escH(t)}">${amostra('')}<span>Usar "${escH(t)}"<small>só o nome na lista de peças, sem imagem</small></span></button>` : ''}`;
+    };
+    const sair = (v) => { d.close(); d.remove(); fim(v); };
+    d.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) sair('v' in b.dataset ? b.dataset.v : null); else if (ev.target === d) sair(null); });
+    d.addEventListener('cancel', (ev) => { ev.preventDefault(); sair(null); });
+    busca.oninput = mostrar; mostrar();
+    document.body.appendChild(d); d.showModal(); busca.focus();
+  });
+}
+async function trocarCor(alvo) {
+  const m = modAtual();
+  if (!m) return;
+  const p = /^peca/.test(alvo) ? pecasDe(m).find(x => x.chave === selPeca) : null;
+  if (p) {
+    const k = alvo === 'pecaFita' ? 'fita' : 'cor', sua = m.pecasCor?.[p.chave];
+    const v = await escolherCor(`${k === 'fita' ? 'Fita' : 'MDF'}: ${nomePeca(p, m)}`, k === 'fita' ? p.fitaCor : p.cor, sua?.[k] ? (k === 'fita' ? 'Acompanhar o MDF' : 'Voltar à cor do móvel') : '');
+    if (v !== null) mudarPeca(m, p.chave, { [k]: v });
+    return;
+  }
+  const fita = alvo.startsWith('fc'), kc = fita ? 'cor' + alvo.slice(2) : alvo, [rot, g] = GRUPOS_COR[kc], q = M.cfg(m, padrao);
+  const v = await escolherCor(`${fita ? 'Fita' : 'MDF'}: ${rot}`, fita ? M.fitaDe(q, g) : M.corDe(q, g), m.over?.[alvo] ? (fita ? 'Acompanhar o MDF' : alvo === 'corCaixa' ? 'Sem cor' : 'Igual à caixa') : '');
+  if (v === null) return;
+  m.over = { ...(m.over || {}) };
+  if (v) m.over[alvo] = v; else delete m.over[alvo];
+  if (alvo === 'corFrente') (function f(x) { if (!x) return; delete x.corFrente; (x.filhos || []).forEach(f); })(m.vao);
+  tudo();
+}
+function mudarPeca(m, chave, novo) {
+  const n = { ...(m.pecasCor?.[chave] || {}), ...novo };
+  for (const k in n) if (!n[k]) delete n[k];
+  m.pecasCor = { ...(m.pecasCor || {}), [chave]: n };
+  if (!Object.keys(n).length) delete m.pecasCor[chave];
+  if (!Object.keys(m.pecasCor).length) delete m.pecasCor;
+  tudo();
+}
+const nomePeca = (p, m) => (/^(Lateral|Tamponamento lateral|Pé lateral)( |$)/.test(p.nome) ? `${p.nome} ${(p.x0 + p.x1) / 2 < m.L / 2 ? 'esquerda' : 'direita'}`.replace(/((?:Tamponamento|Pé) lateral) esquerda/, '$1 esquerdo').replace(/((?:Tamponamento|Pé) lateral) direita/, '$1 direito') : p.nome);
+// barra da peça clicada, em cima do 3D: cor, fita e veio só dela
+function barraPeca() {
+  const el = $('ambPeca'), m = modAtual(), p = m && selPeca ? pecasDe(m).find(x => x.chave === selPeca) : null;
+  el.classList.toggle('oculto', !p);
+  if (!p) { el.innerHTML = ''; return; }
+  const { c, l } = M.medidas(p), sua = m.pecasCor?.[p.chave], eixos = M.eixosFace(p);
+  const rotV = (k) => (eixos.includes('y') ? (k === 'y' ? 'Veio vertical' : 'Veio horizontal') : k === 'x' ? 'Veio na largura' : 'Veio na profundidade');
+  el.innerHTML = `<span><b>${nomePeca(p, m)}</b><br><small>${mm(c)} × ${mm(l)}</small></span>${botaoCor('peca', 'MDF', p.cor, sua?.cor ? 'só desta peça' : '')}${p.fita ? botaoCor('pecaFita', 'Fita', p.fitaCor) : ''}
+    ${p.veio ? `<select id="ambPecaVeio" aria-label="Sentido do veio desta peça">${eixos.map(k => `<option value="${k}"${k === p.veio ? ' selected' : ''}>${rotV(k)}</option>`).join('')}</select>` : ''}
+    ${sua ? '<button type="button" id="ambPecaVolta">Voltar à cor do móvel</button>' : ''}<button type="button" id="ambPecaX" title="Fechar" aria-label="Fechar">×</button>`;
+  el.querySelectorAll('[data-cor]').forEach(b => b.onclick = () => trocarCor(b.dataset.cor));
+  if ($('ambPecaVeio')) $('ambPecaVeio').onchange = (ev) => mudarPeca(m, p.chave, { veio: ev.target.value });
+  if ($('ambPecaVolta')) $('ambPecaVolta').onclick = () => mudarPeca(m, p.chave, { cor: '', fita: '', veio: '' });
+  $('ambPecaX').onclick = () => { selPeca = null; tudo(false); };
 }
 
 // resultado do ripado: quantas ripas, o vão entre elas e a sobra nas pontas
@@ -961,13 +1116,12 @@ function editorSimples(m, q, pq) {
       ${campoD(f === 'painel' ? 'Espessura do painel' : 'Espessura', sel_(D, 'esp', espOpc(), m.esp))}${mais}
       ${escolha('Fita de borda', 'fita', m.over?.fita, pq.fita)}
       ${dm.fita}
-      ${camposCor(m, pq)}
       ${f === 'mesa' || f === 'cama' ? escolha('Fixação', 'fixCaixa', m.over?.fixCaixa, pq.fixCaixa) : ''}
     </div>${f === 'diagonal' ? `<p class="amb-sec">Folgas da frente</p><div class="amb-campos">${dm.folgas}</div>` : ''}${f === 'mesa' && dm.gaveta ? `<p class="amb-sec">Espessuras da gaveta</p><div class="amb-campos">${dm.espessuras}</div>${dm.gaveta}` : ''}`;
 }
 
 // cor das frentes só deste vão (vazio = a do módulo)
-const corFrenteVao = (v, m) => campo('Cor desta frente', txt('data-vcampo', 'corFrente', v.corFrente, `${M.corDe(M.cfg(m, padrao), 'frente')} (do módulo)`));
+
 
 // móvel de correr: folhas, kit e a profundidade que o sistema ocupa
 function correrModulo(m, q, pq) {
@@ -1085,7 +1239,6 @@ function desenharVao() {
         ${['porta', '2portas'].includes(v.inteira) ? cartoes('Material da porta', V, 'vidro', { nao: 'MDF', perfil: 'Perfil de alumínio com vidro' }, v.vidro === 'perfil' ? 'perfil' : 'nao') : ''}
         ${v.inteira === 'porta' ? cartoes('Dobradiça do lado', V, 'ladoDob', { E: 'Esquerdo', D: 'Direito' }, v.ladoDob === 'D' ? 'D' : 'E') : ''}
         ${v.inteira === 'correr' ? campoD('Folhas', sel_(V, 'folhas', { 2: '2', 3: '3', 4: '4' }, v.folhas || 2)) + correrCampos(v, m) : ''}
-        ${['porta', '2portas', 'correr'].includes(v.inteira) ? corFrenteVao(v, m) : ''}
         ${['porta', '2portas', 'correr'].includes(v.inteira) ? puxVao(m, v) : ''}
       </div>` : ''}
       <div class="acoes" style="justify-content:flex-start">
@@ -1132,8 +1285,7 @@ function desenharVao() {
         ${v.frente === 'basculante' ? `<p class="dica largo" style="grid-column:1/-1;margin:0 0 6px">${M.montar(m, padrao).pecas.find(p => p.vao === v.id && p.pistao)?.pistao.texto || ''}</p>` : ''}`, alturas)}
       ${secV('Puxador', `
         ${v.frente !== 'nenhuma' && !dentroInteira ? puxVao(m, v, false) : ''}`)}
-      ${secV('Cor da frente', `
-        ${v.frente && v.frente !== 'nenhuma' && !(!!deFora) ? corFrenteVao(v, m) : ''}`)}
+      ${secV('Cor da frente', ``)}
       ${secV('Dentro do vão', `
         ${!gav && !['tempero', 'lixeira'].includes(v.frente) ? cartoes('Dentro do vão', V, 'interno', { nenhum: 'Nada', cabideiro: 'Cabideiro', sapateira: 'Sapateira', aramado: 'Cesto aramado', colmeia: 'Colmeia', adega: 'Adega', pano: 'Porta-pano', eletro: 'Forno / micro-ondas' }, v.interno || 'nenhum') : ''}
         ${v.interno === 'pano' ? cartoes('Porta-pano do lado (olhando de frente)', V, 'ladoPano', { E: 'Esquerdo', D: 'Direito' }, v.ladoPano === 'E' ? 'E' : 'D') : ''}
@@ -1182,7 +1334,6 @@ function desenharVao() {
       }
       redesenha(); return;
     }
-    if (k === 'corFrente') { if (el.value.trim()) v.corFrente = el.value.trim(); else delete v.corFrente; redesenha(); return; }
     v[k] = ['puxBorda', 'toque', 'puxUn', 'puxFuro', 'gEmb', 'inteira', 'abertura', 'frente', 'ladoDob', 'ladoPistao', 'semPistao', 'dob', 'interno', 'pistaoAng', 'colTipo', 'eletro', 'sistema', 'trilho', 'vidro', 'pratVidro', 'led', 'pModo', 'ladoPano'].includes(k) ? el.value : Math.max(k === 'gav' ? 1 : 0, Math.floor(num(el.value) || 0));
     if (k === 'gav') v.gAlturas = [];
     if (k === 'frente' || k === 'inteira') delete v.autoPortas;   // escolha do usuário: o sistema não troca mais
@@ -1247,26 +1398,26 @@ function desenharPecas() {
     if (pr.length) { linhas.push(`<tr><td>${nome}</td><td colspan="6" class="erro">${pr.join(' ')}</td></tr>`); curtas.push(`<tr class="mod"><td colspan="4">${nome}</td></tr><tr><td colspan="4" class="erro">${pr.join(' ')}</td></tr>`); return; }
     const grupos = new Map();
     for (const p of M.montar(m, padrao).pecas.filter(p => !p.so3d)) {
-      const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.cor, p.fita, p.fitaEsp, p.obs || ''].join('|');
-      const g = grupos.get(k) || { ...p, c, l, qtd: 0 };
+      const { c, l } = M.medidas(p), k = [p.nome, c, l, p.esp, p.cor, p.fitaCor, M.textoFita(p), p.fitaEsp, p.veio ? 1 : 0, p.obs || ''].join('|');
+      const g = grupos.get(k) || { ...p, fita: M.textoFita(p), c, l, qtd: 0 };
       g.qtd++; grupos.set(k, g);
-      const ka = `${p.cor || '—'}|${p.esp}`;
+      const ka = `${nomeCor(p.cor)}|${p.esp}`;
       area[ka] = (area[ka] || 0) + (c * l) / 1e6;
       const mf = M.metrosFita(p, c, l);
-      if (mf) { const kf = `${p.cor || '—'}|${p.fitaEsp}`; fita[kf] = (fita[kf] || 0) + mf; }
+      if (mf) { const kf = `${nomeCor(p.fitaCor)}|${p.fitaEsp}`; fita[kf] = (fita[kf] || 0) + mf; }
     }
     const fm = M.ferragens(m, padrao);
     fm.forEach(t => ferr.push(`${nome}: ${t}`));
     if (fm.length) ferrMod.push(`<h4>${nome}</h4><ul>${fm.map(t => `<li>${t}</li>`).join('')}</ul>`);
-    curtas.push(`<tr class="mod"><td colspan="4">${nome}</td></tr>`, ...[...grupos.values()].map(g => `<tr><td>${g.nome}<small>${g.cor || '—'}${g.fita ? ` · fita ${g.fita}, ${String(g.fitaEsp).replace('.', ',')} mm` : ' · sem fita'}</small>${g.obs ? `<small>${g.obs}</small>` : ''}</td>
+    curtas.push(`<tr class="mod"><td colspan="4">${nome}</td></tr>`, ...[...grupos.values()].map(g => `<tr><td>${g.nome}<small>${nomeCor(g.cor)}${g.veio ? ' · veio no comprimento' : ''}${g.fita ? ` · fita ${g.fita}, ${String(g.fitaEsp).replace('.', ',')} mm${g.fitaCor !== g.cor ? `, ${nomeCor(g.fitaCor)}` : ''}` : ' · sem fita'}</small>${g.obs ? `<small>${g.obs}</small>` : ''}</td>
       <td class="num">${g.qtd}</td><td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td></tr>`));
     [...grupos.values()].forEach((g, j) => linhas.push(`<tr><td>${j ? '' : nome}</td><td>${g.nome}${g.obs ? `<br><span class="dica">${g.obs}</span>` : ''}</td><td class="num">${g.qtd}</td>
-      <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${g.cor || '—'}</td><td>${g.fita ? `${g.fita} · ${String(g.fitaEsp).replace('.', ',')} mm` : '—'}</td></tr>`));
+      <td class="num">${mm(g.c)} × ${mm(g.l)}</td><td class="num">${mm(g.esp)}</td><td>${nomeCor(g.cor)}${g.veio ? '<br><span class="dica">veio no comprimento</span>' : ''}</td><td>${g.fita ? `${g.fita} · ${String(g.fitaEsp).replace('.', ',')} mm${g.fitaCor !== g.cor ? ` · ${nomeCor(g.fitaCor)}` : ''}` : '—'}</td></tr>`));
   });
   const m2 = (n) => n.toFixed(2).replace('.', ',');
   const porCor = (obj, un, fe) => Object.entries(obj).map(([k, n]) => { const [c, e] = k.split('|'); return { c, e: Number(e), n }; })
     .sort((a, b) => a.c.localeCompare(b.c, 'pt-BR') || a.e - b.e).map(x => `<tr><td>${x.c}</td><td class="num">${String(x.e).replace('.', ',')} mm</td><td class="num">${m2(x.n)} ${un}</td></tr>`).join('');
-  const dicaLado = '<p class="dica" style="margin:0 0 8px">Esquerda e direita: sempre de quem olha o móvel de frente, como aparece no 3D. É assim que monta.</p>';
+  const dicaLado = '<p class="dica" style="margin:0 0 8px">Esquerda e direita: sempre de quem olha o móvel de frente, como aparece no 3D. É assim que monta. Madeirado: a primeira medida é no sentido do veio.</p>';
   const resumo = Object.keys(area).length ? `<h3 class="amb-tit" style="margin-top:14px">Chapa e fita por cor</h3>
     <div style="display:flex;gap:28px;flex-wrap:wrap">
       <table><thead><tr><th>Chapa</th><th class="num">Esp.</th><th class="num">Área</th></tr></thead><tbody>${porCor(area, 'm²')}</tbody></table>
@@ -1281,26 +1432,16 @@ function desenharPecas() {
   $('ambFerragens').innerHTML = ferrMod.join('') || (ambiente.length ? '<p class="dica" style="margin:0">Nenhuma ferragem nos móveis do ambiente.</p>' : vazio);
 }
 
-// sugestões de cor: as do padrão e as que já aparecem nos módulos e vãos
-function listaCores() {
-  let dl = $('ambCores');
-  if (!dl) { dl = document.createElement('datalist'); dl.id = 'ambCores'; document.body.appendChild(dl); }
-  const cs = new Set(['corCaixa', 'corFrente', 'corFundo', 'corGaveta'].map(k => padrao[k] ?? M.PADRAO[k]));
-  const vaos = (v) => { if (v?.corFrente) cs.add(v.corFrente); (v?.filhos || []).forEach(vaos); };
-  for (const m of ambiente) { for (const k of ['corCaixa', 'corFrente', 'corFundo', 'corGaveta']) cs.add(m.over?.[k]); vaos(m.vao); }
-  dl.innerHTML = [...cs].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(c => `<option value="${c.replace(/"/g, '&quot;')}">`).join('');
-}
-
 // reEditor = false quando a mudança veio de um campo do módulo (não redesenha os campos, para não perder o foco)
 function tudo(reEditor = true) {
   salvar();
-  listaCores();
   desenharLista();
   if (reEditor) desenharEditor(); else desenharVao();
   const m = modAtual();
   if ($('ambErro')) $('ambErro').textContent = m ? problemas(m).join(' ') : '';
   desenharPecas();
   if (iniciado) desenhar3d();
+  barraPeca();
 }
 
 // ---------- Adicionar módulo: biblioteca por categoria, cada módulo com a imagem dele ----------
@@ -1331,7 +1472,6 @@ async function carregarMeus() {
     meusNoBanco = true; salvarMeus(); desenharAdd();
   } catch { /* sem a tabela ou sem conexão: segue com os do navegador */ }
 }
-const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const cartaoMod = (attr, m, sub, extra = '') => `<div class="amb-mod">${extra}<button type="button" ${attr} title="Adicionar ${m.nome}">${miniatura(m)}<span>${m.nome}</span><small>${sub}</small></button></div>`;
 function desenharAdd() {
   const cart = (g) => Object.entries(M.MODELOS).filter(([, t]) => (t.grupo || 'giro') === g).map(([k, t]) => cartaoMod(`data-tipo="${k}"`, M.novoModulo(k, 15), t.dica)).join('');
@@ -1350,7 +1490,7 @@ function desenharAdd() {
   if ($('ambBusca')) $('ambBusca').oninput = (ev) => { buscaAdd = ev.target.value; listarMeus(); };
   listarMeus();
 }
-function entrar(m) { ambiente.push(m); sel = ambiente.length - 1; selVao = m.vao.id; tudo(); enquadrar(); }
+function entrar(m) { herdarCores(ambiente[ambiente.length - 1], m); ambiente.push(m); selPeca = null; sel = ambiente.length - 1; selVao = m.vao.id; tudo(); enquadrar(); }
 function listarMeus() {
   const b = semAcento(buscaAdd.trim()).split(/\s+/).filter(Boolean);
   const lista = meus.map((x, i) => [x, i]).filter(([x]) => b.every(p => semAcento(x.mod.nome).includes(p)));

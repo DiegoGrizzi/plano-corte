@@ -22,7 +22,18 @@ const minifix = (x, y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" strok
 const prat = () => r(8, 4, 4, 38) + r(48, 4, 4, 38) + r(13, 20, 34, 3);
 
 const porta1 = (x, w) => r(x, 5, w, 34, true);
+const caixaCor = (d) => r(8, 4, 4, 38, d === 'corCaixa') + r(48, 4, 4, 38, d === 'corCaixa') + r(12, 4, 36, 4, d === 'corCaixa') + r(12, 38, 36, 4, d === 'corCaixa')
+  + r(12, 8, 36, 30, d === 'corFundo', d === 'corFundo' ? null : CLARO);
+const setas = (deitado) => [0, 1, 2].map(i => deitado ? `<path d="M14 ${13 + i * 9} h30 m-3 -3 l3 3 -3 3" stroke="${AZL}" fill="none"/>` : `<path d="M${19 + i * 11} 35 v-26 m-3 3 l3 -3 3 3" stroke="${AZL}" fill="none"/>`).join('');
 export const DESENHOS = {
+  // grupos de cor (o que fica azul é o que recebe a cor) e sentido do veio das frentes
+  'grupo:corCaixa': svg(caixaCor('corCaixa')),
+  'grupo:corFrente': svg(caixaCor('') + r(9, 5, 20.5, 36, true) + r(30.5, 5, 20.5, 36, true)),
+  'grupo:corPrat': svg(caixaCor('') + r(12, 17, 36, 3, true) + r(12, 27, 36, 3, true)),
+  'grupo:corFundo': svg(caixaCor('corFundo')),
+  'grupo:corGaveta': svg(caixaCor('') + r(14, 12, 32, 3, true) + r(14, 10, 3, 12, true) + r(43, 10, 3, 12, true) + r(14, 27, 32, 3, true) + r(14, 25, 3, 12, true) + r(43, 25, 3, 12, true)),
+  'veioFrente:v': svg(r(9, 5, 42, 34) + setas(false), 'de frente'),
+  'veioFrente:h': svg(r(9, 5, 42, 34) + setas(true), 'de frente'),
   'frente:correr': svg(r(8, 5, 24, 34, true) + r(28, 7, 24, 32, false, AZ) + `<path d="M36 22 h10 m-3 -3 l3 3 -3 3" stroke="${AZL}" fill="none"/>`, 'de frente'),
   'frente:basculante': svg(r(9, 18, 42, 21, false, CLARO) + `<path d="M9 8 L51 8 L51 16 L9 16 Z" fill="${AZ}" stroke="${AZL}" transform="skewX(-12) translate(4 0)"/><path d="M30 26 v-8 m-3 3 l3 -3 3 3" stroke="${AZL}" fill="none"/>`, 'de frente'),
   'ladoDob:E': svg(porta1(9, 42) + r(10, 10, 3, 5, false, '#fff') + r(10, 29, 3, 5, false, '#fff') + bola(46, 22), 'de frente'),

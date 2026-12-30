@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambiente 3D · Plano de corte</title>
-  <link rel="stylesheet" href="../estilo.css?v=202612301547">
+  <link rel="stylesheet" href="../estilo.css?v=202612301740">
   <style>
     /* Página do Ambiente 3D (experimental): tela cheia, menu (módulos, peças, ferragens) à esquerda, 3D no resto */
     html, body { height: 100%; }
@@ -54,6 +54,23 @@
     .amb-barra label { display: flex; gap: 6px; align-items: center; font-size: 13px; background: rgba(255,255,255,.92); border: 1px solid var(--borda); border-radius: var(--raio); padding: 5px 10px; }
     .amb-barra input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
     .amb-barra button { height: 32px; padding: 0 12px; font-size: 13px; }
+    .amb-peca { position: absolute; left: 12px; bottom: 40px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: calc(100% - 24px); box-sizing: border-box; background: #fff; border: 1px solid #d97706; border-radius: var(--raio); padding: 8px 10px; font-size: 13px; }
+    .amb-peca.oculto { display: none; }
+    .amb-peca select { height: 34px; width: auto; }
+    .amb-peca > button { height: 34px; padding: 0 10px; font-size: 13px; }
+    .cor-bt { display: flex; align-items: center; justify-content: flex-start; gap: 8px; height: auto !important; min-height: 40px; padding: 4px 8px !important; background: #fff; text-align: left; font-size: 12.5px; line-height: 1.2; white-space: normal; font-weight: 400; }
+    .cor-bt small { display: block; color: var(--texto2); font-size: 11px; }
+    .cor-bt:hover { border-color: #1f6feb; }
+    .cor-am { flex: none; width: 34px; height: 30px; border: 1px solid var(--borda); border-radius: 5px; background-size: 500% auto; background-position: 30% 40%; }
+    .cor-am.sem { background: repeating-linear-gradient(45deg, #fff 0 5px, #e6e0d4 5px 7px); }
+    .cor-grupos { display: grid; gap: 8px; margin-bottom: 8px; }
+    .cor-grupo { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 6px; align-items: center; }
+    .cor-grupo > div svg { width: 52px; display: block; }
+    .cor-grupo > div span { display: block; font-size: 11.5px; font-weight: 600; text-align: center; }
+    .cor-lista { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 10px 0 14px; }
+    .cor-lista .cor-am { width: 72px; height: 46px; background-size: 300% auto; }
+    .cor-lista .cor-bt.ativo { border: 2px solid #1f6feb; background: #f1f6ff; }
+    .janela input.cor-busca { width: 100%; box-sizing: border-box; }
     .amb-ajuda { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--texto2); background: rgba(255,255,255,.85); border-radius: 6px; padding: 3px 8px; pointer-events: none; }
     /* listas no menu: tabela enxuta (cor e fita embaixo do nome da peça); a completa sai na Vista 2D / PDF */
     #ambPecas { overflow-x: auto; }
@@ -181,6 +198,7 @@
           <button id="amb2dBtn" title="Planta, paredes com cotas e módulos, para imprimir ou salvar em PDF">Vista 2D / PDF</button>
           <button id="ambLimpar" class="perigo">Limpar ambiente</button>
         </div>
+        <div class="amb-peca oculto" id="ambPeca"></div>
         <div class="amb-ajuda">Arraste para girar · roda do mouse para aproximar · botão direito para mover · clique num móvel para editar · arraste o móvel selecionado para mudar de lugar</div>
       </div>
     </section>
@@ -194,9 +212,9 @@
   </div>
 
   <script src="../vendor/supabase.js"></script>
-  <script src="../js/util.js?v=202612301547"></script>
-  <script src="../js/banco.js?v=202612301547"></script>
+  <script src="../js/util.js?v=202612301740"></script>
+  <script src="../js/banco.js?v=202612301740"></script>
   <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
-  <script type="module" src="ambiente3d.js?v=202612301547"></script>
+  <script type="module" src="ambiente3d.js?v=202612301740"></script>
 </body>
 </html>
