@@ -295,3 +295,11 @@ Não usar foto/trena: pegar do catálogo técnico do fabricante da ferragem que 
   arauco.com.br/downloads. Guararapes: texturas com cadastro. Duratex: site bloqueou a leitura. Eucatex: não confirmado.
 - **Atenção no nosso modelo:** `medidas()` põe sempre o maior lado como comprimento. Com madeirado, a lista precisa levar o
   sentido do veio (frente de gaveta com veio em pé), senão a peça sai girada no corte; e o lado atravessado ao veio não passa de 1850.
+
+## Projetos salvos (visto em 30/12/2026, só leitura)
+- MD, tela "Meus Projetos": cartões com imagem do 3D, cliente ("Sem cliente" se vazio), nome, quantos ambientes e data/hora. Ordenar (mais recentes, mais antigos, A a Z), filtrar por período, buscar, "Criar Novo Projeto". Um projeto tem vários ambientes. Salva sozinho; ao voltar, avisa do rascunho aberto (continuar, salvar e sair, excluir). Excluir é definitivo e pede confirmação.
+- Cortecloud: cada serviço tem um número único (aparece no endereço) e nome editável no topo; a lista fica em "Serviços" (a lista não foi aberta desta vez).
+
+## Decisões do Ambiente 3D sobre cor (30/12/2026)
+- Busca só pelo nome da cor. Sem cor de fábrica. Módulo novo herda o material do anterior. Peça sozinha: clicar nela no 3D.
+- Fita acompanha o MDF; borda sem fita aparece como MDF cru. Madeirado: 1ª medida no sentido do veio (2750), 2ª em 1850.
